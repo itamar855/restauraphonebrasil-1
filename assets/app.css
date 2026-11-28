@@ -205,6 +205,29 @@ button {
   white-space: nowrap;
 }
 
+/* Botão "Fazer Diagnóstico e Orçamento Online" (seção Manutenção) */
+.services-cta {
+  padding: 0 32px;
+}
+
+@media (max-width: 480px) {
+  /* Nenhum botão pode ficar mais largo que a tela em celulares pequenos */
+  .btn {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .services-cta {
+    width: 100%;
+    padding: 12px 20px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+}
+
 .btn-primary {
   background: var(--ink);
   color: #FFFFFF;
@@ -449,6 +472,11 @@ nav.nav-desktop a:hover {
   grid-template-columns: 1fr;
   gap: 48px;
   align-items: center;
+}
+
+/* Impede que o selo (nowrap) alargue a coluna além da tela em celulares de 320px */
+.hero-grid > * {
+  min-width: 0;
 }
 
 @media (min-width: 960px) {
@@ -1411,6 +1439,23 @@ footer.site-footer {
   animation: toast-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   border: 1px solid rgba(255, 255, 255, 0.15);
   max-width: 300px;
+}
+
+/* Em celulares estreitos a notificação ocupa a largura da tela, sem cortar */
+@media (max-width: 480px) {
+  .toast-container {
+    left: 16px;
+    right: 16px;
+  }
+
+  .toast-item {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .toast-content {
+    min-width: 0;
+  }
 }
 
 .toast-pulse {
