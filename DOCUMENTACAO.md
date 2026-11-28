@@ -79,7 +79,7 @@ O negócio opera duas unidades físicas em Petrolina - PE. Por regra de negócio
 * **WhatsApp Oficial:** `+55 87 98846-2254` (Número raw: `5587988462254`)
 * **Telefone Fixo/Móvel:** (87) 98846-2254
 * **Avaliação no Google:** 4.9 estrelas (mais de 151 avaliações)
-* **Horário:** Segunda a Sexta: 08h às 19h | Sábados: 08h às 14h
+* **Horário:** Segunda a Sábado: 08h às 19h
 
 ### Unidade 2: Santa Luzia (Prioridade 2)
 * **ID:** `santaLuzia`
@@ -88,7 +88,7 @@ O negócio opera duas unidades físicas em Petrolina - PE. Por regra de negócio
 * **WhatsApp Oficial:** `+55 87 98875-9176` (Número raw: `5587988759176`)
 * **Telefone Fixo/Móvel:** (87) 98875-9176
 * **Avaliação no Google:** 5.0 estrelas (mais de 86 avaliações)
-* **Horário:** Segunda a Sexta: 08h às 19h | Sábados: 08h às 14h
+* **Horário:** Segunda a Sábado: 08h às 19h
 
 ---
 

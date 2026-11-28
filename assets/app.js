@@ -442,7 +442,7 @@
         mapsUrl: "https://www.google.com/maps/place/R.+Srg.+Jos%C3%A9+N.+de+Amorim+-+Jos%C3%A9+e+Maria,+Petrolina+-+PE,+56320-080",
         rating: "4.9",
         reviews: "151 avaliações",
-        hours: "Seg a Sex: 08h às 19h • Sáb: 08h às 14h"
+        hours: "Seg a Sáb: 08h às 19h"
       },
       santaLuzia: {
         id: "santaLuzia",
@@ -454,7 +454,7 @@
         mapsUrl: "https://www.google.com/maps/place/Av.+Pref.+Jos%C3%A9+Francisco+de+Albuquerque+Cavalcante+-+Santa+Luzia,+Petrolina+-+PE,+56300-000",
         rating: "5.0",
         reviews: "86 avaliações",
-        hours: "Seg a Sex: 08h às 19h • Sáb: 08h às 14h"
+        hours: "Seg a Sáb: 08h às 19h"
       }
     },
     // Catálogo: uma linha por família de aparelho, com as variantes (ex.: 15, 15 Pro, 15 Pro Max).
@@ -2147,7 +2147,7 @@
           </div>
           <div class="admin-field-group">
             <label>Horário de Atendimento:</label>
-            <input type="text" class="admin-input" id="admin_sl_hours" value="${AppConfig.units.santaLuzia.hours || 'Seg a Sex: 08h às 19h • Sáb: 08h às 14h'}">
+            <input type="text" class="admin-input" id="admin_sl_hours" value="${AppConfig.units.santaLuzia.hours || 'Seg a Sáb: 08h às 19h'}">
           </div>
         </div>
 
@@ -2169,7 +2169,7 @@
           </div>
           <div class="admin-field-group">
             <label>Horário de Atendimento:</label>
-            <input type="text" class="admin-input" id="admin_ve_hours" value="${AppConfig.units.vilaEulalia.hours || 'Seg a Sex: 08h às 19h • Sáb: 08h às 14h'}">
+            <input type="text" class="admin-input" id="admin_ve_hours" value="${AppConfig.units.vilaEulalia.hours || 'Seg a Sáb: 08h às 19h'}">
           </div>
         </div>
       `;
