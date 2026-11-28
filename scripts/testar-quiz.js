@@ -79,12 +79,31 @@ const { chromium, devices } = require('playwright');
   console.log('\n===== MENSAGEM COMPRA (catálogo) =====\n' + await readMessage());
   await page.click('#quizCloseBtn');
 
-  // 2) Manutenção pelo botão do topo
-  await page.locator('.hero-ctas .open-repair-quiz').click();
-  await page.waitForTimeout(400);
-  await typeName('João');
+  // 2) Manutenção pelo botão do topo: escolhe a geração e depois o modelo exato
+  const chip = async text => {
+    await page.locator('.quiz-option-card.expanded .quiz-variant-chip', { hasText: text }).first().click();
+    await page.waitForTimeout(400);
+  };
+  const openRepair = async name => {
+    await page.locator('.hero-ctas .open-repair-quiz').click();
+    await page.waitForTimeout(400);
+    await typeName(name);
+  };
+  const finishRepair = async () => {
+    await pick('Tela Quebrada');
+    await pick('Tela preta');
+    await pick('Nunca foi aberto');
+    await pick('Urgente');
+    await pick('Santa Luzia');
+  };
+
+  await openRepair('João');
   await pick('Apple iPhone');
-  await pick('iPhone 13 /');
+  await page.locator('.quiz-option-card', { has: page.locator('strong', { hasText: /^iPhone 13$/ }) }).click();
+  await page.waitForTimeout(300);
+  await shot('quiz-reparo-modelo-exato');
+  console.log('Modelos do iPhone 13:', await page.locator('.quiz-option-card.expanded .quiz-variant-chip').allTextContents());
+  await chip('iPhone 13 Pro Max');
   await pick('Tela Quebrada');
   await pick('Tela preta');
   await pick('Nunca foi aberto');
@@ -92,6 +111,47 @@ const { chromium, devices } = require('playwright');
   await pick('Santa Luzia');
   await shot('quiz-reparo-resumo');
   console.log('\n===== MENSAGEM MANUTENÇÃO =====\n' + await readMessage());
+  await page.click('#quizCloseBtn');
+
+  // 3) Samsung que não está na lista: digita o modelo
+  await openRepair('Carla');
+  await pick('Samsung Galaxy');
+  await page.locator('.quiz-option-card', { hasText: 'Outro modelo Samsung' }).click();
+  await page.waitForTimeout(300);
+  await page.fill('.quiz-option-card.expanded .quiz-exact-input', 'Galaxy M54');
+  await page.locator('.quiz-option-card.expanded .quiz-exact-confirm').click();
+  await page.waitForTimeout(400);
+  await finishRepair();
+  console.log('\n1ª linha (Samsung digitado): ' + (await readMessage()).split('\n')[1]);
+  await page.click('#quizCloseBtn');
+
+  // 4) Outra marca: etapa de texto
+  await openRepair('Pedro');
+  await pick('Outra marca');
+  await page.fill('#quizCustomerNameInput', 'iPad 9ª geração');
+  await page.click('#quizNextBtn');
+  await page.waitForTimeout(300);
+  await finishRepair();
+  console.log('1ª linha (outra marca): ' + (await readMessage()).split('\n')[1]);
+  await page.click('#quizCloseBtn');
+
+  // 5) iPhone sem saber o modelo: escolhe pela aparência
+  await openRepair('Rita');
+  await pick('Apple iPhone');
+  await page.locator('.quiz-option-card', { hasText: 'Não sei o modelo' }).click();
+  await page.waitForTimeout(300);
+  await shot('quiz-reparo-nao-sei');
+  await chip('ilha');
+  await finishRepair();
+  console.log('1ª linha (iPhone, não sabe o modelo): ' + (await readMessage()).split('\n')[1]);
+  await page.click('#quizCloseBtn');
+
+  // 6) Samsung sem saber o modelo: um toque
+  await openRepair('Lia');
+  await pick('Samsung Galaxy');
+  await pick('Não sei o modelo');
+  await finishRepair();
+  console.log('1ª linha (Samsung, não sabe o modelo): ' + (await readMessage()).split('\n')[1]);
 
   if (errs.length) console.log('\nERROS:', errs);
   await browser.close();

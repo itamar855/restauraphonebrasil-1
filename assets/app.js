@@ -214,67 +214,100 @@
       subtitle: "Nossos técnicos são certificados e especialistas em todas as marcas.",
       shortLabel: "Marca do Aparelho",
       options: [
-        { id: "apple", icon: "apple", label: "Apple iPhone", sub: "iPhone XR ao 16 Pro Max • Telas originais e reparo em placa", nextStep: "repair_apple_models" },
-        { id: "samsung", icon: "smartphone", label: "Samsung Galaxy", sub: "Linha S, Linha A, Linha M e Z Flip/Fold", nextStep: "repair_samsung_models" },
+        { id: "apple", icon: "apple", label: "Apple iPhone", sub: "Do iPhone 7 ao 17 Pro Max • Telas, baterias e placa", nextStep: "repair_apple_models" },
+        { id: "samsung", icon: "smartphone", label: "Samsung Galaxy", sub: "Linha S, Linha A, Z Fold e Z Flip", nextStep: "repair_samsung_models" },
         { id: "xiaomi", icon: "box", label: "Xiaomi / Redmi / POCO", sub: "Especialistas em Xiaomi • Peças de primeira linha", nextStep: "repair_xiaomi_models" },
-        { id: "motorola", icon: "smartphone", label: "Motorola", sub: "Linha Moto G, Edge e One • Troca express", nextStep: "repair_motorola_models" },
-        { id: "outro", icon: "tools", label: "Outra marca / iPad / Tablet", sub: "Consulte disponibilidade com nosso time", nextStep: "issue_type" }
+        { id: "motorola", icon: "smartphone", label: "Motorola", sub: "Moto G, Moto E, Edge e Razr", nextStep: "repair_motorola_models" },
+        { id: "outro", icon: "tools", label: "Outra marca, iPad ou tablet", sub: "Digite o modelo na próxima etapa", nextStep: "repair_other_model" }
       ]
     },
+    // Etapas de modelo: cada opção é uma geração/linha; "variants" lista os modelos exatos,
+    // que aparecem ao tocar na opção. "input: true" abre um campo para digitar o modelo.
     {
       id: "repair_apple_models",
-      title: "Qual é o modelo exato do seu iPhone?",
-      subtitle: "Assim o técnico já consulta o estoque da peça exata para você:",
+      title: "Qual é o modelo do seu iPhone?",
+      subtitle: "Toque na geração e escolha o modelo exato.",
+      hint: "Não sabe o modelo? Toque em \"Não sei o modelo\" no fim da lista, ou veja em Ajustes › Geral › Sobre.",
       shortLabel: "Modelo do iPhone",
       options: [
-        { id: "rep-ip-15-16", icon: "sparkles", label: "iPhone 15 ou 16 (Normal, Plus, Pro, Pro Max)", sub: "Telas premium/originais e baterias com selo", nextStep: "issue_type" },
-        { id: "rep-ip-14", icon: "smartphone", label: "iPhone 14 / 14 Plus / 14 Pro / 14 Pro Max", sub: "Troca rápida de tela e bateria no mesmo dia", nextStep: "issue_type" },
-        { id: "rep-ip-13", icon: "smartphone", label: "iPhone 13 / 13 Mini / 13 Pro / 13 Pro Max", sub: "Displays OLED com taxa de 120Hz e baterias", nextStep: "issue_type" },
-        { id: "rep-ip-12", icon: "smartphone", label: "iPhone 12 / 12 Mini / 12 Pro / 12 Pro Max", sub: "Reparo express com garantia de até 90 dias", nextStep: "issue_type" },
-        { id: "rep-ip-11", icon: "smartphone", label: "iPhone 11 / 11 Pro / 11 Pro Max", sub: "Peças a pronta-entrega para recuperação imediata", nextStep: "issue_type" },
-        { id: "rep-ip-xr-xs", icon: "smartphone", label: "iPhone XR, XS, XS Max ou X", sub: "Excelente custo-benefício para deixar novo", nextStep: "issue_type" },
-        { id: "rep-ip-antigo", icon: "tools", label: "iPhone 7, 8 Plus, SE ou iPad", sub: "Consertos rápidos e econômicos", nextStep: "issue_type" }
+        { id: "rep-ip-17", icon: "sparkles", label: "iPhone 17", sub: "17, Air, 17 Pro ou 17 Pro Max", nextStep: "issue_type", variants: ["iPhone 17", "iPhone Air", "iPhone 17 Pro", "iPhone 17 Pro Max"] },
+        { id: "rep-ip-16", icon: "sparkles", label: "iPhone 16", sub: "16, 16 Plus, 16 Pro, 16 Pro Max ou 16e", nextStep: "issue_type", variants: ["iPhone 16e", "iPhone 16", "iPhone 16 Plus", "iPhone 16 Pro", "iPhone 16 Pro Max"] },
+        { id: "rep-ip-15", icon: "smartphone", label: "iPhone 15", sub: "15, 15 Plus, 15 Pro ou 15 Pro Max", nextStep: "issue_type", variants: ["iPhone 15", "iPhone 15 Plus", "iPhone 15 Pro", "iPhone 15 Pro Max"] },
+        { id: "rep-ip-14", icon: "smartphone", label: "iPhone 14", sub: "14, 14 Plus, 14 Pro ou 14 Pro Max", nextStep: "issue_type", variants: ["iPhone 14", "iPhone 14 Plus", "iPhone 14 Pro", "iPhone 14 Pro Max"] },
+        { id: "rep-ip-13", icon: "smartphone", label: "iPhone 13", sub: "13 mini, 13, 13 Pro ou 13 Pro Max", nextStep: "issue_type", variants: ["iPhone 13 mini", "iPhone 13", "iPhone 13 Pro", "iPhone 13 Pro Max"] },
+        { id: "rep-ip-12", icon: "smartphone", label: "iPhone 12", sub: "12 mini, 12, 12 Pro ou 12 Pro Max", nextStep: "issue_type", variants: ["iPhone 12 mini", "iPhone 12", "iPhone 12 Pro", "iPhone 12 Pro Max"] },
+        { id: "rep-ip-11", icon: "smartphone", label: "iPhone 11", sub: "11, 11 Pro ou 11 Pro Max", nextStep: "issue_type", variants: ["iPhone 11", "iPhone 11 Pro", "iPhone 11 Pro Max"] },
+        { id: "rep-ip-x", icon: "smartphone", label: "iPhone X, XR ou XS", sub: "X, XR, XS ou XS Max", nextStep: "issue_type", variants: ["iPhone X", "iPhone XR", "iPhone XS", "iPhone XS Max"] },
+        { id: "rep-ip-antigo", icon: "smartphone", label: "iPhone SE, 8 ou 7", sub: "SE (2ª ou 3ª geração), 8, 8 Plus, 7 ou 7 Plus", nextStep: "issue_type", variants: ["iPhone SE (2ª geração)", "iPhone SE (3ª geração)", "iPhone 8", "iPhone 8 Plus", "iPhone 7", "iPhone 7 Plus"] },
+        { id: "rep-ip-nao-sei", icon: "message", label: "Não sei o modelo", sub: "Toque no que parece com o seu iPhone", nextStep: "issue_type", variants: [
+          { label: "Tem botão redondo abaixo da tela", value: "iPhone com botão de início (SE, 8 ou 7) — modelo a confirmar" },
+          { label: "Tem um recorte (entalhe) no topo da tela", value: "iPhone com entalhe (X ao 14, ou 16e) — modelo a confirmar" },
+          { label: "Tem uma \"ilha\" preta no topo da tela", value: "iPhone com Dynamic Island (14 Pro ao 17) — modelo a confirmar" },
+          { label: "Não sei mesmo: o técnico identifica na loja", value: "iPhone — modelo a identificar na loja" }
+        ] },
+        { id: "rep-ip-outro", icon: "tools", label: "Outro modelo ou iPad", sub: "Digite o modelo", nextStep: "issue_type", input: true, inputPlaceholder: "Ex.: iPad 9ª geração, iPhone 6s" }
       ]
     },
     {
       id: "repair_samsung_models",
       title: "Qual é o modelo do seu Samsung Galaxy?",
-      subtitle: "Temos peças originais e linha premium para todas as linhas:",
+      subtitle: "Toque na linha e escolha o modelo exato.",
+      hint: "Não sabe o modelo? Toque em \"Não sei o modelo\" no fim da lista, ou veja em Configurações › Sobre o telefone.",
       shortLabel: "Modelo Samsung",
       options: [
-        { id: "rep-sam-s23-s24", icon: "sparkles", label: "Galaxy S23 / S24 (Normal, Plus e Ultra)", sub: "Telas Dynamic AMOLED originais e baterias", nextStep: "issue_type" },
-        { id: "rep-sam-s20-s22", icon: "sparkles", label: "Galaxy S20, S21 ou S22 (Normal, Plus, Ultra)", sub: "Telas de alta taxa de quadros e vidro traseiro", nextStep: "issue_type" },
-        { id: "rep-sam-a-recente", icon: "smartphone", label: "Linha Galaxy A Recente (A15, A25, A35, A54, A55)", sub: "Aparelhos mais populares com pronta-entrega de peças", nextStep: "issue_type" },
-        { id: "rep-sam-a-antigo", icon: "smartphone", label: "Linha Galaxy A / M Anteriores (A10 ao A52)", sub: "Custo acessível e conserto no mesmo dia", nextStep: "issue_type" },
-        { id: "rep-sam-z-fold-flip", icon: "box", label: "Linha Galaxy Dobrável (Z Fold ou Z Flip)", sub: "Reparos avançados e telas flexíveis", nextStep: "issue_type" },
-        { id: "rep-sam-outro", icon: "tools", label: "Outro modelo Samsung", sub: "Atendente identifica rapidamente pelo WhatsApp", nextStep: "issue_type" }
+        { id: "rep-sam-s25", icon: "sparkles", label: "Galaxy S25", sub: "S25, S25+, S25 Ultra ou S25 Edge", nextStep: "issue_type", variants: ["Galaxy S25", "Galaxy S25+", "Galaxy S25 Ultra", "Galaxy S25 Edge"] },
+        { id: "rep-sam-s24", icon: "sparkles", label: "Galaxy S24", sub: "S24, S24+, S24 Ultra ou S24 FE", nextStep: "issue_type", variants: ["Galaxy S24", "Galaxy S24+", "Galaxy S24 Ultra", "Galaxy S24 FE"] },
+        { id: "rep-sam-s23", icon: "smartphone", label: "Galaxy S23", sub: "S23, S23+, S23 Ultra ou S23 FE", nextStep: "issue_type", variants: ["Galaxy S23", "Galaxy S23+", "Galaxy S23 Ultra", "Galaxy S23 FE"] },
+        { id: "rep-sam-s20-s22", icon: "smartphone", label: "Galaxy S20, S21 ou S22", sub: "Normal, +, Ultra ou FE", nextStep: "issue_type", variants: ["Galaxy S22", "Galaxy S22+", "Galaxy S22 Ultra", "Galaxy S21", "Galaxy S21+", "Galaxy S21 Ultra", "Galaxy S21 FE", "Galaxy S20", "Galaxy S20+", "Galaxy S20 Ultra", "Galaxy S20 FE"] },
+        { id: "rep-sam-a-recente", icon: "smartphone", label: "Galaxy A recente", sub: "A06, A16, A26, A36, A56 e anteriores de 2024", nextStep: "issue_type", variants: ["Galaxy A06", "Galaxy A16", "Galaxy A26", "Galaxy A36", "Galaxy A56", "Galaxy A05s", "Galaxy A15", "Galaxy A25", "Galaxy A35", "Galaxy A55"] },
+        { id: "rep-sam-a-antigo", icon: "smartphone", label: "Galaxy A anterior", sub: "A03 ao A54", nextStep: "issue_type", variants: ["Galaxy A03", "Galaxy A04", "Galaxy A12", "Galaxy A13", "Galaxy A14", "Galaxy A22", "Galaxy A23", "Galaxy A24", "Galaxy A32", "Galaxy A33", "Galaxy A34", "Galaxy A52", "Galaxy A53", "Galaxy A54"] },
+        { id: "rep-sam-z-fold-flip", icon: "box", label: "Galaxy Z Fold ou Z Flip", sub: "Dobráveis", nextStep: "issue_type", variants: ["Galaxy Z Fold7", "Galaxy Z Fold6", "Galaxy Z Fold5", "Galaxy Z Fold4", "Galaxy Z Fold3", "Galaxy Z Flip7", "Galaxy Z Flip6", "Galaxy Z Flip5", "Galaxy Z Flip4", "Galaxy Z Flip3"] },
+        { id: "rep-sam-nao-sei", icon: "message", label: "Não sei o modelo", sub: "Sem problema: o técnico identifica na loja", nextStep: "issue_type" },
+        { id: "rep-sam-outro", icon: "tools", label: "Outro modelo Samsung", sub: "Linha M, Note, tablet… digite o modelo", nextStep: "issue_type", input: true, inputPlaceholder: "Ex.: Galaxy M54, Galaxy Note 20" }
       ]
     },
     {
       id: "repair_xiaomi_models",
-      title: "Qual é a linha do seu Xiaomi?",
-      subtitle: "Somos referência em manutenção e componentes Xiaomi em Petrolina:",
+      title: "Qual é o modelo do seu Xiaomi?",
+      subtitle: "Toque na linha e escolha o modelo exato.",
+      hint: "Não sabe o modelo? Toque em \"Não sei o modelo\" no fim da lista, ou veja em Configurações › Sobre o telefone.",
       shortLabel: "Modelo Xiaomi",
       options: [
-        { id: "rep-xiao-note-13-14", icon: "sparkles", label: "Linha Redmi Note 13 ou Note 14 (Todas as versões)", sub: "Maior estoque de telas e conectores em Petrolina", nextStep: "issue_type" },
-        { id: "rep-xiao-note-10-12", icon: "smartphone", label: "Linha Redmi Note 10, Note 11 ou Note 12", sub: "Telas AMOLED e baterias de alta capacidade", nextStep: "issue_type" },
-        { id: "rep-xiao-poco", icon: "box", label: "Linha POCO (X3, X4, X5, X6, F3, F4, F5, F6)", sub: "Manutenção de alto desempenho e baterias", nextStep: "issue_type" },
-        { id: "rep-xiao-basico", icon: "smartphone", label: "Linha Redmi Básica (9, 10, 12, 13C, A1, A2)", sub: "Troca rápida de tela e conector com menor custo", nextStep: "issue_type" },
-        { id: "rep-xiao-mi", icon: "sparkles", label: "Linha Xiaomi Flagship (Mi 11, 12, 13, 14)", sub: "Displays AMOLED e câmeras de alta definição", nextStep: "issue_type" },
-        { id: "rep-xiao-outro", icon: "tools", label: "Outro modelo Xiaomi", sub: "Consulte disponibilidade com nosso time", nextStep: "issue_type" }
+        { id: "rep-xiao-note-14", icon: "sparkles", label: "Redmi Note 14", sub: "Note 14, 14 5G, 14 Pro ou 14 Pro+", nextStep: "issue_type", variants: ["Redmi Note 14", "Redmi Note 14 5G", "Redmi Note 14 Pro", "Redmi Note 14 Pro 5G", "Redmi Note 14 Pro+"] },
+        { id: "rep-xiao-note-13", icon: "sparkles", label: "Redmi Note 13", sub: "Note 13, 13 5G, 13 Pro ou 13 Pro+", nextStep: "issue_type", variants: ["Redmi Note 13", "Redmi Note 13 5G", "Redmi Note 13 Pro", "Redmi Note 13 Pro 5G", "Redmi Note 13 Pro+"] },
+        { id: "rep-xiao-note-12", icon: "smartphone", label: "Redmi Note 12", sub: "Note 12, 12 5G, 12S, 12 Pro ou 12 Pro+", nextStep: "issue_type", variants: ["Redmi Note 12", "Redmi Note 12 5G", "Redmi Note 12S", "Redmi Note 12 Pro", "Redmi Note 12 Pro+"] },
+        { id: "rep-xiao-note-10-11", icon: "smartphone", label: "Redmi Note 10 ou 11", sub: "Note 10, 10S, 10 Pro, 11, 11S ou 11 Pro", nextStep: "issue_type", variants: ["Redmi Note 11", "Redmi Note 11S", "Redmi Note 11 Pro", "Redmi Note 10", "Redmi Note 10S", "Redmi Note 10 Pro"] },
+        { id: "rep-xiao-poco", icon: "box", label: "POCO", sub: "Linhas X, F e M", nextStep: "issue_type", variants: ["POCO X7 Pro", "POCO X7", "POCO X6 Pro", "POCO X6", "POCO X5 Pro", "POCO X5", "POCO X3 Pro", "POCO F6", "POCO F5", "POCO M6 Pro"] },
+        { id: "rep-xiao-basico", icon: "smartphone", label: "Redmi (linha básica)", sub: "Redmi 14C, 13C, 13, 12C, 12, A3, A2…", nextStep: "issue_type", variants: ["Redmi 14C", "Redmi 13C", "Redmi 13", "Redmi 12C", "Redmi 12", "Redmi A3", "Redmi A2", "Redmi 10"] },
+        { id: "rep-xiao-mi", icon: "sparkles", label: "Xiaomi (linha topo)", sub: "Xiaomi 14, 13, 13T, 12…", nextStep: "issue_type", variants: ["Xiaomi 14", "Xiaomi 14 Ultra", "Xiaomi 14T", "Xiaomi 13", "Xiaomi 13T", "Xiaomi 13T Pro", "Xiaomi 12", "Xiaomi 12T", "Xiaomi 11T"] },
+        { id: "rep-xiao-nao-sei", icon: "message", label: "Não sei o modelo", sub: "Sem problema: o técnico identifica na loja", nextStep: "issue_type" },
+        { id: "rep-xiao-outro", icon: "tools", label: "Outro modelo Xiaomi", sub: "Digite o modelo", nextStep: "issue_type", input: true, inputPlaceholder: "Ex.: Redmi 9A, Mi 11 Lite" }
       ]
     },
     {
       id: "repair_motorola_models",
-      title: "Qual é a linha do seu Motorola?",
-      subtitle: "Reparos expressos com peças testadas para a linha Motorola:",
+      title: "Qual é o modelo do seu Motorola?",
+      subtitle: "Toque na linha e escolha o modelo exato.",
+      hint: "Não sabe o modelo? Toque em \"Não sei o modelo\" no fim da lista, ou veja em Configurações › Sobre o telefone.",
       shortLabel: "Modelo Motorola",
       options: [
-        { id: "rep-moto-g-recente", icon: "smartphone", label: "Linha Moto G Recente (G14 ao G84, G54, etc.)", sub: "Peças originais e garantia técnica", nextStep: "issue_type" },
-        { id: "rep-moto-edge", icon: "sparkles", label: "Linha Motorola Edge (Edge 20 ao 50)", sub: "Telas curvas e reparo especializado em placa", nextStep: "issue_type" },
-        { id: "rep-moto-g-antigo", icon: "smartphone", label: "Linha Moto G / E Anteriores", sub: "Custo acessível para deixar seu aparelho novo", nextStep: "issue_type" },
-        { id: "rep-moto-outro", icon: "tools", label: "Outro modelo Motorola", sub: "Consulte com nosso técnico", nextStep: "issue_type" }
+        { id: "rep-moto-g-recente", icon: "smartphone", label: "Moto G recente", sub: "G04 ao G85", nextStep: "issue_type", variants: ["Moto G04", "Moto G05", "Moto G15", "Moto G24", "Moto G34", "Moto G54", "Moto G55", "Moto G75", "Moto G84", "Moto G85", "Moto G23", "Moto G53", "Moto G73"] },
+        { id: "rep-moto-g-antigo", icon: "smartphone", label: "Moto G anterior", sub: "G20 ao G100", nextStep: "issue_type", variants: ["Moto G22", "Moto G32", "Moto G42", "Moto G52", "Moto G62", "Moto G82", "Moto G20", "Moto G30", "Moto G50", "Moto G60", "Moto G100"] },
+        { id: "rep-moto-edge", icon: "sparkles", label: "Motorola Edge", sub: "Edge 20 ao Edge 50", nextStep: "issue_type", variants: ["Edge 50 Ultra", "Edge 50 Pro", "Edge 50 Fusion", "Edge 50 Neo", "Edge 40", "Edge 40 Neo", "Edge 30", "Edge 30 Pro", "Edge 20"] },
+        { id: "rep-moto-e-razr", icon: "box", label: "Moto E ou Razr", sub: "Linha E e dobráveis Razr", nextStep: "issue_type", variants: ["Moto E13", "Moto E14", "Moto E22", "Moto E32", "Moto E40", "Razr 40", "Razr 40 Ultra", "Razr 50", "Razr 50 Ultra"] },
+        { id: "rep-moto-nao-sei", icon: "message", label: "Não sei o modelo", sub: "Sem problema: o técnico identifica na loja", nextStep: "issue_type" },
+        { id: "rep-moto-outro", icon: "tools", label: "Outro modelo Motorola", sub: "Digite o modelo", nextStep: "issue_type", input: true, inputPlaceholder: "Ex.: Moto One Fusion" }
       ]
+    },
+    {
+      id: "repair_other_model",
+      type: "text_input",
+      title: "Qual é o aparelho?",
+      subtitle: "Digite a marca e o modelo, como aparece em Configurações › Sobre.",
+      inputLabel: "Marca e modelo:",
+      placeholder: "Ex.: iPad 9ª geração, LG K62, Realme C55",
+      shortLabel: "Aparelho",
+      nextStep: "issue_type"
     },
     {
       id: "issue_type",
@@ -516,6 +549,11 @@
     return Array.isArray(list) && list.length > 0 && list.every(p => p && p.brand) && list.some(p => Array.isArray(p.variants));
   }
 
+  // Funil de manutenção com modelos exatos (opções com "variants")
+  function hasExactModelOptions(steps) {
+    return Array.isArray(steps) && steps.some(s => (s.options || []).some(o => Array.isArray(o.variants) && o.variants.length));
+  }
+
   // Descobre a marca pelo nome do modelo (usado em aparelhos cadastrados pelo painel)
   function detectBrand(title, category) {
     const t = (title || '').toLowerCase();
@@ -556,7 +594,7 @@
           config.feedbacks = JSON.parse(JSON.stringify(DEFAULT_CONFIG.feedbacks || []));
         }
         config.funnels = Object.assign({}, DEFAULT_CONFIG.funnels, parsed.funnels || {});
-        const FUNNEL_VERSION = 6;
+        const FUNNEL_VERSION = 7;
         if (!parsed.funnel_version || parsed.funnel_version < FUNNEL_VERSION || !config.funnels.buy || config.funnels.buy.length < 12) {
           config.funnels.buy = JSON.parse(JSON.stringify(DEFAULT_BUY_FUNNEL));
           config.funnels.repair = JSON.parse(JSON.stringify(DEFAULT_REPAIR_FUNNEL));
@@ -607,7 +645,10 @@
       if (data && !error) {
         let changed = false;
         if (data.funnels && typeof data.funnels === 'object' && Object.keys(data.funnels).length > 0) {
-          AppConfig.funnels = Object.assign({}, AppConfig.funnels, data.funnels);
+          const remote = Object.assign({}, data.funnels);
+          // Funil de manutenção salvo antes dos modelos exatos: mantém o novo padrão
+          if (!hasExactModelOptions(remote.repair)) delete remote.repair;
+          AppConfig.funnels = Object.assign({}, AppConfig.funnels, remote);
           changed = true;
         }
         if (isModelCatalog(data.products)) {
@@ -928,36 +969,37 @@
       if (QuizState.mode === 'buy' && QuizState.product && steps.some(s => s.id === 'condition_storage')) {
         QuizState.resumeAt = 'condition_storage';
       }
+      const isNameStep = currentStep.id === 'customer_name';
       const currentVal = QuizState.answers[currentStep.id] || '';
       let html = `
         <h3 class="quiz-question-title">${currentStep.title}</h3>
         <p class="quiz-question-subtitle">${currentStep.subtitle || ''}</p>
         <div style="margin: 28px auto 20px; max-width: 480px; text-align: left;">
-          <label style="display: block; font-size: 0.9rem; font-weight: 600; color: var(--ink); margin-bottom: 8px;">
-            Seu Primeiro Nome ou Nome Completo:
+          <label for="quizCustomerNameInput" style="display: block; font-size: 0.9rem; font-weight: 600; color: var(--ink); margin-bottom: 8px;">
+            ${escapeHtml(currentStep.inputLabel || (isNameStep ? 'Seu primeiro nome ou nome completo:' : 'Sua resposta:'))}
           </label>
           <div style="position: relative;">
             <input 
               type="text" 
               id="quizCustomerNameInput" 
               class="admin-input" 
-              placeholder="Ex: Lucas, Camila ou João Silva" 
+              placeholder="${escapeHtml(currentStep.placeholder || (isNameStep ? 'Ex: Lucas, Camila ou João Silva' : ''))}" 
               value="${currentVal.replace(/"/g, '&quot;')}"
               maxlength="60"
               style="width: 100%; font-size: 1.15rem; padding: 15px 18px; border-radius: 14px; border: 1.5px solid var(--border-color); background: var(--bg-card); color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,0.05); transition: border-color 0.2s;"
-              autocomplete="name"
+              autocomplete="${isNameStep ? 'name' : 'off'}"
             />
           </div>
-          <small style="display: flex; align-items: center; gap: 6px; color: var(--ink-muted); margin-top: 10px; font-size: 0.8rem;">
+          ${isNameStep ? `<small style="display: flex; align-items: center; gap: 6px; color: var(--ink-muted); margin-top: 10px; font-size: 0.8rem;">
             ${Icons.shieldCheck} Usamos seu nome apenas para personalizar seu atendimento no WhatsApp.
-          </small>
+          </small>` : ''}
         </div>
       `;
       bodyEl.innerHTML = html;
 
       footerEl.innerHTML = `
         ${QuizState.history.length > 0 ? `<button class="btn btn-outline" id="quizPrevBtn" style="min-height: 44px; padding: 0 20px;">← Voltar</button>` : `<div></div>`}
-        <button class="btn btn-primary" id="quizNextBtn" style="min-height: 44px; padding: 0 24px;" ${currentVal.trim().length < 2 ? 'disabled style="opacity: 0.5; pointer-events: none;"' : ''}>
+        <button class="btn btn-primary" id="quizNextBtn" style="min-height: 44px; padding: 0 24px;" ${currentVal.trim().length < 2 ? 'disabled' : ''}>
           Continuar →
         </button>
       `;
@@ -1028,26 +1070,69 @@
       return;
     }
 
+    // Avança para a próxima etapa conforme o direcionamento da opção
+    const goTo = (nextTarget) => {
+      if (nextTarget === 'finish') {
+        QuizState.currentStepId = 'finish';
+      } else if (nextTarget && nextTarget !== 'next' && steps.some(s => s.id === nextTarget)) {
+        QuizState.currentStepId = nextTarget;
+      } else {
+        const nextIdx = currentStepIndex + 1;
+        QuizState.currentStepId = nextIdx < steps.length ? steps[nextIdx].id : 'finish';
+      }
+      renderQuizStep();
+    };
+
+    const exactKey = `${currentStep.id}__modelo`;
+    const isExpandable = opt => opt && (opt.input || optionVariants(currentStep, opt).length > 0);
+    const selectedOpt = options.find(o => o.id === selectedValue);
+    const stepComplete = Boolean(selectedValue) && (!isExpandable(selectedOpt) || Boolean(QuizState.answers[exactKey]));
+    const expandedId = selectedOpt && isExpandable(selectedOpt) ? selectedOpt.id : null;
+
     let html = `
       ${QuizState.mode === 'buy' && QuizState.product ? `<p class="quiz-chosen-model">${Icons.smartphone}<span>Modelo escolhido: <strong>${escapeHtml(QuizState.product)}</strong></span></p>` : ''}
       <h3 class="quiz-question-title">${currentStep.title}</h3>
       <p class="quiz-question-subtitle">${currentStep.subtitle || ''}</p>
+      ${currentStep.hint ? `<p class="quiz-hint">${Icons.message}<span>${escapeHtml(currentStep.hint)}</span></p>` : ''}
       <div class="quiz-options-grid">
     `;
 
     options.forEach(opt => {
-      const isSelected = selectedValue === opt.id;
+      const isSelected = selectedValue === opt.id && (!isExpandable(opt) || Boolean(QuizState.answers[exactKey]));
       const iconSvg = Icons[opt.icon] || Icons.smartphone;
+      const variants = optionVariants(currentStep, opt);
+      const expandable = isExpandable(opt);
+      const chosenExact = selectedValue === opt.id ? QuizState.answers[exactKey] : '';
+
+      let panel = '';
+      if (variants.length) {
+        panel = `
+          <div class="quiz-variant-panel${variants.some(v => typeof v !== 'string') ? ' quiz-variant-list' : ''}" role="group" aria-label="${escapeHtml(opt.label)}">
+            ${variants.map(v => {
+              const label = typeof v === 'string' ? v : v.label;
+              const value = typeof v === 'string' ? v : (v.value || v.label);
+              return `<button type="button" class="quiz-variant-chip${chosenExact === value ? ' active' : ''}" data-variant="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
+            }).join('')}
+          </div>`;
+      } else if (opt.input) {
+        panel = `
+          <div class="quiz-variant-panel quiz-variant-input">
+            <input type="text" class="admin-input quiz-exact-input" maxlength="60" placeholder="${escapeHtml(opt.inputPlaceholder || 'Digite o modelo')}" value="${escapeHtml(chosenExact || '')}" aria-label="Modelo do aparelho">
+            <button type="button" class="btn btn-primary quiz-exact-confirm">Continuar</button>
+          </div>`;
+      }
+
       html += `
-        <div class="quiz-option-card ${isSelected ? 'selected' : ''}" data-opt-id="${opt.id}" data-opt-next="${opt.nextStep || 'next'}">
+        <div class="quiz-option-card ${isSelected ? 'selected' : ''} ${expandable ? 'expandable' : ''} ${expandedId === opt.id ? 'expanded' : ''}" data-opt-id="${opt.id}" data-opt-next="${opt.nextStep || 'next'}" ${expandable ? `aria-expanded="${expandedId === opt.id}"` : ''} tabindex="0" role="button">
           <div class="quiz-option-left">
             <span class="quiz-opt-icon">${iconSvg}</span>
             <div class="quiz-opt-text">
               <strong>${opt.label}</strong>
-              <span>${opt.sub || ''}</span>
+              <span>${chosenExact ? `Selecionado: <b>${escapeHtml(chosenExact)}</b>` : (opt.sub || '')}</span>
             </div>
           </div>
-          <div class="quiz-radio-circle"></div>
+          ${expandable ? `<span class="quiz-expand-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><polyline points="6 9 12 15 18 9"/></svg></span>` : '<div class="quiz-radio-circle"></div>'}
+          ${panel}
         </div>
       `;
     });
@@ -1055,34 +1140,74 @@
     html += `</div>`;
     bodyEl.innerHTML = html;
 
+    const chooseExact = (card, value) => {
+      const val = (value || '').trim();
+      if (val.length < 2) return;
+      QuizState.answers[currentStep.id] = card.getAttribute('data-opt-id');
+      QuizState.answers[exactKey] = val;
+      card.querySelectorAll('.quiz-variant-chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-variant') === val));
+      card.classList.add('selected');
+      QuizState.history.push(currentStep.id);
+      setTimeout(() => goTo(card.getAttribute('data-opt-next') || 'next'), 220);
+    };
+
     bodyEl.querySelectorAll('.quiz-option-card').forEach(card => {
-      card.addEventListener('click', () => {
+      const activate = () => {
+        if (card.classList.contains('expandable')) {
+          // Abre a lista de modelos exatos desta opção (e fecha as outras)
+          const willOpen = !card.classList.contains('expanded');
+          bodyEl.querySelectorAll('.quiz-option-card.expanded').forEach(c => {
+            c.classList.remove('expanded');
+            c.setAttribute('aria-expanded', 'false');
+          });
+          if (willOpen) {
+            card.classList.add('expanded');
+            card.setAttribute('aria-expanded', 'true');
+            const field = card.querySelector('.quiz-exact-input');
+            if (field) setTimeout(() => field.focus(), 60);
+            setTimeout(() => card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+          }
+          return;
+        }
         const optId = card.getAttribute('data-opt-id');
         const nextTarget = card.getAttribute('data-opt-next') || 'next';
         QuizState.answers[currentStep.id] = optId;
+        delete QuizState.answers[exactKey];
         QuizState.history.push(currentStep.id);
-
-        setTimeout(() => {
-          if (nextTarget === 'finish') {
-            QuizState.currentStepId = 'finish';
-          } else if (nextTarget && nextTarget !== 'next' && steps.some(s => s.id === nextTarget)) {
-            QuizState.currentStepId = nextTarget;
-          } else {
-            const nextIdx = currentStepIndex + 1;
-            if (nextIdx < steps.length) {
-              QuizState.currentStepId = steps[nextIdx].id;
-            } else {
-              QuizState.currentStepId = 'finish';
-            }
-          }
-          renderQuizStep();
-        }, 180);
+        setTimeout(() => goTo(nextTarget), 180);
+      };
+      card.addEventListener('click', activate);
+      card.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target === card) {
+          e.preventDefault();
+          activate();
+        }
       });
+
+      const panel = card.querySelector('.quiz-variant-panel');
+      if (panel) panel.addEventListener('click', e => e.stopPropagation());
+
+      card.querySelectorAll('.quiz-variant-chip').forEach(chip => {
+        chip.addEventListener('click', () => chooseExact(card, chip.getAttribute('data-variant')));
+      });
+
+      const field = card.querySelector('.quiz-exact-input');
+      const confirmBtn = card.querySelector('.quiz-exact-confirm');
+      if (field) {
+        field.addEventListener('keydown', (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            chooseExact(card, field.value);
+          }
+        });
+      }
+      if (confirmBtn && field) confirmBtn.addEventListener('click', () => chooseExact(card, field.value));
     });
 
     footerEl.innerHTML = `
       ${QuizState.history.length > 0 ? `<button class="btn btn-outline" id="quizPrevBtn" style="min-height: 44px; padding: 0 20px;">← Voltar</button>` : `<div></div>`}
-      <button class="btn btn-primary" id="quizNextBtn" style="min-height: 44px; padding: 0 24px;" ${!selectedValue ? 'disabled style="opacity: 0.5; pointer-events: none;"' : ''}>
+      <button class="btn btn-primary" id="quizNextBtn" style="min-height: 44px; padding: 0 24px;" ${!stepComplete ? 'disabled' : ''}>
         Avançar →
       </button>
     `;
@@ -1100,24 +1225,21 @@
     const nextBtn = document.getElementById('quizNextBtn');
     if (nextBtn) {
       nextBtn.addEventListener('click', () => {
-        const selectedOpt = options.find(o => o.id === QuizState.answers[currentStep.id]);
-        const nextTarget = (selectedOpt && selectedOpt.nextStep) || 'next';
+        const opt = options.find(o => o.id === QuizState.answers[currentStep.id]);
         QuizState.history.push(currentStep.id);
-        if (nextTarget === 'finish') {
-          QuizState.currentStepId = 'finish';
-        } else if (nextTarget && nextTarget !== 'next' && steps.some(s => s.id === nextTarget)) {
-          QuizState.currentStepId = nextTarget;
-        } else {
-          const nextIdx = currentStepIndex + 1;
-          if (nextIdx < steps.length) {
-            QuizState.currentStepId = steps[nextIdx].id;
-          } else {
-            QuizState.currentStepId = 'finish';
-          }
-        }
-        renderQuizStep();
+        goTo((opt && opt.nextStep) || 'next');
       });
     }
+  }
+
+  // Modelos exatos de uma opção; se o funil salvo não tiver, usa os do funil padrão
+  function optionVariants(step, opt) {
+    if (!opt) return [];
+    if (Array.isArray(opt.variants) && opt.variants.length) return opt.variants;
+    const defaults = DEFAULT_REPAIR_FUNNEL.concat(DEFAULT_BUY_FUNNEL);
+    const dStep = defaults.find(d => d.id === step.id);
+    const dOpt = dStep && (dStep.options || []).find(o => o.id === opt.id);
+    return (dOpt && Array.isArray(dOpt.variants)) ? dOpt.variants : [];
   }
 
   // Respostas em versão curta para a mensagem do WhatsApp (o atendente entende num relance)
@@ -1130,7 +1252,8 @@
     'tela': 'Tela quebrada / sem imagem', 'bateria': 'Bateria fraca / desliga sozinho', 'agua': 'Molhou / caiu na água', 'placa': 'Não liga (placa)', 'conector_camera': 'Não carrega / câmera / áudio', 'outro_defeito': 'Outro problema',
     'vidro-apenas': 'Só o vidro trincado (imagem e toque ok)', 'sem-imagem-touch': 'Tela preta, listras ou toque falhando', 'desliga-sozinho': 'Desliga sozinho / só funciona no carregador', 'totalmente-apagado': 'Totalmente apagado', 'apenas-periferico': 'Liga normal, só a peça citada falha',
     'hist-original': 'Nunca foi aberto', 'hist-tela-bateria': 'Já trocou tela ou bateria', 'hist-outra-loja': 'Já mexeram em outra assistência', 'hist-nao-sei': 'Não sabe (comprou usado)',
-    'urgente-hoje': 'Hoje (Reparo Express)', 'esta-semana': 'Esta semana', 'orcamento': 'Só quer orçamento'
+    'urgente-hoje': 'Hoje (Reparo Express)', 'esta-semana': 'Esta semana', 'orcamento': 'Só quer orçamento',
+    'rep-sam-nao-sei': 'Samsung — modelo a identificar na loja', 'rep-xiao-nao-sei': 'Xiaomi — modelo a identificar na loja', 'rep-moto-nao-sei': 'Motorola — modelo a identificar na loja'
   };
 
   function shortAnswer(stepId) {
@@ -1186,7 +1309,9 @@
       if (when) lines.push(`• *Quando:* ${when}`);
       lines.push(`• *Loja:* ${unitDisplayName}`);
     } else {
-      let model = firstAnswer(['repair_apple_models', 'repair_samsung_models', 'repair_xiaomi_models', 'repair_motorola_models']);
+      const modelSteps = ['repair_apple_models', 'repair_samsung_models', 'repair_xiaomi_models', 'repair_motorola_models'];
+      const exactStep = modelSteps.find(id => a[id] && a[`${id}__modelo`]);
+      let model = exactStep ? a[`${exactStep}__modelo`] : (a.repair_other_model || firstAnswer(modelSteps));
       if (!model) model = a.device_brand === 'outro' ? 'outra marca / iPad / tablet' : (shortAnswer('device_brand') || 'aparelho');
       const issue = shortAnswer('issue_type');
       const status = shortAnswer('device_condition_status');

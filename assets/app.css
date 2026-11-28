@@ -3655,3 +3655,179 @@ footer.site-footer {
 }
 
 
+
+/* =========================================================
+   QUIZ: MODELO EXATO (a opção abre e mostra os modelos)
+   ========================================================= */
+.quiz-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: -8px 0 16px;
+}
+
+.quiz-hint .svg-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--apple-blue);
+}
+
+.quiz-option-card.expandable {
+  flex-wrap: wrap;
+}
+
+.quiz-option-card .quiz-option-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.quiz-option-card.expanded {
+  border-color: var(--ink);
+}
+
+.quiz-option-card.expanded:hover {
+  transform: none;
+}
+
+.quiz-option-card:focus-visible {
+  outline: 2px solid var(--apple-blue);
+  outline-offset: 2px;
+}
+
+.quiz-opt-text b {
+  color: var(--apple-blue);
+}
+
+.quiz-expand-chevron {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  transition: transform 0.25s ease;
+}
+
+.quiz-expand-chevron svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.quiz-option-card.expanded .quiz-expand-chevron {
+  transform: rotate(180deg);
+}
+
+.quiz-variant-panel {
+  display: none;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  cursor: default;
+}
+
+.quiz-option-card.expanded .quiz-variant-panel {
+  display: flex;
+}
+
+.quiz-variant-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--line);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.quiz-variant-chip:hover {
+  border-color: var(--ink-muted);
+}
+
+.quiz-variant-chip.active {
+  background: var(--apple-blue);
+  border-color: var(--apple-blue);
+  color: #FFFFFF;
+}
+
+.quiz-variant-chip:focus-visible {
+  outline: 2px solid var(--apple-blue);
+  outline-offset: 2px;
+}
+
+.quiz-variant-input {
+  flex-wrap: nowrap;
+}
+
+.quiz-variant-input .quiz-exact-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.quiz-variant-input .btn {
+  min-height: 44px;
+  padding: 0 18px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .quiz-variant-chip {
+    padding: 0 12px;
+    font-size: 0.86rem;
+  }
+
+  .quiz-variant-input {
+    flex-wrap: wrap;
+  }
+
+  .quiz-variant-input .btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-expand-chevron,
+  .quiz-variant-chip {
+    transition: none;
+  }
+}
+
+/* Botão do quiz desativado enquanto falta resposta */
+.quiz-footer .btn[disabled] {
+  opacity: 0.4;
+  pointer-events: none;
+  box-shadow: none;
+}
+
+/* "Não sei o modelo": pistas visuais em lista, uma por linha */
+.quiz-variant-panel.quiz-variant-list {
+  flex-direction: column;
+}
+
+.quiz-variant-list .quiz-variant-chip {
+  width: 100%;
+  text-align: left;
+  border-radius: 14px;
+  padding: 10px 14px;
+  line-height: 1.3;
+}
