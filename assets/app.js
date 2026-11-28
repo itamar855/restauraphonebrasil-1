@@ -408,72 +408,89 @@
         hours: "Seg a Sex: 08h às 19h • Sáb: 08h às 14h"
       }
     },
+    // Catálogo: um card por modelo. brand = apple | samsung | xiaomi | motorola
+    // conditions = "novo" e/ou "seminovo". quizModel = opção correspondente no funil de compra.
     products: [
       {
-        id: "iphone-16-pro",
-        category: "apple",
-        kicker: "Lançamento em Titânio",
-        title: "iPhone 16 Pro & Pro Max",
-        desc: "Design em titânio aeroespacial, chip A18 Pro e o sistema de câmeras mais avançado.",
-        badge: "Destaque Apple",
-        dark: true,
-        img: "/assets/apple-showcase.jpg",
-        specs: { tela: "Super Retina XDR OLED", chip: "A18 Pro", garantia: "1 Ano", troca: "Aceitamos seu Usado" }
+        id: "iphone-16-pro-max", brand: "apple", category: "apple",
+        title: "iPhone 16 Pro Max", badge: "Lançamento", kicker: "Titânio • A18 Pro",
+        desc: "A maior tela da linha Pro, com bateria para o dia todo e Controle da Câmera.",
+        conditions: ["novo", "seminovo"],
+        highlights: ["Tela 6,9\"", "Chip A18 Pro", "Câmera 48 MP"],
+        quizModel: "ip-16-pro", img: "",
+        specs: { garantia: "1 ano (novo) • 90 dias (seminovo)" }
       },
       {
-        id: "iphone-15-pro",
-        category: "apple",
-        kicker: "Mais Procurado",
-        title: "iPhone 15 Pro",
-        desc: "Conector USB-C universal, botão de Ação, fotos em 48MP e acabamento impecável.",
-        badge: "Novo & Seminovo",
-        dark: false,
-        img: "/assets/apple-showcase.jpg",
-        specs: { tela: "ProMotion 120Hz", chip: "A17 Pro", garantia: "Até 90 Dias", troca: "Avaliação na Hora" }
+        id: "iphone-16-pro", brand: "apple", category: "apple",
+        title: "iPhone 16 Pro", badge: "Lançamento", kicker: "Titânio • A18 Pro",
+        desc: "Desempenho Pro em tamanho compacto, com Controle da Câmera.",
+        conditions: ["novo", "seminovo"],
+        highlights: ["Tela 6,3\"", "Chip A18 Pro", "Câmera 48 MP"],
+        quizModel: "ip-16-pro", img: "",
+        specs: { garantia: "1 ano (novo) • 90 dias (seminovo)" }
       },
       {
-        id: "iphone-14-13",
-        category: "seminovos",
-        kicker: "Custo-Benefício Campeão",
-        title: "iPhone 13 & 14",
-        desc: "Desempenho incrível com bateria de longa duração e câmeras cinematográficas.",
-        badge: "Garantia Total",
-        dark: false,
-        img: "/assets/apple-showcase.jpg",
-        specs: { bateria: "100% Saúde / Nova", camera: "Dupla 12MP", parcelamento: "Até 18x no Cartão", entrega: "Petrolina e Região" }
+        id: "iphone-15-pro", brand: "apple", category: "apple",
+        title: "iPhone 15 Pro", badge: "Mais procurado", kicker: "Titânio • USB-C",
+        desc: "Acabamento em titânio, botão de Ação e conector USB-C.",
+        conditions: ["novo", "seminovo"],
+        highlights: ["Tela 6,1\" 120 Hz", "Chip A17 Pro", "USB-C"],
+        quizModel: "ip-15-pro", img: "",
+        specs: { garantia: "Até 90 dias" }
       },
       {
-        id: "galaxy-s24",
-        category: "android",
-        kicker: "Linha Flagship",
-        title: "Samsung Galaxy S24 Ultra",
-        desc: "Galaxy AI integrada, câmera de 200MP com zoom óptico e estrutura em titânio.",
-        badge: "Android Pro",
-        dark: true,
-        img: "/assets/apple-showcase.jpg",
-        specs: { tela: "Dynamic AMOLED 2X", caneta: "S Pen Inclusa", garantia: "Até 90 Dias", troca: "Aceitamos iPhone na troca" }
+        id: "iphone-14", brand: "apple", category: "seminovos",
+        title: "iPhone 14", badge: "Custo-benefício", kicker: "Seminovo revisado",
+        desc: "Ótima bateria e câmeras excelentes por um preço mais acessível.",
+        conditions: ["seminovo"],
+        highlights: ["Tela 6,1\"", "Chip A15", "Bateria revisada"],
+        quizModel: "ip-14-base", img: "",
+        specs: { garantia: "Até 90 dias" }
       },
       {
-        id: "galaxy-linha-a",
-        category: "android",
-        kicker: "Intermediário Premium",
-        title: "Samsung Galaxy A55 5G",
-        desc: "Design em metal e vidro, tela super fluida e bateria para dois dias de uso.",
-        badge: "Econômico",
-        dark: false,
-        img: "/assets/apple-showcase.jpg",
-        specs: { tela: "Super AMOLED 120Hz", protecao: "IP67 Resistente à Água", bateria: "5000 mAh", garantia: "Garantia de Loja" }
+        id: "iphone-13", brand: "apple", category: "seminovos",
+        title: "iPhone 13", badge: "Custo-benefício", kicker: "Seminovo revisado",
+        desc: "O iPhone com melhor custo-benefício para o dia a dia.",
+        conditions: ["seminovo"],
+        highlights: ["Tela 6,1\"", "Chip A15", "Bateria revisada"],
+        quizModel: "ip-13-base", img: "",
+        specs: { garantia: "Até 90 dias" }
       },
       {
-        id: "xiaomi-pro",
-        category: "android",
-        kicker: "Velocidade Extrema",
-        title: "Linha Xiaomi & Redmi Note",
-        desc: "Carregamento ultra rápido, telas imersivas de alta resolução e custo justo.",
-        badge: "Seminovos & Novos",
-        dark: false,
-        img: "/assets/apple-showcase.jpg",
-        specs: { memoria: "Até 512GB", ram: "Até 12GB RAM", garantia: "Certificada", prontaEntrega: "Nas 2 Lojas" }
+        id: "galaxy-s24-ultra", brand: "samsung", category: "android",
+        title: "Galaxy S24 Ultra", badge: "Top de linha", kicker: "Galaxy AI • S Pen",
+        desc: "Câmera de 200 MP com zoom, S Pen integrada e estrutura em titânio.",
+        conditions: ["novo", "seminovo"],
+        highlights: ["Tela 6,8\"", "Câmera 200 MP", "S Pen inclusa"],
+        quizModel: "sam-s24", img: "",
+        specs: { garantia: "Até 90 dias" }
+      },
+      {
+        id: "galaxy-a55", brand: "samsung", category: "android",
+        title: "Galaxy A55 5G", badge: "", kicker: "Intermediário premium",
+        desc: "Design em metal e vidro, tela fluida e bateria para dois dias.",
+        conditions: ["novo"],
+        highlights: ["Tela 6,6\" 120 Hz", "Resistente à água (IP67)", "Bateria 5000 mAh"],
+        quizModel: "sam-a55-a35", img: "",
+        specs: { garantia: "Garantia de loja" }
+      },
+      {
+        id: "redmi-note-13-pro", brand: "xiaomi", category: "android",
+        title: "Redmi Note 13 Pro", badge: "Lacrado", kicker: "Câmera 200 MP",
+        desc: "Câmera de 200 MP, tela AMOLED e carregamento rápido.",
+        conditions: ["novo"],
+        highlights: ["Tela AMOLED 6,67\"", "Câmera 200 MP", "Carga rápida"],
+        quizModel: "xiao-note-13-pro", img: "",
+        specs: { garantia: "Garantia de loja" }
+      },
+      {
+        id: "redmi-note-13", brand: "xiaomi", category: "android",
+        title: "Redmi Note 13", badge: "Lacrado", kicker: "Campeão de vendas",
+        desc: "O Xiaomi mais vendido: tela AMOLED e bateria que dura.",
+        conditions: ["novo"],
+        highlights: ["Tela AMOLED 6,67\"", "Câmera 108 MP", "Bateria 5000 mAh"],
+        quizModel: "xiao-note-13", img: "",
+        specs: { garantia: "Garantia de loja" }
       }
     ]
   };
@@ -489,6 +506,22 @@
       console.warn('Web Crypto não disponível:', e);
       return str.trim();
     }
+  }
+
+  // Catálogo por modelo: listas salvas no formato antigo (cards agrupados, sem "brand")
+  // são ignoradas para não voltar a exibir a vitrine misturada.
+  function isModelCatalog(list) {
+    return Array.isArray(list) && list.length > 0 && list.every(p => p && p.brand);
+  }
+
+  // Descobre a marca pelo nome do modelo (usado em aparelhos cadastrados pelo painel)
+  function detectBrand(title, category) {
+    const t = (title || '').toLowerCase();
+    if (/iphone|apple|ipad/.test(t)) return 'apple';
+    if (/galaxy|samsung/.test(t)) return 'samsung';
+    if (/xiaomi|redmi|poco|\bmi\b/.test(t)) return 'xiaomi';
+    if (/moto|motorola|edge/.test(t)) return 'motorola';
+    return category === 'apple' ? 'apple' : 'outros';
   }
 
   // Carrega configuração salva ou default (com migração de segurança)
@@ -507,7 +540,7 @@
         if (!config.images.heroBanner || config.images.heroBanner === "/assets/apple-showcase.jpg") {
           config.images.heroBanner = DEFAULT_CONFIG.images.heroBanner;
         }
-        if (Array.isArray(parsed.products) && parsed.products.length > 0) {
+        if (isModelCatalog(parsed.products)) {
           config.products = parsed.products;
         }
         config.supabase = Object.assign({}, DEFAULT_CONFIG.supabase, parsed.supabase || {});
@@ -575,7 +608,7 @@
           AppConfig.funnels = Object.assign({}, AppConfig.funnels, data.funnels);
           changed = true;
         }
-        if (Array.isArray(data.products) && data.products.length > 0) {
+        if (isModelCatalog(data.products)) {
           AppConfig.products = data.products;
           changed = true;
         }
@@ -641,10 +674,9 @@
         target_unit: unitData.name || unitKey,
         customer_name: QuizState.answers.customer_name || '',
         customer_brand: isBuy ? (QuizState.answers.platform || '') : (QuizState.answers.device_brand || ''),
-        customer_interest: isBuy 
-          ? (QuizState.answers.apple_models || QuizState.answers.xiaomi_models || QuizState.answers.samsung_models || QuizState.answers.model || '') 
-          : (QuizState.answers.repair_apple_models || QuizState.answers.repair_samsung_models || QuizState.answers.repair_xiaomi_models || QuizState.answers.repair_motorola_models || QuizState.answers.issue_type || ''),
-        answers: QuizState.answers,
+        // Texto legível, igual ao resumo enviado no WhatsApp (ex.: "iPhone 15 Pro • Seminovo 256 GB")
+        customer_interest: buildLeadSummary(unitData.name || unitKey).interest,
+        answers: Object.assign({}, QuizState.answers, QuizState.product ? { produto_catalogo: QuizState.product } : {}),
         utm_source: utms.utm_source || '',
         utm_medium: utms.utm_medium || '',
         utm_campaign: utms.utm_campaign || '',
@@ -815,14 +847,26 @@
     answers: {}
   };
 
-  function openQuiz(mode = 'buy') {
+  function openQuiz(mode = 'buy', preset) {
     QuizState.active = true;
     QuizState.mode = mode;
     QuizState.history = [];
     QuizState.answers = {};
+    QuizState.product = null;
+    QuizState.resumeAt = null;
 
     const steps = getFunnelSteps(mode);
     QuizState.currentStepId = steps.length > 0 ? steps[0].id : null;
+
+    // Veio de um card do catálogo: marca e modelo já respondidos, pula direto para a condição
+    if (mode === 'buy' && preset && preset.product) {
+      const prod = preset.product;
+      const info = BRAND_INFO[productBrand(prod)] || BRAND_INFO.outros;
+      QuizState.product = prod.title;
+      QuizState.answers.platform = info.quizPlatform;
+      if (info.quizModelStep && prod.quizModel) QuizState.answers[info.quizModelStep] = prod.quizModel;
+      if (steps.some(s => s.id === 'condition_storage')) QuizState.resumeAt = 'condition_storage';
+    }
 
     trackEvent('InitiateCheckout', { quiz_type: mode });
 
@@ -878,6 +922,10 @@
     const selectedValue = QuizState.answers[currentStep.id];
 
     if (currentStep.type === 'text_input' || currentStep.id === 'customer_name') {
+      // Ao voltar para o nome com um modelo do catálogo escolhido, continua pulando marca/modelo
+      if (QuizState.mode === 'buy' && QuizState.product && steps.some(s => s.id === 'condition_storage')) {
+        QuizState.resumeAt = 'condition_storage';
+      }
       const currentVal = QuizState.answers[currentStep.id] || '';
       let html = `
         <h3 class="quiz-question-title">${currentStep.title}</h3>
@@ -922,7 +970,10 @@
         QuizState.answers[currentStep.id] = val;
         QuizState.history.push(currentStep.id);
         const nextTarget = currentStep.nextStep || 'next';
-        if (nextTarget === 'finish') {
+        if (QuizState.resumeAt) {
+          QuizState.currentStepId = QuizState.resumeAt;
+          QuizState.resumeAt = null;
+        } else if (nextTarget === 'finish') {
           QuizState.currentStepId = 'finish';
         } else if (nextTarget && nextTarget !== 'next' && steps.some(s => s.id === nextTarget)) {
           QuizState.currentStepId = nextTarget;
@@ -976,6 +1027,7 @@
     }
 
     let html = `
+      ${QuizState.mode === 'buy' && QuizState.product ? `<p class="quiz-chosen-model">${Icons.smartphone}<span>Modelo escolhido: <strong>${escapeHtml(QuizState.product)}</strong></span></p>` : ''}
       <h3 class="quiz-question-title">${currentStep.title}</h3>
       <p class="quiz-question-subtitle">${currentStep.subtitle || ''}</p>
       <div class="quiz-options-grid">
@@ -1066,166 +1118,147 @@
     }
   }
 
+  // Respostas em versão curta para a mensagem do WhatsApp (o atendente entende num relance)
+  const SHORT_ANSWERS = {
+    'motorola_outro': 'Motorola ou outro modelo',
+    'semi-128': 'Seminovo 128 GB', 'semi-256': 'Seminovo 256 GB', 'semi-512': 'Seminovo 512 GB ou mais', 'novo-lacrado': 'Novo lacrado',
+    'estado-impecavel': 'impecável', 'estado-marcas-leves': 'marcas leves de uso', 'estado-tela-trincada': 'tela trincada ou bateria fraca', 'estado-defeito': 'com defeito / não liga',
+    'pagto-pix': 'Pix à vista', 'pagto-cartao': 'Cartão parcelado', 'pagto-misto': 'Entrada + cartão', 'pagto-duvidas': 'Quer simular parcelas',
+    'urgencia-hoje': 'Hoje (quer retirar na loja)', 'urgencia-esta-semana': 'Esta semana', 'urgencia-pesquisando': 'Só pesquisando',
+    'tela': 'Tela quebrada / sem imagem', 'bateria': 'Bateria fraca / desliga sozinho', 'agua': 'Molhou / caiu na água', 'placa': 'Não liga (placa)', 'conector_camera': 'Não carrega / câmera / áudio', 'outro_defeito': 'Outro problema',
+    'vidro-apenas': 'Só o vidro trincado (imagem e toque ok)', 'sem-imagem-touch': 'Tela preta, listras ou toque falhando', 'desliga-sozinho': 'Desliga sozinho / só funciona no carregador', 'totalmente-apagado': 'Totalmente apagado', 'apenas-periferico': 'Liga normal, só a peça citada falha',
+    'hist-original': 'Nunca foi aberto', 'hist-tela-bateria': 'Já trocou tela ou bateria', 'hist-outra-loja': 'Já mexeram em outra assistência', 'hist-nao-sei': 'Não sabe (comprou usado)',
+    'urgente-hoje': 'Hoje (Reparo Express)', 'esta-semana': 'Esta semana', 'orcamento': 'Só quer orçamento'
+  };
+
+  function shortAnswer(stepId) {
+    const id = QuizState.answers[stepId];
+    if (!id) return '';
+    return SHORT_ANSWERS[id] || getAnswerLabel(stepId, id);
+  }
+
+  function firstAnswer(stepIds) {
+    for (const id of stepIds) {
+      if (QuizState.answers[id]) return shortAnswer(id);
+    }
+    return '';
+  }
+
+  // Monta o resumo do lead: linhas para a tela final e a mensagem do WhatsApp.
+  // A 1ª linha da mensagem já diz o que o cliente quer; o bloco abaixo traz os detalhes.
+  function buildLeadSummary(unitDisplayName) {
+    const a = QuizState.answers;
+    const name = (a.customer_name || '').trim() || 'Cliente';
+    const isBuy = QuizState.mode === 'buy';
+    const rows = [];
+    const lines = [];
+
+    if (isBuy) {
+      let model = QuizState.product || firstAnswer(['apple_models', 'samsung_models', 'xiaomi_models']);
+      if (!model) model = a.platform ? shortAnswer('platform') : 'um aparelho (a definir)';
+      const cond = shortAnswer('condition_storage');
+      const wantsTrade = a.tradein === 'sim-troca';
+      let trade = 'Não';
+      if (wantsTrade) {
+        const tModel = firstAnswer(['tradein_apple_models', 'tradein_samsung_models', 'tradein_xiaomi_models']) || shortAnswer('tradein_device') || 'aparelho usado';
+        const tCond = shortAnswer('tradein_condition');
+        trade = tCond ? `${tModel} (${tCond})` : tModel;
+      }
+      const payment = shortAnswer('payment_method');
+      const when = shortAnswer('buy_urgency');
+
+      rows.push(['Quer comprar', cond ? `${model} • ${cond}` : model]);
+      rows.push(['Usado na troca', trade]);
+      if (payment) rows.push(['Pagamento', payment]);
+      if (when) rows.push(['Quando', when]);
+      rows.push(['Loja', unitDisplayName]);
+
+      lines.push(`Olá! Sou *${name}* e quero comprar: *${model}*${cond ? ` (${cond})` : ''}.`);
+      if (wantsTrade) lines.push(`Quero dar meu *${trade}* na troca.`);
+      lines.push('');
+      lines.push('🛒 *RESUMO (pedido pelo site)*');
+      lines.push(`• *Aparelho:* ${model}`);
+      if (cond) lines.push(`• *Condição:* ${cond}`);
+      lines.push(`• *Troca:* ${trade}`);
+      if (payment) lines.push(`• *Pagamento:* ${payment}`);
+      if (when) lines.push(`• *Quando:* ${when}`);
+      lines.push(`• *Loja:* ${unitDisplayName}`);
+    } else {
+      let model = firstAnswer(['repair_apple_models', 'repair_samsung_models', 'repair_xiaomi_models', 'repair_motorola_models']);
+      if (!model) model = a.device_brand === 'outro' ? 'outra marca / iPad / tablet' : (shortAnswer('device_brand') || 'aparelho');
+      const issue = shortAnswer('issue_type');
+      const status = shortAnswer('device_condition_status');
+      const history = shortAnswer('repair_history');
+      const when = shortAnswer('urgency');
+
+      rows.push(['Aparelho', model]);
+      if (issue) rows.push(['Problema', issue]);
+      if (status) rows.push(['Situação', status]);
+      if (history) rows.push(['Histórico', history]);
+      if (when) rows.push(['Urgência', when]);
+      rows.push(['Loja', unitDisplayName]);
+
+      lines.push(`Olá! Sou *${name}* e preciso consertar meu *${model}*${issue ? `: *${issue.toLowerCase()}*` : ''}.`);
+      lines.push('');
+      lines.push('🔧 *RESUMO (diagnóstico pelo site)*');
+      lines.push(`• *Aparelho:* ${model}`);
+      if (issue) lines.push(`• *Problema:* ${issue}`);
+      if (status) lines.push(`• *Situação:* ${status}`);
+      if (history) lines.push(`• *Histórico:* ${history}`);
+      if (when) lines.push(`• *Urgência:* ${when}`);
+      lines.push(`• *Loja:* ${unitDisplayName}`);
+    }
+
+    rows.unshift(['Nome', name]);
+    return {
+      rows,
+      interest: rows[1] ? rows[1][1] : '',
+      message: lines.join('\n') + formatUtmSummary()
+    };
+  }
+
   function renderQuizSummary(bodyEl, footerEl) {
     trackEvent('Lead', { quiz_mode: QuizState.mode });
     recordLeadToSupabase();
 
-    const isBuy = QuizState.mode === 'buy';
     const unitKey = QuizState.answers.unit || 'vilaEulalia';
     const unitData = AppConfig.units[unitKey] || AppConfig.units.vilaEulalia || AppConfig.units.santaLuzia;
 
     const isPrimaryUnit = unitKey === 'vilaEulalia';
     const unitDisplayName = `Unidade ${unitData.name}${isPrimaryUnit ? ' (Loja Principal)' : ''}`;
 
-    let summaryRows = '';
-    const currentSteps = getFunnelSteps(QuizState.mode);
-    currentSteps.forEach(s => {
-      const val = QuizState.answers[s.id];
-      if (val && s.id !== 'unit') {
-        const label = getAnswerLabel(s.id, val);
-        const displayTitle = s.shortLabel || s.title;
-        summaryRows += `<div class="quiz-summary-row"><span class="label">${displayTitle}:</span><span class="val">${label}</span></div>`;
-      }
-    });
-    summaryRows += `<div class="quiz-summary-row"><span class="label">Loja de Preferência:</span><span class="val">${unitDisplayName}</span></div>`;
+    const lead = buildLeadSummary(unitDisplayName);
 
-    // Formatação estruturada em formato de ticket elegante para WhatsApp
-    let messageText = '';
-    if (isBuy) {
-      const brand = getAnswerLabel('platform', QuizState.answers.platform);
-      let model = 'Modelo a consultar no WhatsApp';
-      if (QuizState.answers.apple_models) {
-        model = getAnswerLabel('apple_models', QuizState.answers.apple_models);
-      } else if (QuizState.answers.xiaomi_models) {
-        model = getAnswerLabel('xiaomi_models', QuizState.answers.xiaomi_models);
-      } else if (QuizState.answers.samsung_models) {
-        model = getAnswerLabel('samsung_models', QuizState.answers.samsung_models);
-      } else if (QuizState.answers.platform === 'motorola_outro') {
-        model = 'Motorola ou Outro Modelo Multimarcas';
-      }
+    let summaryRows = lead.rows
+      .map(([label, val]) => `<div class="quiz-summary-row"><span class="label">${escapeHtml(label)}:</span><span class="val">${escapeHtml(val)}</span></div>`)
+      .join('');
 
-      const cond = getAnswerLabel('condition_storage', QuizState.answers.condition_storage);
-      const hasTradein = QuizState.answers.tradein === 'sim-troca';
-      let tradeinSection = '• *Entrada na Troca:* Não (Apenas compra direta)';
-      if (hasTradein) {
-        const tradeinBrand = QuizState.answers.tradein_device ? getAnswerLabel('tradein_device', QuizState.answers.tradein_device) : 'Smartphone usado';
-        let tradeinModel = '';
-        if (QuizState.answers.tradein_apple_models) {
-          tradeinModel = getAnswerLabel('tradein_apple_models', QuizState.answers.tradein_apple_models);
-        } else if (QuizState.answers.tradein_samsung_models) {
-          tradeinModel = getAnswerLabel('tradein_samsung_models', QuizState.answers.tradein_samsung_models);
-        } else if (QuizState.answers.tradein_xiaomi_models) {
-          tradeinModel = getAnswerLabel('tradein_xiaomi_models', QuizState.answers.tradein_xiaomi_models);
-        } else {
-          tradeinModel = 'Aparelho multimarca para avaliação no balcão';
-        }
-        const tradeinCond = QuizState.answers.tradein_condition ? getAnswerLabel('tradein_condition', QuizState.answers.tradein_condition) : 'A avaliar';
-        tradeinSection = `• *Entrada na Troca:* Sim! Quero dar meu aparelho na troca\n• *Marca do Usado:* ${tradeinBrand}\n• *Modelo do Usado:* ${tradeinModel}\n• *Estado do Usado:* ${tradeinCond}`;
-      }
+    const messageText = lead.message;
 
-      const clientName = QuizState.answers.customer_name || 'Cliente';
-      const payment = getAnswerLabel('payment_method', QuizState.answers.payment_method);
-      const urgency = getAnswerLabel('buy_urgency', QuizState.answers.buy_urgency);
-
-      messageText = `*RESTAURA PHONE BRASIL*
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-📲 *NOVO ATENDIMENTO — COMPRA*
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-👤 *CLIENTE:* ${clientName}
-📍 *UNIDADE SELECIONADA:*
-• Loja: *${unitDisplayName}*
-
-📱 *APARELHO DE INTERESSE:*
-• *Marca:* ${brand}
-• *Modelo Desejado:* ${model}
-• *Condição / Memória:* ${cond}
-
-🔄 *APARELHO USADO NA TROCA (TRADE-IN):*
-${tradeinSection}
-
-💳 *CONDIÇÕES COMERCIAIS:*
-• *Forma de Pagamento:* ${payment}
-• *Previsão de Compra:* ${urgency}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-💬 _Olá! Meu nome é ${clientName}, fiz essa simulação pelo site e gostaria de verificar os aparelhos disponíveis e valores para fechar hoje!_` + formatUtmSummary();
-    } else {
-      const clientName = QuizState.answers.customer_name || 'Cliente';
-      const brand = getAnswerLabel('device_brand', QuizState.answers.device_brand);
-      let model = 'Outro / Não listado';
-      if (QuizState.answers.repair_apple_models) {
-        model = getAnswerLabel('repair_apple_models', QuizState.answers.repair_apple_models);
-      } else if (QuizState.answers.repair_samsung_models) {
-        model = getAnswerLabel('repair_samsung_models', QuizState.answers.repair_samsung_models);
-      } else if (QuizState.answers.repair_xiaomi_models) {
-        model = getAnswerLabel('repair_xiaomi_models', QuizState.answers.repair_xiaomi_models);
-      } else if (QuizState.answers.repair_motorola_models) {
-        model = getAnswerLabel('repair_motorola_models', QuizState.answers.repair_motorola_models);
-      } else if (QuizState.answers.device_brand === 'outro') {
-        model = 'Outra marca / Tablet / iPad';
-      }
-
-      const issue = getAnswerLabel('issue_type', QuizState.answers.issue_type);
-      const conditionStatus = getAnswerLabel('device_condition_status', QuizState.answers.device_condition_status);
-      const history = getAnswerLabel('repair_history', QuizState.answers.repair_history);
-      const urgency = getAnswerLabel('urgency', QuizState.answers.urgency);
-
-      messageText = `*RESTAURA PHONE BRASIL*
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-🔧 *NOVO ATENDIMENTO — MANUTENÇÃO*
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-👤 *CLIENTE:* ${clientName}
-📍 *UNIDADE SELECIONADA:*
-• Loja: *${unitDisplayName}*
-
-📱 *APARELHO DO CLIENTE:*
-• *Marca:* ${brand}
-• *Modelo:* ${model}
-• *Histórico do Aparelho:* ${history}
-
-🛠️ *DIAGNÓSTICO INICIAL:*
-• *Defeito Informado:* ${issue}
-• *Situação da Peça:* ${conditionStatus}
-
-⏱️ *URGÊNCIA:*
-• *Prazo Desejado:* ${urgency}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━
-💬 _Olá! Meu nome é ${clientName}, fiz esse diagnóstico pelo site e gostaria de saber a estimativa de preço e prazo para levar na loja!_` + formatUtmSummary();
-    }
-
+    const firstName = ((QuizState.answers.customer_name || '').trim().split(/\s+/)[0]) || '';
     bodyEl.innerHTML = `
-      <div style="text-align: center; margin-bottom: 24px;">
-        <div style="display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: rgba(52, 199, 89, 0.12); margin-bottom: 12px;">
-          ${Icons.checkCircle}
+      <div class="quiz-done-head">
+        <span class="quiz-done-icon">${Icons.checkCircle}</span>
+        <div>
+          <h3 class="quiz-question-title">Tudo pronto${firstName ? `, ${escapeHtml(firstName)}` : ''}!</h3>
+          <p class="quiz-question-subtitle">Confira o resumo e envie para a <strong>Unidade ${escapeHtml(unitData.name)}</strong> no WhatsApp.</p>
         </div>
-        <h3 class="quiz-question-title" style="margin-top: 4px;">Simulação Concluída com Sucesso!</h3>
-        <p class="quiz-question-subtitle" style="margin-bottom: 16px;">
-          Tudo pronto! Seu pré-cadastro foi gerado para a <strong>Unidade ${unitData.name}</strong> em Petrolina.
-        </p>
       </div>
-      
+
       <div class="quiz-summary-card">
-        <h4 style="display: flex; align-items: center; gap: 8px;">${Icons.clipboard} Resumo do seu Atendimento:</h4>
+        <h4>${Icons.clipboard} Seu pedido</h4>
         <div class="quiz-summary-list">
           ${summaryRows}
         </div>
       </div>
 
-      <div style="background: rgba(37, 211, 102, 0.1); border: 1px solid rgba(37, 211, 102, 0.3); border-radius: 16px; padding: 14px 18px; display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
-        <span style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #25D366; color: #FFF; flex-shrink: 0;">${Icons.whatsapp}</span>
-        <p style="font-size: 0.88rem; color: #15803d; line-height: 1.35; margin: 0;">
-          Ao clicar abaixo, sua solicitação será aberta diretamente no WhatsApp oficial da <strong>Unidade ${unitData.name}</strong>.
-        </p>
-      </div>
+      <p class="quiz-done-note">${Icons.whatsapp}<span>O botão abaixo abre o WhatsApp da loja com essa mensagem pronta. É só enviar.</span></p>
     `;
 
     footerEl.innerHTML = `
       <button class="btn btn-outline" id="quizPrevBtn" style="min-height: 48px; padding: 0 20px;">← Revisar</button>
       <a class="btn btn-whatsapp" id="quizFinishWhatsappBtn" href="https://wa.me/${unitData.whatsapp}?text=${encodeURIComponent(messageText)}" target="_blank" rel="noopener" style="flex: 1; min-height: 48px; font-size: 1rem;">
-        Conversar no WhatsApp Agora
+        Enviar no WhatsApp
       </a>
     `;
 
@@ -1306,61 +1339,121 @@ ${tradeinSection}
   // =========================================================
   // 7. CATÁLOGO & FILTROS DA VITRINE
   // =========================================================
+  const BRAND_INFO = {
+    apple: { name: 'iPhone', icon: 'apple', quizPlatform: 'apple', quizModelStep: 'apple_models' },
+    samsung: { name: 'Samsung Galaxy', icon: 'android', quizPlatform: 'samsung', quizModelStep: 'samsung_models' },
+    xiaomi: { name: 'Xiaomi', icon: 'android', quizPlatform: 'xiaomi', quizModelStep: 'xiaomi_models' },
+    motorola: { name: 'Motorola', icon: 'smartphone', quizPlatform: 'motorola_outro', quizModelStep: null },
+    outros: { name: 'Outros modelos', icon: 'smartphone', quizPlatform: 'motorola_outro', quizModelStep: null }
+  };
+  const BRAND_ORDER = ['apple', 'samsung', 'xiaomi', 'motorola', 'outros'];
+  const CONDITION_LABEL = { novo: 'Novo lacrado', seminovo: 'Seminovo' };
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function productBrand(prod) {
+    return BRAND_INFO[prod.brand] ? prod.brand : detectBrand(prod.title, prod.category);
+  }
+
+  function productConditions(prod) {
+    if (Array.isArray(prod.conditions) && prod.conditions.length) return prod.conditions;
+    if (prod.category === 'seminovos' || /seminovo/i.test(prod.badge || '')) return ['seminovo'];
+    return ['novo'];
+  }
+
+  // Banners genéricos da loja não são foto de aparelho: nesses casos mostramos o ícone da marca
+  function productPhoto(prod) {
+    const img = (prod.img || '').trim();
+    if (!img || /apple-showcase|hero-banner|tradein-banner/.test(img)) return '';
+    return img;
+  }
+
+  function renderProductCard(prod) {
+    const brand = productBrand(prod);
+    const info = BRAND_INFO[brand];
+    const photo = productPhoto(prod);
+    const conditions = productConditions(prod);
+    const highlights = Array.isArray(prod.highlights) && prod.highlights.length
+      ? prod.highlights
+      : Object.entries(prod.specs || {}).filter(([k]) => k !== 'garantia').map(([, v]) => v);
+    const garantia = prod.specs && prod.specs.garantia;
+    const idx = AppConfig.products.indexOf(prod);
+
+    return `
+      <article class="model-card brand-${brand}">
+        <div class="model-card-top">
+          <div class="model-thumb ${photo ? 'has-photo' : ''}">
+            ${photo ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(prod.title)}" loading="lazy">` : Icons[info.icon]}
+          </div>
+          <div class="model-head">
+            ${prod.badge ? `<span class="model-brand">${escapeHtml(prod.badge)}</span>` : ''}
+            <h3 class="model-title">${escapeHtml(prod.title)}</h3>
+            <div class="model-conditions">
+              ${conditions.map(c => `<span class="model-chip chip-${c}">${CONDITION_LABEL[c] || escapeHtml(c)}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+        ${highlights.length ? `<ul class="model-highlights">${highlights.slice(0, 3).map(h => `<li>${escapeHtml(h)}</li>`).join('')}</ul>` : ''}
+        ${garantia ? `<p class="model-warranty">${Icons.shieldCheck}<span>Garantia: ${escapeHtml(garantia)}</span></p>` : ''}
+        <div class="model-actions">
+          <button class="btn btn-primary btn-product-quiz" data-prod-idx="${idx}">Tenho interesse</button>
+          <button class="btn btn-outline btn-product-direct-wa" data-prod-idx="${idx}" aria-label="Perguntar sobre o ${escapeHtml(prod.title)} no WhatsApp">
+            ${Icons.whatsapp}<span>WhatsApp</span>
+          </button>
+        </div>
+      </article>
+    `;
+  }
+
   function renderCatalog(filter = 'all') {
     const grid = document.getElementById('vitrineGrid');
     if (!grid) return;
 
     const filtered = AppConfig.products.filter(p => {
       if (filter === 'all') return true;
-      if (filter === 'apple') return p.category === 'apple';
-      if (filter === 'android') return p.category === 'android';
-      if (filter === 'seminovos') return p.category === 'seminovos' || p.badge.includes('Seminovo');
-      return true;
+      if (filter === 'seminovos') return productConditions(p).includes('seminovo');
+      if (filter === 'android') return productBrand(p) !== 'apple';
+      return productBrand(p) === filter;
     });
 
-    grid.innerHTML = filtered.map(prod => `
-      <div class="product-card ${prod.dark ? 'dark' : ''}">
-        <div class="product-media">
-          <span class="product-badge-tag">${prod.badge}</span>
-          <img src="${prod.img}" alt="${prod.title}" loading="lazy">
-        </div>
-        <div class="product-body">
-          <span class="product-kicker">${prod.kicker}</span>
-          <h3 class="product-title">${prod.title}</h3>
-          <p class="product-desc">${prod.desc}</p>
-          
-          <div class="product-specs">
-            ${Object.entries(prod.specs).map(([k, v]) => `
-              <div>
-                <span>${k}:</span>
-                <strong>${v}</strong>
-              </div>
-            `).join('')}
-          </div>
+    if (!filtered.length) {
+      grid.innerHTML = `<p class="catalog-empty">Nenhum aparelho nesta categoria no momento. Fale com a loja no WhatsApp para consultar o estoque.</p>`;
+      return;
+    }
 
-          <div class="product-footer">
-            <button class="btn btn-primary btn-product-quiz" data-prod-title="${prod.title}">
-              Simular Compra
-            </button>
-            <button class="btn btn-outline btn-product-direct-wa" data-prod-title="${prod.title}">
-              ${Icons.whatsapp}
-              <span>WhatsApp</span>
-            </button>
-          </div>
+    // Agrupa por marca, na ordem iPhone → Samsung → Xiaomi → Motorola → outros
+    const groups = BRAND_ORDER
+      .map(brand => ({ brand, items: filtered.filter(p => productBrand(p) === brand) }))
+      .filter(g => g.items.length);
+
+    grid.innerHTML = groups.map(g => `
+      <section class="catalog-group" aria-label="${escapeHtml(BRAND_INFO[g.brand].name)}">
+        <h3 class="catalog-group-title">
+          ${escapeHtml(BRAND_INFO[g.brand].name)}
+          <span>${g.items.length} ${g.items.length === 1 ? 'modelo' : 'modelos'}</span>
+        </h3>
+        <div class="catalog-group-grid">
+          ${g.items.map(renderProductCard).join('')}
         </div>
-      </div>
+      </section>
     `).join('');
 
     grid.querySelectorAll('.btn-product-quiz').forEach(btn => {
       btn.addEventListener('click', () => {
-        openQuiz('buy');
+        const prod = AppConfig.products[parseInt(btn.getAttribute('data-prod-idx'), 10)];
+        openQuiz('buy', prod ? { product: prod } : undefined);
       });
     });
 
     grid.querySelectorAll('.btn-product-direct-wa').forEach(btn => {
       btn.addEventListener('click', () => {
-        const title = btn.getAttribute('data-prod-title');
-        const text = encodeURIComponent(`Olá! Vi no site o modelo *${title}* e gostaria de informações de preço e disponibilidade!` + formatUtmSummary());
+        const prod = AppConfig.products[parseInt(btn.getAttribute('data-prod-idx'), 10)];
+        const title = prod ? prod.title : 'um aparelho';
+        const text = encodeURIComponent(`Olá! Tenho interesse no *${title}* que vi no site. Pode me passar preço e disponibilidade?` + formatUtmSummary());
         const targetWa = (AppConfig.units.vilaEulalia && AppConfig.units.vilaEulalia.whatsapp) || AppConfig.units.santaLuzia.whatsapp;
         window.open(`https://wa.me/${targetWa}?text=${text}`, '_blank');
       });
@@ -1638,6 +1731,10 @@ ${tradeinSection}
       if (descEl) p.desc = descEl.value.trim();
       const catEl = document.getElementById(`admin_p_cat_${idx}`);
       if (catEl) p.category = catEl.value;
+      p.brand = detectBrand(p.title, p.category);
+      if (!Array.isArray(p.conditions) || !p.conditions.length) {
+        p.conditions = p.category === 'seminovos' ? ['seminovo'] : ['novo'];
+      }
       const imgEl = document.getElementById(`admin_p_img_${idx}`);
       if (imgEl && imgEl.value.trim()) p.img = imgEl.value.trim();
       const garantiaEl = document.getElementById(`admin_p_garantia_${idx}`);
@@ -1659,9 +1756,13 @@ ${tradeinSection}
       const descEl = document.getElementById('new_prod_desc');
       const imgEl = document.getElementById('new_prod_img');
 
+      const newCategory = catEl ? catEl.value : 'apple';
       const newProduct = {
         id: 'prod-' + Date.now(),
-        category: catEl ? catEl.value : 'apple',
+        brand: detectBrand(title, newCategory),
+        conditions: newCategory === 'seminovos' ? ['seminovo'] : ['novo'],
+        highlights: [],
+        category: newCategory,
         title: title,
         badge: (badgeEl && badgeEl.value.trim()) || 'Destaque Loja',
         kicker: (kickerEl && kickerEl.value.trim()) || 'Pronta Entrega em Petrolina',
