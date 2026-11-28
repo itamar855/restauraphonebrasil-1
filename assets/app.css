@@ -763,22 +763,35 @@ nav.nav-desktop a:hover {
   letter-spacing: 0;
 }
 
-.catalog-group-grid {
+/* Lista por marca: linhas compactas que abrem ao toque (uma aberta por vez) */
+.catalog-group-list {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
 }
 
-@media (min-width: 640px) {
-  .catalog-group-grid {
+@media (min-width: 900px) {
+  .catalog-group-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    align-items: start;
   }
-}
 
-@media (min-width: 1040px) {
-  .catalog-group-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .catalog-group-list .model-row:nth-child(odd) {
+    border-right: 1px solid var(--line);
+  }
+
+  .catalog-group-list .model-row:nth-last-child(2):nth-child(odd) {
+    border-bottom: none;
+  }
+
+  /* Última linha sozinha ocupa a largura toda, sem meia coluna vazia */
+  .catalog-group-list .model-row:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    border-right: none;
   }
 }
 
@@ -791,30 +804,172 @@ nav.nav-desktop a:hover {
   border: 1px dashed var(--line);
 }
 
-.model-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.model-row {
+  border-bottom: 1px solid var(--line);
   min-width: 0;
-  padding: 18px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
 }
 
-.model-card-top {
+.model-row:last-child {
+  border-bottom: none;
+}
+
+.model-row-summary {
   display: flex;
   align-items: center;
   gap: 14px;
+  padding: 14px 16px;
+  min-height: 72px;
+  cursor: pointer;
+  list-style: none;
+  transition: background 0.2s;
+}
+
+.model-row-summary::-webkit-details-marker {
+  display: none;
+}
+
+.model-row-summary:hover,
+.model-row[open] .model-row-summary {
+  background: var(--bg-subtle);
+}
+
+.model-row-summary:focus-visible {
+  outline: 2px solid var(--apple-blue);
+  outline-offset: -2px;
+}
+
+.model-row-text {
+  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.model-row-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.model-row-desc {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.model-row-desc em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--apple-blue);
+  margin-right: 6px;
+}
+
+.model-row-text .model-conditions {
+  margin-top: 1px;
+}
+
+.model-row-text .model-chip {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+}
+
+.model-row[open] .model-thumb {
+  background: var(--bg-elevated);
+}
+
+.model-row-variants {
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-row-chevron {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  transition: transform 0.25s ease;
+}
+
+.model-row-chevron svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.model-row[open] .model-row-chevron {
+  transform: rotate(180deg);
+}
+
+.model-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 16px 18px;
+  background: var(--bg-subtle);
+}
+
+/* Seletor de versão (15 / 15 Pro / 15 Pro Max) */
+.variant-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.variant-option {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--line);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.variant-option:hover {
+  border-color: var(--ink-muted);
+}
+
+.variant-option.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #FFFFFF;
+}
+
+.variant-option:focus-visible {
+  outline: 2px solid var(--apple-blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .model-row-chevron,
+  .variant-option {
+    transition: none;
+  }
 }
 
 .model-thumb {
   flex-shrink: 0;
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -824,8 +979,8 @@ nav.nav-desktop a:hover {
 }
 
 .model-thumb .svg-icon {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
 }
 
 .brand-samsung .model-thumb { color: #1428A0; background: rgba(20, 40, 160, 0.07); }
@@ -2514,8 +2669,13 @@ footer.site-footer {
     font-size: 1.2rem;
   }
 
-  .model-card {
-    padding: 16px;
+  .model-row-summary {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+
+  .model-row-body {
+    padding: 4px 14px 16px;
   }
 
   /* Cards de Produto Mobile */

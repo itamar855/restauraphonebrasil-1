@@ -408,89 +408,91 @@
         hours: "Seg a Sex: 08h às 19h • Sáb: 08h às 14h"
       }
     },
-    // Catálogo: um card por modelo. brand = apple | samsung | xiaomi | motorola
-    // conditions = "novo" e/ou "seminovo". quizModel = opção correspondente no funil de compra.
+    // Catálogo: uma linha por família de aparelho, com as variantes (ex.: 15, 15 Pro, 15 Pro Max).
+    // brand = apple | samsung | xiaomi | motorola; conditions = "novo" e/ou "seminovo";
+    // quizModel = opção correspondente no funil de compra.
     products: [
       {
-        id: "iphone-16-pro-max", brand: "apple", category: "apple",
-        title: "iPhone 16 Pro Max", badge: "Lançamento", kicker: "Titânio • A18 Pro",
-        desc: "A maior tela da linha Pro, com bateria para o dia todo e Controle da Câmera.",
+        id: "iphone-16", brand: "apple", category: "apple",
+        title: "iPhone 16", badge: "Lançamento", kicker: "Linha mais recente",
+        desc: "Linha mais recente da Apple, com Controle da Câmera.",
         conditions: ["novo", "seminovo"],
-        highlights: ["Tela 6,9\"", "Chip A18 Pro", "Câmera 48 MP"],
-        quizModel: "ip-16-pro", img: "",
-        specs: { garantia: "1 ano (novo) • 90 dias (seminovo)" }
+        specs: { garantia: "1 ano (novo) • 90 dias (seminovo)" }, img: "",
+        variants: [
+          { name: "iPhone 16", quizModel: "ip-16-base", highlights: ["Tela 6,1\"", "Chip A18", "Câmera 48 MP"] },
+          { name: "iPhone 16 Pro", quizModel: "ip-16-pro", highlights: ["Tela 6,3\" 120 Hz", "Chip A18 Pro", "Zoom óptico 5x"] },
+          { name: "iPhone 16 Pro Max", quizModel: "ip-16-pro", highlights: ["Tela 6,9\" 120 Hz", "Chip A18 Pro", "Maior bateria da linha"] }
+        ]
       },
       {
-        id: "iphone-16-pro", brand: "apple", category: "apple",
-        title: "iPhone 16 Pro", badge: "Lançamento", kicker: "Titânio • A18 Pro",
-        desc: "Desempenho Pro em tamanho compacto, com Controle da Câmera.",
+        id: "iphone-15", brand: "apple", category: "apple",
+        title: "iPhone 15", badge: "Mais procurado", kicker: "USB-C",
+        desc: "Primeira linha com USB-C; versões Pro em titânio.",
         conditions: ["novo", "seminovo"],
-        highlights: ["Tela 6,3\"", "Chip A18 Pro", "Câmera 48 MP"],
-        quizModel: "ip-16-pro", img: "",
-        specs: { garantia: "1 ano (novo) • 90 dias (seminovo)" }
-      },
-      {
-        id: "iphone-15-pro", brand: "apple", category: "apple",
-        title: "iPhone 15 Pro", badge: "Mais procurado", kicker: "Titânio • USB-C",
-        desc: "Acabamento em titânio, botão de Ação e conector USB-C.",
-        conditions: ["novo", "seminovo"],
-        highlights: ["Tela 6,1\" 120 Hz", "Chip A17 Pro", "USB-C"],
-        quizModel: "ip-15-pro", img: "",
-        specs: { garantia: "Até 90 dias" }
+        specs: { garantia: "Até 90 dias" }, img: "",
+        variants: [
+          { name: "iPhone 15", quizModel: "ip-15-base", highlights: ["Tela 6,1\"", "Chip A16", "USB-C"] },
+          { name: "iPhone 15 Pro", quizModel: "ip-15-pro", highlights: ["Tela 6,1\" 120 Hz", "Chip A17 Pro", "Titânio"] },
+          { name: "iPhone 15 Pro Max", quizModel: "ip-15-pro", highlights: ["Tela 6,7\" 120 Hz", "Chip A17 Pro", "Zoom óptico 5x"] }
+        ]
       },
       {
         id: "iphone-14", brand: "apple", category: "seminovos",
         title: "iPhone 14", badge: "Custo-benefício", kicker: "Seminovo revisado",
         desc: "Ótima bateria e câmeras excelentes por um preço mais acessível.",
         conditions: ["seminovo"],
-        highlights: ["Tela 6,1\"", "Chip A15", "Bateria revisada"],
-        quizModel: "ip-14-base", img: "",
-        specs: { garantia: "Até 90 dias" }
+        specs: { garantia: "Até 90 dias" }, img: "",
+        variants: [
+          { name: "iPhone 14", quizModel: "ip-14-base", highlights: ["Tela 6,1\"", "Chip A15", "Bateria revisada"] },
+          { name: "iPhone 14 Pro", quizModel: "ip-14-pro", highlights: ["Tela 6,1\" 120 Hz", "Chip A16", "Câmera 48 MP"] },
+          { name: "iPhone 14 Pro Max", quizModel: "ip-14-pro", highlights: ["Tela 6,7\" 120 Hz", "Chip A16", "Câmera 48 MP"] }
+        ]
       },
       {
         id: "iphone-13", brand: "apple", category: "seminovos",
         title: "iPhone 13", badge: "Custo-benefício", kicker: "Seminovo revisado",
         desc: "O iPhone com melhor custo-benefício para o dia a dia.",
         conditions: ["seminovo"],
-        highlights: ["Tela 6,1\"", "Chip A15", "Bateria revisada"],
-        quizModel: "ip-13-base", img: "",
-        specs: { garantia: "Até 90 dias" }
+        specs: { garantia: "Até 90 dias" }, img: "",
+        variants: [
+          { name: "iPhone 13", quizModel: "ip-13-base", highlights: ["Tela 6,1\"", "Chip A15", "Bateria revisada"] },
+          { name: "iPhone 13 Pro", quizModel: "ip-13-pro", highlights: ["Tela 6,1\" 120 Hz", "Chip A15", "Zoom óptico 3x"] },
+          { name: "iPhone 13 Pro Max", quizModel: "ip-13-pro", highlights: ["Tela 6,7\" 120 Hz", "Chip A15", "Zoom óptico 3x"] }
+        ]
       },
       {
-        id: "galaxy-s24-ultra", brand: "samsung", category: "android",
-        title: "Galaxy S24 Ultra", badge: "Top de linha", kicker: "Galaxy AI • S Pen",
-        desc: "Câmera de 200 MP com zoom, S Pen integrada e estrutura em titânio.",
+        id: "galaxy-s24", brand: "samsung", category: "android",
+        title: "Galaxy S24", badge: "Top de linha", kicker: "Galaxy AI",
+        desc: "Linha topo da Samsung com Galaxy AI.",
         conditions: ["novo", "seminovo"],
-        highlights: ["Tela 6,8\"", "Câmera 200 MP", "S Pen inclusa"],
-        quizModel: "sam-s24", img: "",
-        specs: { garantia: "Até 90 dias" }
+        specs: { garantia: "Até 90 dias" }, img: "",
+        variants: [
+          { name: "Galaxy S24", quizModel: "sam-s24", highlights: ["Tela 6,2\"", "Galaxy AI", "Câmera 50 MP"] },
+          { name: "Galaxy S24+", quizModel: "sam-s24", highlights: ["Tela 6,7\"", "Galaxy AI", "Câmera 50 MP"] },
+          { name: "Galaxy S24 Ultra", quizModel: "sam-s24", highlights: ["Tela 6,8\"", "Câmera 200 MP", "S Pen inclusa"] }
+        ]
       },
       {
         id: "galaxy-a55", brand: "samsung", category: "android",
         title: "Galaxy A55 5G", badge: "", kicker: "Intermediário premium",
         desc: "Design em metal e vidro, tela fluida e bateria para dois dias.",
         conditions: ["novo"],
-        highlights: ["Tela 6,6\" 120 Hz", "Resistente à água (IP67)", "Bateria 5000 mAh"],
-        quizModel: "sam-a55-a35", img: "",
-        specs: { garantia: "Garantia de loja" }
-      },
-      {
-        id: "redmi-note-13-pro", brand: "xiaomi", category: "android",
-        title: "Redmi Note 13 Pro", badge: "Lacrado", kicker: "Câmera 200 MP",
-        desc: "Câmera de 200 MP, tela AMOLED e carregamento rápido.",
-        conditions: ["novo"],
-        highlights: ["Tela AMOLED 6,67\"", "Câmera 200 MP", "Carga rápida"],
-        quizModel: "xiao-note-13-pro", img: "",
-        specs: { garantia: "Garantia de loja" }
+        specs: { garantia: "Garantia de loja" }, img: "",
+        variants: [
+          { name: "Galaxy A55 5G", quizModel: "sam-a55-a35", highlights: ["Tela 6,6\" 120 Hz", "Resistente à água (IP67)", "Bateria 5000 mAh"] }
+        ]
       },
       {
         id: "redmi-note-13", brand: "xiaomi", category: "android",
         title: "Redmi Note 13", badge: "Lacrado", kicker: "Campeão de vendas",
-        desc: "O Xiaomi mais vendido: tela AMOLED e bateria que dura.",
+        desc: "O Xiaomi mais vendido, com tela AMOLED.",
         conditions: ["novo"],
-        highlights: ["Tela AMOLED 6,67\"", "Câmera 108 MP", "Bateria 5000 mAh"],
-        quizModel: "xiao-note-13", img: "",
-        specs: { garantia: "Garantia de loja" }
+        specs: { garantia: "Garantia de loja" }, img: "",
+        variants: [
+          { name: "Redmi Note 13", quizModel: "xiao-note-13", highlights: ["Tela AMOLED 6,67\"", "Câmera 108 MP", "Bateria 5000 mAh"] },
+          { name: "Redmi Note 13 Pro", quizModel: "xiao-note-13-pro", highlights: ["Tela AMOLED 120 Hz", "Câmera 200 MP", "Carga rápida"] },
+          { name: "Redmi Note 13 Pro+", quizModel: "xiao-note-13-pro", highlights: ["Tela curva AMOLED", "Câmera 200 MP", "Carga 120 W"] }
+        ]
       }
     ]
   };
@@ -511,7 +513,7 @@
   // Catálogo por modelo: listas salvas no formato antigo (cards agrupados, sem "brand")
   // são ignoradas para não voltar a exibir a vitrine misturada.
   function isModelCatalog(list) {
-    return Array.isArray(list) && list.length > 0 && list.every(p => p && p.brand);
+    return Array.isArray(list) && list.length > 0 && list.every(p => p && p.brand) && list.some(p => Array.isArray(p.variants));
   }
 
   // Descobre a marca pelo nome do modelo (usado em aparelhos cadastrados pelo painel)
@@ -1372,40 +1374,74 @@
     return img;
   }
 
-  function renderProductCard(prod) {
+  // Variantes da família (ex.: 15, 15 Pro, 15 Pro Max). Aparelho sem variantes vira uma variante única.
+  function productVariants(prod) {
+    if (Array.isArray(prod.variants) && prod.variants.length) return prod.variants;
+    const highlights = Array.isArray(prod.highlights) && prod.highlights.length
+      ? prod.highlights
+      : Object.entries(prod.specs || {}).filter(([k]) => k !== 'garantia').map(([, v]) => v);
+    return [{ name: prod.title, quizModel: prod.quizModel, highlights }];
+  }
+
+  // Nome curto da variante para a linha fechada: "iPhone 15 Pro Max" → "15 Pro Max"
+  function variantShortName(prod, variant) {
+    const base = (prod.title || '').replace(/^(iPhone|Galaxy|Redmi Note|Redmi|Xiaomi|Moto)\s*/i, '');
+    const name = variant.name || '';
+    const idx = base ? name.indexOf(base) : -1;
+    return idx >= 0 ? name.slice(idx) : name;
+  }
+
+  function renderHighlights(list) {
+    return (list || []).slice(0, 3).map(h => `<li>${escapeHtml(h)}</li>`).join('');
+  }
+
+  function renderModelRow(prod) {
     const brand = productBrand(prod);
     const info = BRAND_INFO[brand];
     const photo = productPhoto(prod);
     const conditions = productConditions(prod);
-    const highlights = Array.isArray(prod.highlights) && prod.highlights.length
-      ? prod.highlights
-      : Object.entries(prod.specs || {}).filter(([k]) => k !== 'garantia').map(([, v]) => v);
+    const variants = productVariants(prod);
     const garantia = prod.specs && prod.specs.garantia;
     const idx = AppConfig.products.indexOf(prod);
+    const rowId = `model_${idx}`;
 
     return `
-      <article class="model-card brand-${brand}">
-        <div class="model-card-top">
-          <div class="model-thumb ${photo ? 'has-photo' : ''}">
-            ${photo ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(prod.title)}" loading="lazy">` : Icons[info.icon]}
-          </div>
-          <div class="model-head">
-            ${prod.badge ? `<span class="model-brand">${escapeHtml(prod.badge)}</span>` : ''}
-            <h3 class="model-title">${escapeHtml(prod.title)}</h3>
-            <div class="model-conditions">
+      <details class="model-row brand-${brand}" data-prod-idx="${idx}">
+        <summary class="model-row-summary">
+          <span class="model-thumb ${photo ? 'has-photo' : ''}" aria-hidden="true">
+            ${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy">` : Icons[info.icon]}
+          </span>
+          <span class="model-row-text">
+            <span class="model-row-title">${escapeHtml(prod.title)}</span>
+            <span class="model-row-variants">${variants.length > 1 ? variants.map(v => escapeHtml(variantShortName(prod, v))).join(' • ') : escapeHtml(prod.kicker || '')}</span>
+            <span class="model-conditions">
               ${conditions.map(c => `<span class="model-chip chip-${c}">${CONDITION_LABEL[c] || escapeHtml(c)}</span>`).join('')}
+            </span>
+          </span>
+          <span class="model-row-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><polyline points="6 9 12 15 18 9"/></svg></span>
+        </summary>
+
+        <div class="model-row-body">
+          ${prod.badge || prod.desc ? `<p class="model-row-desc">${prod.badge ? `<em>${escapeHtml(prod.badge)}</em>` : ''}${escapeHtml(prod.desc || '')}</p>` : ''}
+          ${variants.length > 1 ? `
+            <div class="variant-picker" role="radiogroup" aria-label="Escolha a versão do ${escapeHtml(prod.title)}">
+              ${variants.map((v, vIdx) => `
+                <button type="button" class="variant-option${vIdx === 0 ? ' active' : ''}" role="radio" aria-checked="${vIdx === 0}" data-variant-idx="${vIdx}">
+                  ${escapeHtml(variantShortName(prod, v))}
+                </button>
+              `).join('')}
             </div>
+          ` : ''}
+          <ul class="model-highlights" id="${rowId}_highlights">${renderHighlights(variants[0].highlights)}</ul>
+          ${garantia ? `<p class="model-warranty">${Icons.shieldCheck}<span>Garantia: ${escapeHtml(garantia)}</span></p>` : ''}
+          <div class="model-actions">
+            <button type="button" class="btn btn-primary btn-product-quiz">Tenho interesse</button>
+            <button type="button" class="btn btn-outline btn-product-direct-wa" aria-label="Perguntar no WhatsApp">
+              ${Icons.whatsapp}<span>WhatsApp</span>
+            </button>
           </div>
         </div>
-        ${highlights.length ? `<ul class="model-highlights">${highlights.slice(0, 3).map(h => `<li>${escapeHtml(h)}</li>`).join('')}</ul>` : ''}
-        ${garantia ? `<p class="model-warranty">${Icons.shieldCheck}<span>Garantia: ${escapeHtml(garantia)}</span></p>` : ''}
-        <div class="model-actions">
-          <button class="btn btn-primary btn-product-quiz" data-prod-idx="${idx}">Tenho interesse</button>
-          <button class="btn btn-outline btn-product-direct-wa" data-prod-idx="${idx}" aria-label="Perguntar sobre o ${escapeHtml(prod.title)} no WhatsApp">
-            ${Icons.whatsapp}<span>WhatsApp</span>
-          </button>
-        </div>
-      </article>
+      </details>
     `;
   }
 
@@ -1434,29 +1470,63 @@
       <section class="catalog-group" aria-label="${escapeHtml(BRAND_INFO[g.brand].name)}">
         <h3 class="catalog-group-title">
           ${escapeHtml(BRAND_INFO[g.brand].name)}
-          <span>${g.items.length} ${g.items.length === 1 ? 'modelo' : 'modelos'}</span>
+          <span>${(() => { const n = g.items.reduce((t, p) => t + productVariants(p).length, 0); return `${n} ${n === 1 ? 'versão' : 'versões'}`; })()}</span>
         </h3>
-        <div class="catalog-group-grid">
-          ${g.items.map(renderProductCard).join('')}
+        <div class="catalog-group-list">
+          ${g.items.map(renderModelRow).join('')}
         </div>
       </section>
     `).join('');
 
-    grid.querySelectorAll('.btn-product-quiz').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const prod = AppConfig.products[parseInt(btn.getAttribute('data-prod-idx'), 10)];
-        openQuiz('buy', prod ? { product: prod } : undefined);
-      });
-    });
+    const selectedVariant = row => {
+      const prod = AppConfig.products[parseInt(row.getAttribute('data-prod-idx'), 10)];
+      if (!prod) return null;
+      const variants = productVariants(prod);
+      const active = row.querySelector('.variant-option.active');
+      const vIdx = active ? parseInt(active.getAttribute('data-variant-idx'), 10) : 0;
+      return { prod, variant: variants[vIdx] || variants[0] };
+    };
 
-    grid.querySelectorAll('.btn-product-direct-wa').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const prod = AppConfig.products[parseInt(btn.getAttribute('data-prod-idx'), 10)];
-        const title = prod ? prod.title : 'um aparelho';
-        const text = encodeURIComponent(`Olá! Tenho interesse no *${title}* que vi no site. Pode me passar preço e disponibilidade?` + formatUtmSummary());
-        const targetWa = (AppConfig.units.vilaEulalia && AppConfig.units.vilaEulalia.whatsapp) || AppConfig.units.santaLuzia.whatsapp;
-        window.open(`https://wa.me/${targetWa}?text=${text}`, '_blank');
+    grid.querySelectorAll('.model-row').forEach(row => {
+      // Só uma linha aberta por vez: a lista continua curta enquanto a pessoa rola
+      row.addEventListener('toggle', () => {
+        if (!row.open) return;
+        grid.querySelectorAll('.model-row[open]').forEach(other => {
+          if (other !== row) other.open = false;
+        });
       });
+
+      row.querySelectorAll('.variant-option').forEach(btn => {
+        btn.addEventListener('click', () => {
+          row.querySelectorAll('.variant-option').forEach(b => {
+            b.classList.toggle('active', b === btn);
+            b.setAttribute('aria-checked', String(b === btn));
+          });
+          const sel = selectedVariant(row);
+          const list = row.querySelector('.model-highlights');
+          if (sel && list) list.innerHTML = renderHighlights(sel.variant.highlights);
+        });
+      });
+
+      const quizBtn = row.querySelector('.btn-product-quiz');
+      if (quizBtn) {
+        quizBtn.addEventListener('click', () => {
+          const sel = selectedVariant(row);
+          if (!sel) return openQuiz('buy');
+          openQuiz('buy', { product: Object.assign({}, sel.prod, { title: sel.variant.name, quizModel: sel.variant.quizModel || sel.prod.quizModel }) });
+        });
+      }
+
+      const waBtn = row.querySelector('.btn-product-direct-wa');
+      if (waBtn) {
+        waBtn.addEventListener('click', () => {
+          const sel = selectedVariant(row);
+          const title = sel ? sel.variant.name : 'um aparelho';
+          const text = encodeURIComponent(`Olá! Tenho interesse no *${title}* que vi no site. Pode me passar preço e disponibilidade?` + formatUtmSummary());
+          const targetWa = (AppConfig.units.vilaEulalia && AppConfig.units.vilaEulalia.whatsapp) || AppConfig.units.santaLuzia.whatsapp;
+          window.open(`https://wa.me/${targetWa}?text=${text}`, '_blank');
+        });
+      }
     });
   }
 

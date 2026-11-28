@@ -7,7 +7,11 @@ const { chromium, devices } = require('playwright');
   const [url = 'http://localhost:8080/', outDir = 'prints', prefix = 'site'] = process.argv.slice(2);
   require('fs').mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch();
-  for (const [name, dev] of [['iphone', devices['iPhone 13']], ['android', devices['Galaxy S9+']]]) {
+  // 4º argumento "desktop": tira os prints numa tela de computador (1280px) em vez dos celulares
+  const telas = process.argv[5] === 'desktop'
+    ? [['desktop', { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 }]]
+    : [['iphone', devices['iPhone 13']], ['android', devices['Galaxy S9+']]];
+  for (const [name, dev] of telas) {
     const ctx = await browser.newContext({ ...dev });
     const page = await ctx.newPage();
     const errs = [];

@@ -35,15 +35,35 @@ const { chromium, devices } = require('playwright');
   console.log('Grupos do catálogo:', grupos);
   for (const f of ['apple', 'samsung', 'xiaomi', 'seminovos', 'all']) {
     await page.click(`.catalog-tab[data-filter="${f}"]`);
-    const n = await page.$$eval('.model-card', els => els.length);
-    console.log(`Filtro ${f}: ${n} modelos`);
+    const n = await page.$$eval('.model-row', els => els.length);
+    console.log(`Filtro ${f}: ${n} linhas`);
   }
+  const alturaCatalogo = await page.$eval('#vitrine', el => Math.round(el.getBoundingClientRect().height));
+  console.log(`Altura da seção do catálogo (tudo fechado): ${alturaCatalogo}px`);
   await page.locator('.catalog-group').first().scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, -90));
-  await shot('catalogo-celular');
+  await shot('catalogo-fechado');
 
-  // 1) Compra a partir do card do iPhone 15 Pro, com troca
-  await page.locator('.model-card', { hasText: 'iPhone 15 Pro' }).locator('.btn-product-quiz').click();
+  // Abre o iPhone 15 e escolhe a versão Pro Max
+  const row15 = page.locator('.model-row', { has: page.locator('.model-row-title', { hasText: /^iPhone 15/ }) });
+  await row15.locator('summary').click();
+  await page.waitForTimeout(300);
+  await row15.locator('.variant-option', { hasText: '15 Pro Max' }).click();
+  console.log('Destaques do 15 Pro Max:', await row15.locator('.model-highlights li').allTextContents());
+  // Abrir outra linha fecha a anterior
+  const row16 = page.locator('.model-row', { has: page.locator('.model-row-title', { hasText: /^iPhone 16/ }) });
+  await row16.locator('summary').click();
+  await page.waitForTimeout(300);
+  console.log('Linhas abertas após abrir o 16:', await page.$$eval('.model-row[open]', els => els.length));
+  await row16.locator('summary').click();
+  await row15.locator('summary').click();
+  await page.waitForTimeout(300);
+  await row15.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, -120));
+  await shot('catalogo-aberto');
+
+  // 1) Compra a partir do iPhone 15 Pro Max, com troca
+  await row15.locator('.btn-product-quiz').click();
   await page.waitForTimeout(400);
   await typeName('Ana');
   await shot('quiz-compra-condicao');
