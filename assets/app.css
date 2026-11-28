@@ -124,6 +124,17 @@ button {
   color: var(--ink);
 }
 
+/* Instagram no topo: escondido no celular, visível a partir de 600px */
+.header-actions .header-instagram {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .header-actions .header-instagram {
+    display: inline-flex;
+  }
+}
+
 /* =========================================================
    VECTOR SVG ICONS DESIGN SYSTEM (SF SYMBOLS / LUCIDE SPEC)
    ========================================================= */
@@ -2048,7 +2059,7 @@ footer.site-footer {
   }
 
   .brand-subtitle {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
   }
 
   .header-actions {
@@ -2588,7 +2599,7 @@ footer.site-footer {
 }
 
 .flowchart-route-tag {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 5px;
