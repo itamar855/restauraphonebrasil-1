@@ -56,15 +56,15 @@
     {
       id: "xiaomi_models",
       title: "Qual modelo da Linha Xiaomi você procura?",
-      subtitle: "Toda a linha Xiaomi lacrada de fábrica com procedência e garantia:",
+      subtitle: "Toda a linha Xiaomi lacrada de fábrica:",
       shortLabel: "Modelo Xiaomi",
       options: [
-        { id: "xiao-note-13-pro", icon: "sparkles", label: "Redmi Note 13 Pro / Pro+ 5G", sub: "Câmera de 200MP, tela AMOLED e carregamento ultrarrápido", nextStep: "condition_storage" },
-        { id: "xiao-note-13", icon: "smartphone", label: "Redmi Note 13 (4G / 5G)", sub: "O campeão de vendas absoluto em custo-benefício", nextStep: "condition_storage" },
-        { id: "xiao-poco-x6-f6", icon: "box", label: "Linha POCO (X6 Pro / F6 / F6 Pro)", sub: "Desempenho monstro para jogos e uso pesado", nextStep: "condition_storage" },
-        { id: "xiao-note-12-13c", icon: "smartphone", label: "Redmi Note 12 / 12S / 13C", sub: "Opção acessível para o dia a dia e bateria gigante", nextStep: "condition_storage" },
-        { id: "xiao-flagship", icon: "sparkles", label: "Xiaomi 13 / 14 Flagship", sub: "Top de linha com câmeras profissionais Leica", nextStep: "condition_storage" },
-        { id: "xiao-outro", icon: "tools", label: "Outro modelo Xiaomi Lacrado", sub: "Consultar catálogo completo no WhatsApp", nextStep: "condition_storage" }
+        { id: "xiao-note-17", icon: "sparkles", label: "Redmi Note 17", sub: "Note 17, 17 5G, 17 Pro 5G ou 17 Pro Max 5G", nextStep: "condition_storage" },
+        { id: "xiao-note-15", icon: "smartphone", label: "Redmi Note 15", sub: "Note 15, 15 5G, 15 Pro 5G ou 15 Pro+ 5G", nextStep: "condition_storage" },
+        { id: "xiao-redmi", icon: "smartphone", label: "Redmi 17, 15, 15C ou A7 Pro", sub: "Linha de entrada, menor preço", nextStep: "condition_storage" },
+        { id: "xiao-poco", icon: "box", label: "POCO X8 ou F7", sub: "X8 Pro, X8 Pro Max ou F7", nextStep: "condition_storage" },
+        { id: "xiao-poco-c", icon: "box", label: "POCO C85, C81 Pro ou C71", sub: "POCO de entrada", nextStep: "condition_storage" },
+        { id: "xiao-outro", icon: "tools", label: "Outro modelo Xiaomi", sub: "Consultar disponibilidade no WhatsApp", nextStep: "condition_storage" }
       ]
     },
     {
@@ -214,7 +214,7 @@
       subtitle: "Nossos técnicos são certificados e especialistas em todas as marcas.",
       shortLabel: "Marca do Aparelho",
       options: [
-        { id: "apple", icon: "apple", label: "Apple iPhone", sub: "Do iPhone 7 ao 17 Pro Max • Telas, baterias e placa", nextStep: "repair_apple_models" },
+        { id: "apple", icon: "apple", label: "Apple iPhone", sub: "Do iPhone 7 ao 18 Pro Max • Telas, baterias e placa", nextStep: "repair_apple_models" },
         { id: "samsung", icon: "smartphone", label: "Samsung Galaxy", sub: "Linha S, Linha A, Z Fold e Z Flip", nextStep: "repair_samsung_models" },
         { id: "xiaomi", icon: "box", label: "Xiaomi / Redmi / POCO", sub: "Especialistas em Xiaomi • Peças de primeira linha", nextStep: "repair_xiaomi_models" },
         { id: "motorola", icon: "smartphone", label: "Motorola", sub: "Moto G, Moto E, Edge e Razr", nextStep: "repair_motorola_models" },
@@ -230,8 +230,9 @@
       hint: "Não sabe o modelo? Toque em \"Não sei o modelo\" no fim da lista, ou veja em Ajustes › Geral › Sobre.",
       shortLabel: "Modelo do iPhone",
       options: [
-        { id: "rep-ip-17", icon: "sparkles", label: "iPhone 17", sub: "17, Air, 17 Pro ou 17 Pro Max", nextStep: "issue_type", variants: ["iPhone 17", "iPhone Air", "iPhone 17 Pro", "iPhone 17 Pro Max"] },
-        { id: "rep-ip-16", icon: "sparkles", label: "iPhone 16", sub: "16, 16 Plus, 16 Pro, 16 Pro Max ou 16e", nextStep: "issue_type", variants: ["iPhone 16e", "iPhone 16", "iPhone 16 Plus", "iPhone 16 Pro", "iPhone 16 Pro Max"] },
+        { id: "rep-ip-18", icon: "sparkles", label: "iPhone 18", sub: "18 Pro ou 18 Pro Max", nextStep: "issue_type", variants: ["iPhone 18 Pro", "iPhone 18 Pro Max"] },
+        { id: "rep-ip-17", icon: "sparkles", label: "iPhone 17", sub: "17e, 17, Air, 17 Pro ou 17 Pro Max", nextStep: "issue_type", variants: ["iPhone 17e", "iPhone 17", "iPhone Air", "iPhone 17 Pro", "iPhone 17 Pro Max"] },
+        { id: "rep-ip-16", icon: "smartphone", label: "iPhone 16", sub: "16, 16 Plus, 16 Pro, 16 Pro Max ou 16e", nextStep: "issue_type", variants: ["iPhone 16e", "iPhone 16", "iPhone 16 Plus", "iPhone 16 Pro", "iPhone 16 Pro Max"] },
         { id: "rep-ip-15", icon: "smartphone", label: "iPhone 15", sub: "15, 15 Plus, 15 Pro ou 15 Pro Max", nextStep: "issue_type", variants: ["iPhone 15", "iPhone 15 Plus", "iPhone 15 Pro", "iPhone 15 Pro Max"] },
         { id: "rep-ip-14", icon: "smartphone", label: "iPhone 14", sub: "14, 14 Plus, 14 Pro ou 14 Pro Max", nextStep: "issue_type", variants: ["iPhone 14", "iPhone 14 Plus", "iPhone 14 Pro", "iPhone 14 Pro Max"] },
         { id: "rep-ip-13", icon: "smartphone", label: "iPhone 13", sub: "13 mini, 13, 13 Pro ou 13 Pro Max", nextStep: "issue_type", variants: ["iPhone 13 mini", "iPhone 13", "iPhone 13 Pro", "iPhone 13 Pro Max"] },
@@ -242,7 +243,7 @@
         { id: "rep-ip-nao-sei", icon: "message", label: "Não sei o modelo", sub: "Toque no que parece com o seu iPhone", nextStep: "issue_type", variants: [
           { label: "Tem botão redondo abaixo da tela", value: "iPhone com botão de início (SE, 8 ou 7) — modelo a confirmar" },
           { label: "Tem um recorte (entalhe) no topo da tela", value: "iPhone com entalhe (X ao 14, ou 16e) — modelo a confirmar" },
-          { label: "Tem uma \"ilha\" preta no topo da tela", value: "iPhone com Dynamic Island (14 Pro ao 17) — modelo a confirmar" },
+          { label: "Tem uma \"ilha\" preta no topo da tela", value: "iPhone com Dynamic Island (14 Pro ao 18) — modelo a confirmar" },
           { label: "Não sei mesmo: o técnico identifica na loja", value: "iPhone — modelo a identificar na loja" }
         ] },
         { id: "rep-ip-outro", icon: "tools", label: "Outro modelo ou iPad", sub: "Digite o modelo", nextStep: "issue_type", input: true, inputPlaceholder: "Ex.: iPad 9ª geração, iPhone 6s" }
@@ -273,12 +274,13 @@
       hint: "Não sabe o modelo? Toque em \"Não sei o modelo\" no fim da lista, ou veja em Configurações › Sobre o telefone.",
       shortLabel: "Modelo Xiaomi",
       options: [
+        { id: "rep-xiao-note-15-17", icon: "sparkles", label: "Redmi Note 15 ou 17", sub: "Normal, 5G, Pro, Pro+ ou Pro Max", nextStep: "issue_type", variants: ["Redmi Note 17", "Redmi Note 17 5G", "Redmi Note 17 Pro 5G", "Redmi Note 17 Pro Max 5G", "Redmi Note 15", "Redmi Note 15 5G", "Redmi Note 15 Pro 5G", "Redmi Note 15 Pro+ 5G"] },
         { id: "rep-xiao-note-14", icon: "sparkles", label: "Redmi Note 14", sub: "Note 14, 14 5G, 14 Pro ou 14 Pro+", nextStep: "issue_type", variants: ["Redmi Note 14", "Redmi Note 14 5G", "Redmi Note 14 Pro", "Redmi Note 14 Pro 5G", "Redmi Note 14 Pro+"] },
         { id: "rep-xiao-note-13", icon: "sparkles", label: "Redmi Note 13", sub: "Note 13, 13 5G, 13 Pro ou 13 Pro+", nextStep: "issue_type", variants: ["Redmi Note 13", "Redmi Note 13 5G", "Redmi Note 13 Pro", "Redmi Note 13 Pro 5G", "Redmi Note 13 Pro+"] },
         { id: "rep-xiao-note-12", icon: "smartphone", label: "Redmi Note 12", sub: "Note 12, 12 5G, 12S, 12 Pro ou 12 Pro+", nextStep: "issue_type", variants: ["Redmi Note 12", "Redmi Note 12 5G", "Redmi Note 12S", "Redmi Note 12 Pro", "Redmi Note 12 Pro+"] },
         { id: "rep-xiao-note-10-11", icon: "smartphone", label: "Redmi Note 10 ou 11", sub: "Note 10, 10S, 10 Pro, 11, 11S ou 11 Pro", nextStep: "issue_type", variants: ["Redmi Note 11", "Redmi Note 11S", "Redmi Note 11 Pro", "Redmi Note 10", "Redmi Note 10S", "Redmi Note 10 Pro"] },
-        { id: "rep-xiao-poco", icon: "box", label: "POCO", sub: "Linhas X, F e M", nextStep: "issue_type", variants: ["POCO X7 Pro", "POCO X7", "POCO X6 Pro", "POCO X6", "POCO X5 Pro", "POCO X5", "POCO X3 Pro", "POCO F6", "POCO F5", "POCO M6 Pro"] },
-        { id: "rep-xiao-basico", icon: "smartphone", label: "Redmi (linha básica)", sub: "Redmi 14C, 13C, 13, 12C, 12, A3, A2…", nextStep: "issue_type", variants: ["Redmi 14C", "Redmi 13C", "Redmi 13", "Redmi 12C", "Redmi 12", "Redmi A3", "Redmi A2", "Redmi 10"] },
+        { id: "rep-xiao-poco", icon: "box", label: "POCO", sub: "Linhas X, F, C e M", nextStep: "issue_type", variants: ["POCO X8 Pro Max", "POCO X8 Pro", "POCO F7", "POCO C85", "POCO C81 Pro", "POCO C71", "POCO X7 Pro", "POCO X7", "POCO X6 Pro", "POCO X6", "POCO X5 Pro", "POCO X5", "POCO X3 Pro", "POCO F6", "POCO F5", "POCO M6 Pro"] },
+        { id: "rep-xiao-basico", icon: "smartphone", label: "Redmi (linha básica)", sub: "Redmi 17, 15, 15C, A7 Pro, 14C, 13C…", nextStep: "issue_type", variants: ["Redmi 17", "Redmi 15", "Redmi 15C", "Redmi A7 Pro", "Redmi 14C", "Redmi 13C", "Redmi 13", "Redmi 12C", "Redmi 12", "Redmi A3", "Redmi A2", "Redmi 10"] },
         { id: "rep-xiao-mi", icon: "sparkles", label: "Xiaomi (linha topo)", sub: "Xiaomi 14, 13, 13T, 12…", nextStep: "issue_type", variants: ["Xiaomi 14", "Xiaomi 14 Ultra", "Xiaomi 14T", "Xiaomi 13", "Xiaomi 13T", "Xiaomi 13T Pro", "Xiaomi 12", "Xiaomi 12T", "Xiaomi 11T"] },
         { id: "rep-xiao-nao-sei", icon: "message", label: "Não sei o modelo", sub: "Sem problema: o técnico identifica na loja", nextStep: "issue_type" },
         { id: "rep-xiao-outro", icon: "tools", label: "Outro modelo Xiaomi", sub: "Digite o modelo", nextStep: "issue_type", input: true, inputPlaceholder: "Ex.: Redmi 9A, Mi 11 Lite" }
@@ -446,13 +448,40 @@
     // quizModel = opção correspondente no funil de compra.
     products: [
       {
-        id: "iphone-16", brand: "apple", category: "apple",
-        title: "iPhone 16", badge: "Lançamento", kicker: "Linha mais recente",
-        desc: "Linha mais recente da Apple, com Controle da Câmera.",
+        id: "iphone-18", brand: "apple", category: "apple",
+        title: "iPhone 18", badge: "Lançamento", kicker: "Chip A20 Pro",
+        desc: "Lançamento de setembro de 2026: por enquanto só nas versões Pro e Pro Max.",
+        conditions: ["novo"],
+        specs: { garantia: "1 ano Apple" }, img: "",
+        variants: [
+          { name: "iPhone 18 Pro", quizModel: "ip-17-18", highlights: ["Chip A20 Pro", "Tela 120 Hz", "Câmera 48 MP"] },
+          { name: "iPhone 18 Pro Max", quizModel: "ip-17-18", highlights: ["Tela 6,9\" 120 Hz", "Chip A20 Pro", "Teleobjetiva 48 MP"] }
+        ]
+      },
+      {
+        id: "iphone-17", brand: "apple", category: "apple",
+        title: "iPhone 17", badge: "Novo", kicker: "Chip A19",
+        desc: "Linha 2025 com tela de 120 Hz em todos os modelos, incluindo o fino iPhone Air.",
         conditions: ["novo", "seminovo"],
         specs: { garantia: "1 ano (novo) • 90 dias (seminovo)" }, img: "",
         variants: [
+          { name: "iPhone 17e", quizModel: "ip-17-18", highlights: ["Tela 6,1\"", "Chip A19", "Câmera 48 MP"] },
+          { name: "iPhone 17", quizModel: "ip-17-18", highlights: ["Tela 6,3\" 120 Hz", "Chip A19", "Câmera 48 MP"] },
+          { name: "iPhone Air", quizModel: "ip-17-18", highlights: ["O iPhone mais fino", "Tela 6,5\" 120 Hz", "Chip A19 Pro"] },
+          { name: "iPhone 17 Pro", quizModel: "ip-17-18", highlights: ["Tela 6,3\" 120 Hz", "Chip A19 Pro", "Teleobjetiva 48 MP"] },
+          { name: "iPhone 17 Pro Max", quizModel: "ip-17-18", highlights: ["Tela 6,9\" 120 Hz", "Chip A19 Pro", "Maior bateria da linha"] }
+        ]
+      },
+      {
+        id: "iphone-16", brand: "apple", category: "apple",
+        title: "iPhone 16", badge: "", kicker: "Controle da Câmera",
+        desc: "Linha 2024 com Controle da Câmera.",
+        conditions: ["novo", "seminovo"],
+        specs: { garantia: "1 ano (novo) • 90 dias (seminovo)" }, img: "",
+        variants: [
+          { name: "iPhone 16e", quizModel: "ip-16-base", highlights: ["Tela 6,1\"", "Chip A18", "Câmera 48 MP"] },
           { name: "iPhone 16", quizModel: "ip-16-base", highlights: ["Tela 6,1\"", "Chip A18", "Câmera 48 MP"] },
+          { name: "iPhone 16 Plus", quizModel: "ip-16-base", highlights: ["Tela 6,7\"", "Chip A18", "Câmera 48 MP"] },
           { name: "iPhone 16 Pro", quizModel: "ip-16-pro", highlights: ["Tela 6,3\" 120 Hz", "Chip A18 Pro", "Zoom óptico 5x"] },
           { name: "iPhone 16 Pro Max", quizModel: "ip-16-pro", highlights: ["Tela 6,9\" 120 Hz", "Chip A18 Pro", "Maior bateria da linha"] }
         ]
@@ -494,6 +523,17 @@
         ]
       },
       {
+        id: "iphone-12", brand: "apple", category: "seminovos",
+        title: "iPhone 12", badge: "Menor preço", kicker: "Seminovo revisado",
+        desc: "A porta de entrada para o iPhone, já com 5G e tela OLED.",
+        conditions: ["seminovo"],
+        specs: { garantia: "Até 90 dias" }, img: "",
+        variants: [
+          { name: "iPhone 12", quizModel: "ip-11-12", highlights: ["Tela 6,1\" OLED", "Chip A14", "5G"] },
+          { name: "iPhone 12 Pro", quizModel: "ip-11-12", highlights: ["Tela 6,1\" OLED", "Chip A14", "Câmera tripla"] }
+        ]
+      },
+      {
         id: "galaxy-s24", brand: "samsung", category: "android",
         title: "Galaxy S24", badge: "Top de linha", kicker: "Galaxy AI",
         desc: "Linha topo da Samsung com Galaxy AI.",
@@ -516,15 +556,75 @@
         ]
       },
       {
-        id: "redmi-note-13", brand: "xiaomi", category: "android",
-        title: "Redmi Note 13", badge: "Lacrado", kicker: "Campeão de vendas",
-        desc: "O Xiaomi mais vendido, com tela AMOLED.",
+        id: "redmi-note-17", brand: "xiaomi", category: "android",
+        title: "Redmi Note 17", badge: "Linha nova", kicker: "4G e 5G",
+        desc: "A linha Note mais recente, do modelo de entrada ao Pro Max.",
         conditions: ["novo"],
         specs: { garantia: "Garantia de loja" }, img: "",
         variants: [
-          { name: "Redmi Note 13", quizModel: "xiao-note-13", highlights: ["Tela AMOLED 6,67\"", "Câmera 108 MP", "Bateria 5000 mAh"] },
-          { name: "Redmi Note 13 Pro", quizModel: "xiao-note-13-pro", highlights: ["Tela AMOLED 120 Hz", "Câmera 200 MP", "Carga rápida"] },
-          { name: "Redmi Note 13 Pro+", quizModel: "xiao-note-13-pro", highlights: ["Tela curva AMOLED", "Câmera 200 MP", "Carga 120 W"] }
+          { name: "Redmi Note 17", quizModel: "xiao-note-17", highlights: ["128 GB", "4 GB de RAM", "4G"] },
+          { name: "Redmi Note 17 5G", quizModel: "xiao-note-17", highlights: ["128 ou 256 GB", "6 GB de RAM", "5G com NFC"] },
+          { name: "Redmi Note 17 Pro 5G", quizModel: "xiao-note-17", highlights: ["256 ou 512 GB", "8 GB de RAM", "5G com NFC"] },
+          { name: "Redmi Note 17 Pro Max 5G", quizModel: "xiao-note-17", highlights: ["256 ou 512 GB", "8 GB de RAM", "5G com NFC"] }
+        ]
+      },
+      {
+        id: "redmi-note-15", brand: "xiaomi", category: "android",
+        title: "Redmi Note 15", badge: "Mais vendido", kicker: "4G e 5G",
+        desc: "Linha Note com ótimo custo-benefício, com versões Pro e Pro+.",
+        conditions: ["novo"],
+        specs: { garantia: "Garantia de loja" }, img: "",
+        variants: [
+          { name: "Redmi Note 15", quizModel: "xiao-note-15", highlights: ["128 ou 256 GB", "6 ou 8 GB de RAM", "4G"] },
+          { name: "Redmi Note 15 5G", quizModel: "xiao-note-15", highlights: ["128 GB", "6 GB de RAM", "5G"] },
+          { name: "Redmi Note 15 Pro 5G", quizModel: "xiao-note-15", highlights: ["256 ou 512 GB", "8 ou 12 GB de RAM", "5G com NFC"] },
+          { name: "Redmi Note 15 Pro+ 5G", quizModel: "xiao-note-15", highlights: ["256 ou 512 GB", "8 ou 12 GB de RAM", "5G com NFC"] }
+        ]
+      },
+      {
+        id: "redmi-entrada", brand: "xiaomi", category: "android",
+        title: "Redmi", badge: "Preço baixo", kicker: "Linha de entrada",
+        desc: "Celulares Xiaomi para o dia a dia, com o menor preço da marca.",
+        conditions: ["novo"],
+        specs: { garantia: "Garantia de loja" }, img: "",
+        variants: [
+          { name: "Redmi 17", quizModel: "xiao-redmi", highlights: ["128 ou 256 GB", "4 ou 6 GB de RAM"] },
+          { name: "Redmi 15", quizModel: "xiao-redmi", highlights: ["128 GB", "6 GB de RAM"] },
+          { name: "Redmi 15C", quizModel: "xiao-redmi", highlights: ["128 ou 256 GB", "4 ou 8 GB de RAM"] },
+          { name: "Redmi A7 Pro", quizModel: "xiao-redmi", highlights: ["64 ou 128 GB", "4 GB de RAM"] }
+        ]
+      },
+      {
+        id: "poco-x8", brand: "xiaomi", category: "android",
+        title: "POCO X8", badge: "Desempenho", kicker: "Pro e Pro Max",
+        desc: "Linha POCO para quem quer desempenho em jogos e uso pesado.",
+        conditions: ["novo"],
+        specs: { garantia: "Garantia de loja" }, img: "",
+        variants: [
+          { name: "POCO X8 Pro", quizModel: "xiao-poco", highlights: ["256 ou 512 GB", "8 ou 12 GB de RAM", "NFC"] },
+          { name: "POCO X8 Pro Max", quizModel: "xiao-poco", highlights: ["256 ou 512 GB", "12 GB de RAM", "NFC"] }
+        ]
+      },
+      {
+        id: "poco-f7", brand: "xiaomi", category: "android",
+        title: "POCO F7", badge: "", kicker: "256 GB • 12 GB de RAM",
+        desc: "O POCO mais potente da loja.",
+        conditions: ["novo"],
+        specs: { garantia: "Garantia de loja" }, img: "",
+        variants: [
+          { name: "POCO F7", quizModel: "xiao-poco", highlights: ["256 GB", "12 GB de RAM", "NFC"] }
+        ]
+      },
+      {
+        id: "poco-c", brand: "xiaomi", category: "android",
+        title: "POCO C", badge: "Preço baixo", kicker: "C85, C81 Pro e C71",
+        desc: "POCO de entrada com bom armazenamento pelo preço.",
+        conditions: ["novo"],
+        specs: { garantia: "Garantia de loja" }, img: "",
+        variants: [
+          { name: "POCO C85", quizModel: "xiao-poco-c", highlights: ["128 ou 256 GB", "6 ou 8 GB de RAM"] },
+          { name: "POCO C81 Pro", quizModel: "xiao-poco-c", highlights: ["128 ou 256 GB", "4 GB de RAM"] },
+          { name: "POCO C71", quizModel: "xiao-poco-c", highlights: ["64 ou 128 GB", "4 GB de RAM"] }
         ]
       }
     ]
@@ -594,7 +694,7 @@
           config.feedbacks = JSON.parse(JSON.stringify(DEFAULT_CONFIG.feedbacks || []));
         }
         config.funnels = Object.assign({}, DEFAULT_CONFIG.funnels, parsed.funnels || {});
-        const FUNNEL_VERSION = 7;
+        const FUNNEL_VERSION = 8;
         if (!parsed.funnel_version || parsed.funnel_version < FUNNEL_VERSION || !config.funnels.buy || config.funnels.buy.length < 12) {
           config.funnels.buy = JSON.parse(JSON.stringify(DEFAULT_BUY_FUNNEL));
           config.funnels.repair = JSON.parse(JSON.stringify(DEFAULT_REPAIR_FUNNEL));
@@ -1473,7 +1573,7 @@
     motorola: { name: 'Motorola', icon: 'smartphone', quizPlatform: 'motorola_outro', quizModelStep: null },
     outros: { name: 'Outros modelos', icon: 'smartphone', quizPlatform: 'motorola_outro', quizModelStep: null }
   };
-  const BRAND_ORDER = ['apple', 'samsung', 'xiaomi', 'motorola', 'outros'];
+  const BRAND_ORDER = ['apple', 'xiaomi', 'samsung', 'motorola', 'outros'];
   const CONDITION_LABEL = { novo: 'Novo lacrado', seminovo: 'Seminovo' };
 
   function escapeHtml(str) {
@@ -1508,12 +1608,11 @@
     return [{ name: prod.title, quizModel: prod.quizModel, highlights }];
   }
 
-  // Nome curto da variante para a linha fechada: "iPhone 15 Pro Max" → "15 Pro Max"
+  // Nome curto da variante para a linha fechada: "iPhone 15 Pro Max" → "15 Pro Max", "POCO C85" → "C85"
   function variantShortName(prod, variant) {
-    const base = (prod.title || '').replace(/^(iPhone|Galaxy|Redmi Note|Redmi|Xiaomi|Moto)\s*/i, '');
     const name = variant.name || '';
-    const idx = base ? name.indexOf(base) : -1;
-    return idx >= 0 ? name.slice(idx) : name;
+    const short = name.replace(/^(iPhone|Galaxy|Redmi Note|Redmi|POCO|Xiaomi|Moto|Motorola)\s+/i, '');
+    return short || name;
   }
 
   function renderHighlights(list) {
