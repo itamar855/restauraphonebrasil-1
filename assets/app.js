@@ -218,6 +218,7 @@
         { id: "samsung", icon: "smartphone", label: "Samsung Galaxy", sub: "Linha S, Linha A, Z Fold e Z Flip", nextStep: "repair_samsung_models" },
         { id: "xiaomi", icon: "box", label: "Xiaomi / Redmi / POCO", sub: "Especialistas em Xiaomi • Peças de primeira linha", nextStep: "repair_xiaomi_models" },
         { id: "motorola", icon: "smartphone", label: "Motorola", sub: "Moto G, Moto E, Edge e Razr", nextStep: "repair_motorola_models" },
+        { id: "realme", icon: "smartphone", label: "Realme", sub: "Linhas Note, C e Número", nextStep: "repair_realme_models" },
         { id: "outro", icon: "tools", label: "Outra marca, iPad ou tablet", sub: "Digite o modelo na próxima etapa", nextStep: "repair_other_model" }
       ]
     },
@@ -299,6 +300,19 @@
         { id: "rep-moto-e-razr", icon: "box", label: "Moto E ou Razr", sub: "Linha E e dobráveis Razr", nextStep: "issue_type", variants: ["Moto E13", "Moto E14", "Moto E22", "Moto E32", "Moto E40", "Razr 40", "Razr 40 Ultra", "Razr 50", "Razr 50 Ultra"] },
         { id: "rep-moto-nao-sei", icon: "message", label: "Não sei o modelo", sub: "Sem problema: o técnico identifica na loja", nextStep: "issue_type" },
         { id: "rep-moto-outro", icon: "tools", label: "Outro modelo Motorola", sub: "Digite o modelo", nextStep: "issue_type", input: true, inputPlaceholder: "Ex.: Moto One Fusion" }
+      ]
+    },
+    {
+      id: "repair_realme_models",
+      title: "Qual é o modelo do seu Realme?",
+      subtitle: "Toque na linha e escolha o modelo exato.",
+      hint: "Não sabe o modelo? Toque em \"Não sei o modelo\" no fim da lista, ou veja em Configurações › Sobre o telefone.",
+      shortLabel: "Modelo Realme",
+      options: [
+        { id: "rep-realme-note", icon: "smartphone", label: "Realme Note", sub: "Note 70, Note 60x, Note 60 ou Note 50", nextStep: "issue_type", variants: ["Realme Note 70", "Realme Note 60x", "Realme Note 60", "Realme Note 50"] },
+        { id: "rep-realme-c", icon: "smartphone", label: "Realme C", sub: "C85 Pro, C75, C71, C67, C61, C55…", nextStep: "issue_type", variants: ["Realme C85 Pro", "Realme C75", "Realme C71", "Realme C67", "Realme C61", "Realme C55", "Realme C53"] },
+        { id: "rep-realme-nao-sei", icon: "message", label: "Não sei o modelo", sub: "Sem problema: o técnico identifica na loja", nextStep: "issue_type" },
+        { id: "rep-realme-outro", icon: "tools", label: "Outro modelo Realme", sub: "Digite o modelo", nextStep: "issue_type", input: true, inputPlaceholder: "Ex.: Realme 12 Pro" }
       ]
     },
     {
@@ -626,6 +640,28 @@
           { name: "POCO C81 Pro", quizModel: "xiao-poco-c", highlights: ["128 ou 256 GB", "4 GB de RAM"] },
           { name: "POCO C71", quizModel: "xiao-poco-c", highlights: ["64 ou 128 GB", "4 GB de RAM"] }
         ]
+      },
+      {
+        id: "realme-note", brand: "realme", category: "android",
+        title: "Realme Note", badge: "Preço baixo", kicker: "Note 70 e Note 60x",
+        desc: "Realme de entrada para o dia a dia, com garantia do fabricante.",
+        conditions: ["novo"],
+        specs: { garantia: "1 ano de fábrica" }, img: "",
+        variants: [
+          { name: "Realme Note 70", highlights: ["128 ou 256 GB", "4 ou 8 GB de RAM"] },
+          { name: "Realme Note 60x", highlights: ["64 ou 128 GB", "4 GB de RAM"] }
+        ]
+      },
+      {
+        id: "realme-c", brand: "realme", category: "android",
+        title: "Realme C", badge: "", kicker: "C85 Pro e C71",
+        desc: "Linha C da Realme, com NFC para pagar por aproximação.",
+        conditions: ["novo"],
+        specs: { garantia: "1 ano de fábrica" }, img: "",
+        variants: [
+          { name: "Realme C85 Pro", highlights: ["256 GB", "8 GB de RAM", "NFC"] },
+          { name: "Realme C71", highlights: ["128 GB", "4 GB de RAM", "NFC"] }
+        ]
       }
     ]
   };
@@ -660,6 +696,7 @@
     if (/iphone|apple|ipad/.test(t)) return 'apple';
     if (/galaxy|samsung/.test(t)) return 'samsung';
     if (/xiaomi|redmi|poco|\bmi\b/.test(t)) return 'xiaomi';
+    if (/realme/.test(t)) return 'realme';
     if (/moto|motorola|edge/.test(t)) return 'motorola';
     return category === 'apple' ? 'apple' : 'outros';
   }
@@ -694,7 +731,7 @@
           config.feedbacks = JSON.parse(JSON.stringify(DEFAULT_CONFIG.feedbacks || []));
         }
         config.funnels = Object.assign({}, DEFAULT_CONFIG.funnels, parsed.funnels || {});
-        const FUNNEL_VERSION = 8;
+        const FUNNEL_VERSION = 9;
         if (!parsed.funnel_version || parsed.funnel_version < FUNNEL_VERSION || !config.funnels.buy || config.funnels.buy.length < 12) {
           config.funnels.buy = JSON.parse(JSON.stringify(DEFAULT_BUY_FUNNEL));
           config.funnels.repair = JSON.parse(JSON.stringify(DEFAULT_REPAIR_FUNNEL));
@@ -1353,7 +1390,7 @@
     'vidro-apenas': 'Só o vidro trincado (imagem e toque ok)', 'sem-imagem-touch': 'Tela preta, listras ou toque falhando', 'desliga-sozinho': 'Desliga sozinho / só funciona no carregador', 'totalmente-apagado': 'Totalmente apagado', 'apenas-periferico': 'Liga normal, só a peça citada falha',
     'hist-original': 'Nunca foi aberto', 'hist-tela-bateria': 'Já trocou tela ou bateria', 'hist-outra-loja': 'Já mexeram em outra assistência', 'hist-nao-sei': 'Não sabe (comprou usado)',
     'urgente-hoje': 'Hoje (Reparo Express)', 'esta-semana': 'Esta semana', 'orcamento': 'Só quer orçamento',
-    'rep-sam-nao-sei': 'Samsung — modelo a identificar na loja', 'rep-xiao-nao-sei': 'Xiaomi — modelo a identificar na loja', 'rep-moto-nao-sei': 'Motorola — modelo a identificar na loja'
+    'rep-sam-nao-sei': 'Samsung — modelo a identificar na loja', 'rep-xiao-nao-sei': 'Xiaomi — modelo a identificar na loja', 'rep-moto-nao-sei': 'Motorola — modelo a identificar na loja', 'rep-realme-nao-sei': 'Realme — modelo a identificar na loja'
   };
 
   function shortAnswer(stepId) {
@@ -1409,7 +1446,7 @@
       if (when) lines.push(`• *Quando:* ${when}`);
       lines.push(`• *Loja:* ${unitDisplayName}`);
     } else {
-      const modelSteps = ['repair_apple_models', 'repair_samsung_models', 'repair_xiaomi_models', 'repair_motorola_models'];
+      const modelSteps = ['repair_apple_models', 'repair_samsung_models', 'repair_xiaomi_models', 'repair_motorola_models', 'repair_realme_models'];
       const exactStep = modelSteps.find(id => a[id] && a[`${id}__modelo`]);
       let model = exactStep ? a[`${exactStep}__modelo`] : (a.repair_other_model || firstAnswer(modelSteps));
       if (!model) model = a.device_brand === 'outro' ? 'outra marca / iPad / tablet' : (shortAnswer('device_brand') || 'aparelho');
@@ -1570,10 +1607,11 @@
     apple: { name: 'iPhone', icon: 'apple', quizPlatform: 'apple', quizModelStep: 'apple_models' },
     samsung: { name: 'Samsung Galaxy', icon: 'android', quizPlatform: 'samsung', quizModelStep: 'samsung_models' },
     xiaomi: { name: 'Xiaomi', icon: 'android', quizPlatform: 'xiaomi', quizModelStep: 'xiaomi_models' },
+    realme: { name: 'Realme', icon: 'android', quizPlatform: 'motorola_outro', quizModelStep: null },
     motorola: { name: 'Motorola', icon: 'smartphone', quizPlatform: 'motorola_outro', quizModelStep: null },
     outros: { name: 'Outros modelos', icon: 'smartphone', quizPlatform: 'motorola_outro', quizModelStep: null }
   };
-  const BRAND_ORDER = ['apple', 'xiaomi', 'samsung', 'motorola', 'outros'];
+  const BRAND_ORDER = ['apple', 'xiaomi', 'realme', 'samsung', 'motorola', 'outros'];
   const CONDITION_LABEL = { novo: 'Novo lacrado', seminovo: 'Seminovo' };
 
   function escapeHtml(str) {
@@ -1611,7 +1649,7 @@
   // Nome curto da variante para a linha fechada: "iPhone 15 Pro Max" → "15 Pro Max", "POCO C85" → "C85"
   function variantShortName(prod, variant) {
     const name = variant.name || '';
-    const short = name.replace(/^(iPhone|Galaxy|Redmi Note|Redmi|POCO|Xiaomi|Moto|Motorola)\s+/i, '');
+    const short = name.replace(/^(iPhone|Galaxy|Redmi Note|Redmi|POCO|Xiaomi|Realme|Moto|Motorola)\s+/i, '');
     return short || name;
   }
 

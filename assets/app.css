@@ -988,6 +988,7 @@ nav.nav-desktop a:hover {
 .brand-samsung .model-thumb { color: #1428A0; background: rgba(20, 40, 160, 0.07); }
 .brand-xiaomi .model-thumb { color: #FF6900; background: rgba(255, 105, 0, 0.09); }
 .brand-motorola .model-thumb { color: #5C6BC0; background: rgba(92, 107, 192, 0.09); }
+.brand-realme .model-thumb { color: #A67C00; background: rgba(255, 201, 21, 0.16); }
 
 .model-thumb.has-photo {
   background: #FFFFFF;

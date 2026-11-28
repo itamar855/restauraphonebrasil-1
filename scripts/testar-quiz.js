@@ -33,7 +33,7 @@ const { chromium, devices } = require('playwright');
   await page.locator('#vitrine').scrollIntoViewIfNeeded();
   const grupos = await page.$$eval('.catalog-group-title', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
   console.log('Grupos do catálogo:', grupos);
-  for (const f of ['apple', 'samsung', 'xiaomi', 'seminovos', 'all']) {
+  for (const f of ['apple', 'xiaomi', 'realme', 'samsung', 'seminovos', 'all']) {
     await page.click(`.catalog-tab[data-filter="${f}"]`);
     const n = await page.$$eval('.model-row', els => els.length);
     console.log(`Filtro ${f}: ${n} linhas`);
@@ -152,6 +152,16 @@ const { chromium, devices } = require('playwright');
   await pick('Não sei o modelo');
   await finishRepair();
   console.log('1ª linha (Samsung, não sabe o modelo): ' + (await readMessage()).split('\n')[1]);
+  await page.click('#quizCloseBtn');
+
+  // 7) Realme: escolhe a linha e o modelo exato
+  await openRepair('Bia');
+  await pick('Realme');
+  await page.locator('.quiz-option-card', { has: page.locator('strong', { hasText: /^Realme C$/ }) }).click();
+  await page.waitForTimeout(300);
+  await chip('Realme C85 Pro');
+  await finishRepair();
+  console.log('1ª linha (Realme): ' + (await readMessage()).split('\n')[1]);
 
   if (errs.length) console.log('\nERROS:', errs);
   await browser.close();
