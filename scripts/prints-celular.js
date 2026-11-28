@@ -1,6 +1,6 @@
 // Tira prints do site simulando celulares (iPhone 13 e Galaxy S9+)
 // e lista problemas comuns de layout mobile.
-// Uso: node scripts/prints-celular.js <url> <pasta-de-saida> [prefixo]
+// Uso: node scripts/prints-celular.js <url> <pasta-de-saida> [prefixo] [secoes]
 const { chromium, devices } = require('playwright');
 
 (async () => {
@@ -66,6 +66,21 @@ const { chromium, devices } = require('playwright');
     console.log(`\n### ${name}`, JSON.stringify(info, null, 1), errs.length ? errs : '');
     await page.screenshot({ path: `${outDir}/${prefix}-${name}-topo.png` });
     await page.screenshot({ path: `${outDir}/${prefix}-${name}-completo.png`, fullPage: true });
+    // 4º argumento "secoes": uma imagem por tela, rolando a página do topo ao rodapé
+    if (process.argv[5] === 'secoes') {
+      await page.evaluate(() => {
+        try { localStorage.setItem('restaura_cookies_accepted', 'true'); } catch (e) {}
+        document.getElementById('cookieBanner')?.classList.remove('active');
+        document.getElementById('toastContainer')?.replaceChildren();
+      });
+      const vh = page.viewportSize().height;
+      const total = await page.evaluate(() => document.documentElement.scrollHeight);
+      for (let i = 0, y = 0; y < total; i++, y += vh) {
+        await page.evaluate(top => window.scrollTo(0, top), y);
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `${outDir}/${prefix}-${name}-tela-${String(i + 1).padStart(2, '0')}.png` });
+      }
+    }
     await ctx.close();
   }
   await browser.close();
