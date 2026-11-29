@@ -23,6 +23,10 @@ const { chromium, devices } = require('playwright');
     await page.click('#quizNextBtn');
     await page.waitForTimeout(300);
   };
+  const chip = async text => {
+    await page.locator('.quiz-option-card.expanded .quiz-variant-chip', { hasText: new RegExp('^' + text + '$') }).first().click();
+    await page.waitForTimeout(400);
+  };
   const readMessage = async () => {
     const href = await page.getAttribute('#quizFinishWhatsappBtn', 'href');
     const u = new URL(href);
@@ -68,9 +72,16 @@ const { chromium, devices } = require('playwright');
   await typeName('Ana');
   await shot('quiz-compra-condicao');
   await pick('256 GB');
+  await shot('quiz-compra-cor');
+  await page.locator('.quiz-option-card', { hasText: 'Tenho uma cor de preferência' }).click();
+  await page.waitForTimeout(300);
+  await shot('quiz-compra-cor-aberta');
+  await chip('Azul');
   await pick('Sim! Quero dar meu aparelho');
   await pick('Apple iPhone');
-  await pick('iPhone 12 ou 12 Pro');
+  await page.locator('.quiz-option-card', { has: page.locator('strong', { hasText: /^iPhone 12$/ }) }).click();
+  await page.waitForTimeout(300);
+  await chip('iPhone 12 Pro Max');
   await pick('Marcas Leves');
   await pick('Pix');
   await pick('comprar hoje');
@@ -79,11 +90,26 @@ const { chromium, devices } = require('playwright');
   console.log('\n===== MENSAGEM COMPRA (catálogo) =====\n' + await readMessage());
   await page.click('#quizCloseBtn');
 
+  // 1b) Compra pelo botão do topo: iPhone 13 mini, sem preferência de cor, sem troca
+  await page.evaluate(() => window.scrollTo(0, 0)); await page.locator('.hero-ctas .open-buy-quiz, .hero-ctas [class*=buy]').first().click();
+  await page.waitForTimeout(400);
+  await typeName('Duda');
+  await pick('Linha Apple');
+  await shot('quiz-compra-geracoes');
+  console.log('Gerações no quiz de compra:', await page.$$eval('.quiz-option-card strong', els => els.map(e => e.textContent)));
+  await page.locator('.quiz-option-card', { has: page.locator('strong', { hasText: /^iPhone 13$/ }) }).click();
+  await page.waitForTimeout(300);
+  await chip('iPhone 13 mini');
+  await pick('128 GB');
+  await pick('Sem preferência de cor');
+  await pick('Não, quero apenas comprar');
+  await pick('Pix');
+  await pick('comprar hoje');
+  await pick('Vila Eulália');
+  console.log('\n===== MENSAGEM COMPRA (topo) =====\n' + await readMessage());
+  await page.click('#quizCloseBtn');
+
   // 2) Manutenção pelo botão do topo: escolhe a geração e depois o modelo exato
-  const chip = async text => {
-    await page.locator('.quiz-option-card.expanded .quiz-variant-chip', { hasText: text }).first().click();
-    await page.waitForTimeout(400);
-  };
   const openRepair = async name => {
     await page.locator('.hero-ctas .open-repair-quiz').click();
     await page.waitForTimeout(400);
@@ -141,7 +167,7 @@ const { chromium, devices } = require('playwright');
   await page.locator('.quiz-option-card', { hasText: 'Não sei o modelo' }).click();
   await page.waitForTimeout(300);
   await shot('quiz-reparo-nao-sei');
-  await chip('ilha');
+  await chip('.*ilha.*');
   await finishRepair();
   console.log('1ª linha (iPhone, não sabe o modelo): ' + (await readMessage()).split('\n')[1]);
   await page.click('#quizCloseBtn');

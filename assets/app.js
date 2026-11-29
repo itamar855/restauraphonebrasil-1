@@ -36,21 +36,20 @@
     },
     {
       id: "apple_models",
-      title: "Qual modelo de iPhone você tem em mente?",
-      subtitle: "Trabalhamos do iPhone XR ao 18 Pro Max com garantia e procedência:",
+      title: "Qual modelo de iPhone você procura?",
+      subtitle: "Toque na geração e escolha a versão exata (normal, Plus, Pro ou Pro Max).",
       shortLabel: "Modelo do iPhone",
       options: [
-        { id: "ip-17-18", icon: "sparkles", label: "iPhone 17 / 18 Pro Max", sub: "Lançamento Apple em Titânio • Novo Lacrado", nextStep: "condition_storage" },
-        { id: "ip-16-pro", icon: "sparkles", label: "iPhone 16 Pro / 16 Pro Max", sub: "Titânio aeroespacial, Controle de Câmera e Chip A18 Pro", nextStep: "condition_storage" },
-        { id: "ip-16-base", icon: "smartphone", label: "iPhone 16 / 16 Plus", sub: "Cores vibrantes, botão de Ação e desempenho veloz", nextStep: "condition_storage" },
-        { id: "ip-15-pro", icon: "smartphone", label: "iPhone 15 Pro / 15 Pro Max", sub: "Acabamento em titânio, USB-C e câmera 48MP Pro", nextStep: "condition_storage" },
-        { id: "ip-15-base", icon: "smartphone", label: "iPhone 15 / 15 Plus", sub: "Ilha Dinâmica, USB-C universal e ótima bateria", nextStep: "condition_storage" },
-        { id: "ip-14-pro", icon: "smartphone", label: "iPhone 14 Pro / 14 Pro Max", sub: "Tela ProMotion 120Hz e câmera 48MP", nextStep: "condition_storage" },
-        { id: "ip-14-base", icon: "smartphone", label: "iPhone 14 / 14 Plus", sub: "Excelente autonomia de bateria e fotos impecáveis", nextStep: "condition_storage" },
-        { id: "ip-13-pro", icon: "smartphone", label: "iPhone 13 Pro / 13 Pro Max", sub: "Super cobiçado, 120Hz e construção premium em aço", nextStep: "condition_storage" },
-        { id: "ip-13-base", icon: "smartphone", label: "iPhone 13 / 13 Mini", sub: "O melhor custo-benefício da Apple em Petrolina", nextStep: "condition_storage" },
-        { id: "ip-11-12", icon: "smartphone", label: "iPhone 11 ou 12 (Normal / Pro)", sub: "Entrada premium com menor investimento", nextStep: "condition_storage" },
-        { id: "ip-xr-xs", icon: "smartphone", label: "iPhone XR / XS", sub: "Opção econômica e muito procurada", nextStep: "condition_storage" }
+        { id: "ip-18", icon: "sparkles", label: "iPhone 18", sub: "18 Pro ou 18 Pro Max • Lançamento", nextStep: "condition_storage", variants: ["iPhone 18 Pro", "iPhone 18 Pro Max"] },
+        { id: "ip-17", icon: "sparkles", label: "iPhone 17", sub: "17e, 17, Air, 17 Pro ou 17 Pro Max", nextStep: "condition_storage", variants: ["iPhone 17e", "iPhone 17", "iPhone Air", "iPhone 17 Pro", "iPhone 17 Pro Max"] },
+        { id: "ip-16", icon: "smartphone", label: "iPhone 16", sub: "16e, 16, 16 Plus, 16 Pro ou 16 Pro Max", nextStep: "condition_storage", variants: ["iPhone 16e", "iPhone 16", "iPhone 16 Plus", "iPhone 16 Pro", "iPhone 16 Pro Max"] },
+        { id: "ip-15", icon: "smartphone", label: "iPhone 15", sub: "15, 15 Plus, 15 Pro ou 15 Pro Max", nextStep: "condition_storage", variants: ["iPhone 15", "iPhone 15 Plus", "iPhone 15 Pro", "iPhone 15 Pro Max"] },
+        { id: "ip-14", icon: "smartphone", label: "iPhone 14", sub: "14, 14 Plus, 14 Pro ou 14 Pro Max", nextStep: "condition_storage", variants: ["iPhone 14", "iPhone 14 Plus", "iPhone 14 Pro", "iPhone 14 Pro Max"] },
+        { id: "ip-13", icon: "smartphone", label: "iPhone 13", sub: "13 mini, 13, 13 Pro ou 13 Pro Max", nextStep: "condition_storage", variants: ["iPhone 13 mini", "iPhone 13", "iPhone 13 Pro", "iPhone 13 Pro Max"] },
+        { id: "ip-12", icon: "smartphone", label: "iPhone 12", sub: "12 mini, 12, 12 Pro ou 12 Pro Max", nextStep: "condition_storage", variants: ["iPhone 12 mini", "iPhone 12", "iPhone 12 Pro", "iPhone 12 Pro Max"] },
+        { id: "ip-11", icon: "smartphone", label: "iPhone 11", sub: "11, 11 Pro ou 11 Pro Max", nextStep: "condition_storage", variants: ["iPhone 11", "iPhone 11 Pro", "iPhone 11 Pro Max"] },
+        { id: "ip-xr-xs", icon: "smartphone", label: "iPhone XR ou XS", sub: "XR, XS ou XS Max • Opção econômica", nextStep: "condition_storage", variants: ["iPhone XR", "iPhone XS", "iPhone XS Max"] },
+        { id: "ip-nao-sei", icon: "message", label: "Ainda não decidi o modelo", sub: "Quero ajuda para escolher", nextStep: "condition_storage" }
       ]
     },
     {
@@ -87,10 +86,22 @@
       subtitle: "Todos os nossos seminovos passam por 32 testes técnicos com garantia real.",
       shortLabel: "Condição & Armazenamento",
       options: [
-        { id: "semi-128", icon: "shieldCheck", label: "Seminovo Premium — 128 GB", sub: "Aparelho 100% revisado com garantia de loja", nextStep: "tradein" },
-        { id: "semi-256", icon: "shieldCheck", label: "Seminovo Premium — 256 GB", sub: "Espaço ideal para fotos, vídeos e aplicativos", nextStep: "tradein" },
-        { id: "semi-512", icon: "shieldCheck", label: "Seminovo Premium — 512 GB+", sub: "Armazenamento máximo para uso intenso", nextStep: "tradein" },
-        { id: "novo-lacrado", icon: "box", label: "Novo Lacrado de Fábrica", sub: "Garantia oficial do fabricante de 1 ano", nextStep: "tradein" }
+        { id: "semi-128", icon: "shieldCheck", label: "Seminovo Premium — 128 GB", sub: "Aparelho 100% revisado com garantia de loja", nextStep: "color_pref" },
+        { id: "semi-256", icon: "shieldCheck", label: "Seminovo Premium — 256 GB", sub: "Espaço ideal para fotos, vídeos e aplicativos", nextStep: "color_pref" },
+        { id: "semi-512", icon: "shieldCheck", label: "Seminovo Premium — 512 GB+", sub: "Armazenamento máximo para uso intenso", nextStep: "color_pref" },
+        { id: "novo-lacrado", icon: "box", label: "Novo Lacrado de Fábrica", sub: "Garantia oficial do fabricante de 1 ano", nextStep: "color_pref" }
+      ]
+    },
+    {
+      id: "color_pref",
+      title: "Tem preferência de cor?",
+      subtitle: "Se não tiver, mostramos as cores disponíveis no WhatsApp.",
+      hint: "A disponibilidade de cada cor é confirmada no atendimento.",
+      shortLabel: "Cor de preferência",
+      options: [
+        { id: "cor-sem-preferencia", icon: "sparkles", label: "Sem preferência de cor", sub: "Qualquer cor disponível serve", nextStep: "tradein" },
+        { id: "cor-escolher", icon: "smartphone", label: "Tenho uma cor de preferência", sub: "Toque para escolher a cor", nextStep: "tradein", variants: ["Preto", "Branco", "Prata", "Cinza / Grafite", "Azul", "Titânio natural", "Dourado", "Rosa", "Verde", "Roxo", "Laranja", "Vermelho", "Amarelo"] },
+        { id: "cor-outra", icon: "tools", label: "Outra cor", sub: "Digite a cor", nextStep: "tradein", input: true, inputPlaceholder: "Ex.: Azul-claro, Lavanda" }
       ]
     },
     {
@@ -118,14 +129,18 @@
     {
       id: "tradein_apple_models",
       title: "Qual modelo de iPhone você tem para dar na troca?",
-      subtitle: "Assim já adiantamos a melhor cotação de avaliação de entrada para você:",
+      subtitle: "Toque na geração e escolha o modelo exato para adiantarmos a avaliação:",
       shortLabel: "Modelo do Aparelho Usado",
       options: [
-        { id: "meu-ip-14-15", icon: "sparkles", label: "iPhone 14 ou 15 (Normal, Plus ou Pro)", sub: "Super valorizado na troca por modelos superiores", nextStep: "tradein_condition" },
-        { id: "meu-ip-13", icon: "smartphone", label: "iPhone 13 ou 13 Pro", sub: "Excelente valor de abono na negociação", nextStep: "tradein_condition" },
-        { id: "meu-ip-12", icon: "smartphone", label: "iPhone 12 ou 12 Pro", sub: "Ótima aceitação para entrada na loja", nextStep: "tradein_condition" },
-        { id: "meu-ip-11", icon: "smartphone", label: "iPhone 11 ou 11 Pro", sub: "Abata uma grande parte do valor final", nextStep: "tradein_condition" },
-        { id: "meu-ip-xr-xs-x", icon: "smartphone", label: "iPhone XR, XS ou X", sub: "Aceitamos mesmo com marcas de uso", nextStep: "tradein_condition" },
+        { id: "meu-ip-18", icon: "sparkles", label: "iPhone 18", sub: "18 Pro ou 18 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 18 Pro", "iPhone 18 Pro Max"] },
+        { id: "meu-ip-17", icon: "sparkles", label: "iPhone 17", sub: "17e, 17, Air, 17 Pro ou 17 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 17e", "iPhone 17", "iPhone Air", "iPhone 17 Pro", "iPhone 17 Pro Max"] },
+        { id: "meu-ip-16", icon: "smartphone", label: "iPhone 16", sub: "16e, 16, 16 Plus, 16 Pro ou 16 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 16e", "iPhone 16", "iPhone 16 Plus", "iPhone 16 Pro", "iPhone 16 Pro Max"] },
+        { id: "meu-ip-15", icon: "smartphone", label: "iPhone 15", sub: "15, 15 Plus, 15 Pro ou 15 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 15", "iPhone 15 Plus", "iPhone 15 Pro", "iPhone 15 Pro Max"] },
+        { id: "meu-ip-14", icon: "smartphone", label: "iPhone 14", sub: "14, 14 Plus, 14 Pro ou 14 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 14", "iPhone 14 Plus", "iPhone 14 Pro", "iPhone 14 Pro Max"] },
+        { id: "meu-ip-13", icon: "smartphone", label: "iPhone 13", sub: "13 mini, 13, 13 Pro ou 13 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 13 mini", "iPhone 13", "iPhone 13 Pro", "iPhone 13 Pro Max"] },
+        { id: "meu-ip-12", icon: "smartphone", label: "iPhone 12", sub: "12 mini, 12, 12 Pro ou 12 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 12 mini", "iPhone 12", "iPhone 12 Pro", "iPhone 12 Pro Max"] },
+        { id: "meu-ip-11", icon: "smartphone", label: "iPhone 11", sub: "11, 11 Pro ou 11 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 11", "iPhone 11 Pro", "iPhone 11 Pro Max"] },
+        { id: "meu-ip-xr-xs-x", icon: "smartphone", label: "iPhone X, XR ou XS", sub: "Aceitamos mesmo com marcas de uso", nextStep: "tradein_condition", variants: ["iPhone X", "iPhone XR", "iPhone XS", "iPhone XS Max"] },
         { id: "meu-ip-8-7-se", icon: "tools", label: "iPhone 7, 8 Plus ou SE", sub: "Avaliação para troca de entrada", nextStep: "tradein_condition" }
       ]
     },
@@ -468,8 +483,8 @@
         conditions: ["novo"],
         specs: { garantia: "1 ano Apple" }, img: "",
         variants: [
-          { name: "iPhone 18 Pro", quizModel: "ip-17-18", highlights: ["Chip A20 Pro", "Tela 120 Hz", "Câmera 48 MP"] },
-          { name: "iPhone 18 Pro Max", quizModel: "ip-17-18", highlights: ["Tela 6,9\" 120 Hz", "Chip A20 Pro", "Teleobjetiva 48 MP"] }
+          { name: "iPhone 18 Pro", quizModel: "ip-18", highlights: ["Chip A20 Pro", "Tela 120 Hz", "Câmera 48 MP"] },
+          { name: "iPhone 18 Pro Max", quizModel: "ip-18", highlights: ["Tela 6,9\" 120 Hz", "Chip A20 Pro", "Teleobjetiva 48 MP"] }
         ]
       },
       {
@@ -479,11 +494,11 @@
         conditions: ["novo", "seminovo"],
         specs: { garantia: "1 ano (novo) • 90 dias (seminovo)" }, img: "",
         variants: [
-          { name: "iPhone 17e", quizModel: "ip-17-18", highlights: ["Tela 6,1\"", "Chip A19", "Câmera 48 MP"] },
-          { name: "iPhone 17", quizModel: "ip-17-18", highlights: ["Tela 6,3\" 120 Hz", "Chip A19", "Câmera 48 MP"] },
-          { name: "iPhone Air", quizModel: "ip-17-18", highlights: ["O iPhone mais fino", "Tela 6,5\" 120 Hz", "Chip A19 Pro"] },
-          { name: "iPhone 17 Pro", quizModel: "ip-17-18", highlights: ["Tela 6,3\" 120 Hz", "Chip A19 Pro", "Teleobjetiva 48 MP"] },
-          { name: "iPhone 17 Pro Max", quizModel: "ip-17-18", highlights: ["Tela 6,9\" 120 Hz", "Chip A19 Pro", "Maior bateria da linha"] }
+          { name: "iPhone 17e", quizModel: "ip-17", highlights: ["Tela 6,1\"", "Chip A19", "Câmera 48 MP"] },
+          { name: "iPhone 17", quizModel: "ip-17", highlights: ["Tela 6,3\" 120 Hz", "Chip A19", "Câmera 48 MP"] },
+          { name: "iPhone Air", quizModel: "ip-17", highlights: ["O iPhone mais fino", "Tela 6,5\" 120 Hz", "Chip A19 Pro"] },
+          { name: "iPhone 17 Pro", quizModel: "ip-17", highlights: ["Tela 6,3\" 120 Hz", "Chip A19 Pro", "Teleobjetiva 48 MP"] },
+          { name: "iPhone 17 Pro Max", quizModel: "ip-17", highlights: ["Tela 6,9\" 120 Hz", "Chip A19 Pro", "Maior bateria da linha"] }
         ]
       },
       {
@@ -493,11 +508,11 @@
         conditions: ["novo", "seminovo"],
         specs: { garantia: "1 ano (novo) • 90 dias (seminovo)" }, img: "",
         variants: [
-          { name: "iPhone 16e", quizModel: "ip-16-base", highlights: ["Tela 6,1\"", "Chip A18", "Câmera 48 MP"] },
-          { name: "iPhone 16", quizModel: "ip-16-base", highlights: ["Tela 6,1\"", "Chip A18", "Câmera 48 MP"] },
-          { name: "iPhone 16 Plus", quizModel: "ip-16-base", highlights: ["Tela 6,7\"", "Chip A18", "Câmera 48 MP"] },
-          { name: "iPhone 16 Pro", quizModel: "ip-16-pro", highlights: ["Tela 6,3\" 120 Hz", "Chip A18 Pro", "Zoom óptico 5x"] },
-          { name: "iPhone 16 Pro Max", quizModel: "ip-16-pro", highlights: ["Tela 6,9\" 120 Hz", "Chip A18 Pro", "Maior bateria da linha"] }
+          { name: "iPhone 16e", quizModel: "ip-16", highlights: ["Tela 6,1\"", "Chip A18", "Câmera 48 MP"] },
+          { name: "iPhone 16", quizModel: "ip-16", highlights: ["Tela 6,1\"", "Chip A18", "Câmera 48 MP"] },
+          { name: "iPhone 16 Plus", quizModel: "ip-16", highlights: ["Tela 6,7\"", "Chip A18", "Câmera 48 MP"] },
+          { name: "iPhone 16 Pro", quizModel: "ip-16", highlights: ["Tela 6,3\" 120 Hz", "Chip A18 Pro", "Zoom óptico 5x"] },
+          { name: "iPhone 16 Pro Max", quizModel: "ip-16", highlights: ["Tela 6,9\" 120 Hz", "Chip A18 Pro", "Maior bateria da linha"] }
         ]
       },
       {
@@ -507,9 +522,10 @@
         conditions: ["novo", "seminovo"],
         specs: { garantia: "Até 90 dias" }, img: "",
         variants: [
-          { name: "iPhone 15", quizModel: "ip-15-base", highlights: ["Tela 6,1\"", "Chip A16", "USB-C"] },
-          { name: "iPhone 15 Pro", quizModel: "ip-15-pro", highlights: ["Tela 6,1\" 120 Hz", "Chip A17 Pro", "Titânio"] },
-          { name: "iPhone 15 Pro Max", quizModel: "ip-15-pro", highlights: ["Tela 6,7\" 120 Hz", "Chip A17 Pro", "Zoom óptico 5x"] }
+          { name: "iPhone 15", quizModel: "ip-15", highlights: ["Tela 6,1\"", "Chip A16", "USB-C"] },
+          { name: "iPhone 15 Plus", quizModel: "ip-15", highlights: ["Tela 6,7\"", "Chip A16", "USB-C"] },
+          { name: "iPhone 15 Pro", quizModel: "ip-15", highlights: ["Tela 6,1\" 120 Hz", "Chip A17 Pro", "Titânio"] },
+          { name: "iPhone 15 Pro Max", quizModel: "ip-15", highlights: ["Tela 6,7\" 120 Hz", "Chip A17 Pro", "Zoom óptico 5x"] }
         ]
       },
       {
@@ -519,9 +535,10 @@
         conditions: ["seminovo"],
         specs: { garantia: "Até 90 dias" }, img: "",
         variants: [
-          { name: "iPhone 14", quizModel: "ip-14-base", highlights: ["Tela 6,1\"", "Chip A15", "Bateria revisada"] },
-          { name: "iPhone 14 Pro", quizModel: "ip-14-pro", highlights: ["Tela 6,1\" 120 Hz", "Chip A16", "Câmera 48 MP"] },
-          { name: "iPhone 14 Pro Max", quizModel: "ip-14-pro", highlights: ["Tela 6,7\" 120 Hz", "Chip A16", "Câmera 48 MP"] }
+          { name: "iPhone 14", quizModel: "ip-14", highlights: ["Tela 6,1\"", "Chip A15", "Bateria revisada"] },
+          { name: "iPhone 14 Plus", quizModel: "ip-14", highlights: ["Tela 6,7\"", "Chip A15", "Bateria revisada"] },
+          { name: "iPhone 14 Pro", quizModel: "ip-14", highlights: ["Tela 6,1\" 120 Hz", "Chip A16", "Câmera 48 MP"] },
+          { name: "iPhone 14 Pro Max", quizModel: "ip-14", highlights: ["Tela 6,7\" 120 Hz", "Chip A16", "Câmera 48 MP"] }
         ]
       },
       {
@@ -531,9 +548,10 @@
         conditions: ["seminovo"],
         specs: { garantia: "Até 90 dias" }, img: "",
         variants: [
-          { name: "iPhone 13", quizModel: "ip-13-base", highlights: ["Tela 6,1\"", "Chip A15", "Bateria revisada"] },
-          { name: "iPhone 13 Pro", quizModel: "ip-13-pro", highlights: ["Tela 6,1\" 120 Hz", "Chip A15", "Zoom óptico 3x"] },
-          { name: "iPhone 13 Pro Max", quizModel: "ip-13-pro", highlights: ["Tela 6,7\" 120 Hz", "Chip A15", "Zoom óptico 3x"] }
+          { name: "iPhone 13 mini", quizModel: "ip-13", highlights: ["Tela 5,4\"", "Chip A15", "Compacto"] },
+          { name: "iPhone 13", quizModel: "ip-13", highlights: ["Tela 6,1\"", "Chip A15", "Bateria revisada"] },
+          { name: "iPhone 13 Pro", quizModel: "ip-13", highlights: ["Tela 6,1\" 120 Hz", "Chip A15", "Zoom óptico 3x"] },
+          { name: "iPhone 13 Pro Max", quizModel: "ip-13", highlights: ["Tela 6,7\" 120 Hz", "Chip A15", "Zoom óptico 3x"] }
         ]
       },
       {
@@ -543,8 +561,22 @@
         conditions: ["seminovo"],
         specs: { garantia: "Até 90 dias" }, img: "",
         variants: [
-          { name: "iPhone 12", quizModel: "ip-11-12", highlights: ["Tela 6,1\" OLED", "Chip A14", "5G"] },
-          { name: "iPhone 12 Pro", quizModel: "ip-11-12", highlights: ["Tela 6,1\" OLED", "Chip A14", "Câmera tripla"] }
+          { name: "iPhone 12 mini", quizModel: "ip-12", highlights: ["Tela 5,4\" OLED", "Chip A14", "5G"] },
+          { name: "iPhone 12", quizModel: "ip-12", highlights: ["Tela 6,1\" OLED", "Chip A14", "5G"] },
+          { name: "iPhone 12 Pro", quizModel: "ip-12", highlights: ["Tela 6,1\" OLED", "Chip A14", "Câmera tripla"] },
+          { name: "iPhone 12 Pro Max", quizModel: "ip-12", highlights: ["Tela 6,7\" OLED", "Chip A14", "Câmera tripla"] }
+        ]
+      },
+      {
+        id: "iphone-11", brand: "apple", category: "seminovos",
+        title: "iPhone 11", badge: "", kicker: "Seminovo revisado",
+        desc: "O iPhone mais acessível da vitrine, com câmera dupla ou tripla.",
+        conditions: ["seminovo"],
+        specs: { garantia: "Até 90 dias" }, img: "",
+        variants: [
+          { name: "iPhone 11", quizModel: "ip-11", highlights: ["Tela 6,1\"", "Chip A13", "Câmera dupla"] },
+          { name: "iPhone 11 Pro", quizModel: "ip-11", highlights: ["Tela 5,8\" OLED", "Chip A13", "Câmera tripla"] },
+          { name: "iPhone 11 Pro Max", quizModel: "ip-11", highlights: ["Tela 6,5\" OLED", "Chip A13", "Câmera tripla"] }
         ]
       },
       {
@@ -731,7 +763,7 @@
           config.feedbacks = JSON.parse(JSON.stringify(DEFAULT_CONFIG.feedbacks || []));
         }
         config.funnels = Object.assign({}, DEFAULT_CONFIG.funnels, parsed.funnels || {});
-        const FUNNEL_VERSION = 9;
+        const FUNNEL_VERSION = 10;
         if (!parsed.funnel_version || parsed.funnel_version < FUNNEL_VERSION || !config.funnels.buy || config.funnels.buy.length < 12) {
           config.funnels.buy = JSON.parse(JSON.stringify(DEFAULT_BUY_FUNNEL));
           config.funnels.repair = JSON.parse(JSON.stringify(DEFAULT_REPAIR_FUNNEL));
@@ -785,6 +817,8 @@
           const remote = Object.assign({}, data.funnels);
           // Funil de manutenção salvo antes dos modelos exatos: mantém o novo padrão
           if (!hasExactModelOptions(remote.repair)) delete remote.repair;
+          // Funil de compra salvo antes dos modelos exatos e da cor: mantém o novo padrão
+          if (!hasExactModelOptions(remote.buy) || !remote.buy.some(st => st.id === 'color_pref')) delete remote.buy;
           AppConfig.funnels = Object.assign({}, AppConfig.funnels, remote);
           changed = true;
         }
@@ -1044,7 +1078,10 @@
       const info = BRAND_INFO[productBrand(prod)] || BRAND_INFO.outros;
       QuizState.product = prod.title;
       QuizState.answers.platform = info.quizPlatform;
-      if (info.quizModelStep && prod.quizModel) QuizState.answers[info.quizModelStep] = prod.quizModel;
+      if (info.quizModelStep && prod.quizModel) {
+        QuizState.answers[info.quizModelStep] = prod.quizModel;
+        QuizState.answers[`${info.quizModelStep}__modelo`] = prod.title;
+      }
       if (steps.some(s => s.id === 'condition_storage')) QuizState.resumeAt = 'condition_storage';
     }
 
@@ -1385,6 +1422,7 @@
     'semi-128': 'Seminovo 128 GB', 'semi-256': 'Seminovo 256 GB', 'semi-512': 'Seminovo 512 GB ou mais', 'novo-lacrado': 'Novo lacrado',
     'estado-impecavel': 'impecável', 'estado-marcas-leves': 'marcas leves de uso', 'estado-tela-trincada': 'tela trincada ou bateria fraca', 'estado-defeito': 'com defeito / não liga',
     'pagto-pix': 'Pix à vista', 'pagto-cartao': 'Cartão parcelado', 'pagto-misto': 'Entrada + cartão', 'pagto-duvidas': 'Quer simular parcelas',
+    'ip-nao-sei': 'iPhone (quer ajuda para escolher o modelo)',
     'urgencia-hoje': 'Hoje (quer retirar na loja)', 'urgencia-esta-semana': 'Esta semana', 'urgencia-pesquisando': 'Só pesquisando',
     'tela': 'Tela quebrada / sem imagem', 'bateria': 'Bateria fraca / desliga sozinho', 'agua': 'Molhou / caiu na água', 'placa': 'Não liga (placa)', 'conector_camera': 'Não carrega / câmera / áudio', 'outro_defeito': 'Outro problema',
     'vidro-apenas': 'Só o vidro trincado (imagem e toque ok)', 'sem-imagem-touch': 'Tela preta, listras ou toque falhando', 'desliga-sozinho': 'Desliga sozinho / só funciona no carregador', 'totalmente-apagado': 'Totalmente apagado', 'apenas-periferico': 'Liga normal, só a peça citada falha',
@@ -1416,13 +1454,18 @@
     const lines = [];
 
     if (isBuy) {
-      let model = QuizState.product || firstAnswer(['apple_models', 'samsung_models', 'xiaomi_models']);
+      const buyModelSteps = ['apple_models', 'samsung_models', 'xiaomi_models'];
+      const exactBuy = buyModelSteps.find(id => a[id] && a[`${id}__modelo`]);
+      let model = QuizState.product || (exactBuy ? a[`${exactBuy}__modelo`] : firstAnswer(buyModelSteps));
       if (!model) model = a.platform ? shortAnswer('platform') : 'um aparelho (a definir)';
       const cond = shortAnswer('condition_storage');
+      const color = a.color_pref ? (a.color_pref__modelo || 'Sem preferência') : '';
       const wantsTrade = a.tradein === 'sim-troca';
       let trade = 'Não';
       if (wantsTrade) {
-        const tModel = firstAnswer(['tradein_apple_models', 'tradein_samsung_models', 'tradein_xiaomi_models']) || shortAnswer('tradein_device') || 'aparelho usado';
+        const tSteps = ['tradein_apple_models', 'tradein_samsung_models', 'tradein_xiaomi_models'];
+        const tExact = tSteps.find(id => a[id] && a[`${id}__modelo`]);
+        const tModel = (tExact ? a[`${tExact}__modelo`] : firstAnswer(tSteps)) || shortAnswer('tradein_device') || 'aparelho usado';
         const tCond = shortAnswer('tradein_condition');
         trade = tCond ? `${tModel} (${tCond})` : tModel;
       }
@@ -1430,17 +1473,20 @@
       const when = shortAnswer('buy_urgency');
 
       rows.push(['Quer comprar', cond ? `${model} • ${cond}` : model]);
+      if (color) rows.push(['Cor', color]);
       rows.push(['Usado na troca', trade]);
       if (payment) rows.push(['Pagamento', payment]);
       if (when) rows.push(['Quando', when]);
       rows.push(['Loja', unitDisplayName]);
 
-      lines.push(`Olá! Sou *${name}* e quero comprar: *${model}*${cond ? ` (${cond})` : ''}.`);
+      const colorText = color && color !== 'Sem preferência' ? `, cor *${color}*` : (color ? ', sem preferência de cor' : '');
+      lines.push(`Olá! Sou *${name}* e quero comprar: *${model}*${cond ? ` (${cond})` : ''}${colorText}.`);
       if (wantsTrade) lines.push(`Quero dar meu *${trade}* na troca.`);
       lines.push('');
       lines.push('🛒 *RESUMO (pedido pelo site)*');
       lines.push(`• *Aparelho:* ${model}`);
       if (cond) lines.push(`• *Condição:* ${cond}`);
+      if (color) lines.push(`• *Cor:* ${color}`);
       lines.push(`• *Troca:* ${trade}`);
       if (payment) lines.push(`• *Pagamento:* ${payment}`);
       if (when) lines.push(`• *Quando:* ${when}`);
