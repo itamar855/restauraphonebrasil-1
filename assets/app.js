@@ -414,8 +414,7 @@
     },
     announcements: {
       heroBadge: "Novos & Seminovos • Assistência Especializada",
-      marqueeText: "iPhone XR ao 18 Pro Max • Toda Linha Xiaomi Lacrada • Samsung Galaxy • Troca de Tela com Garantia • Bateria 100% Saúde • Seu Aparelho Usado na Troca • Unidade Vila Eulália (Loja Principal) • Unidade Santa Luzia • Até 18x Sem Juros no Cartão",
-      socialProofEnabled: true
+      marqueeText: "iPhone XR ao 18 Pro Max • Toda Linha Xiaomi Lacrada • Samsung Galaxy • Troca de Tela com Garantia • Bateria 100% Saúde • Seu Aparelho Usado na Troca • Unidade Vila Eulália (Loja Principal) • Unidade Santa Luzia • Até 18x Sem Juros no Cartão"
     },
     supabase: {
       url: "https://ntujbzsuesfgdlxfnbtk.supabase.co",
@@ -1587,57 +1586,6 @@
     }
   }
 
-  // =========================================================
-  // 6. PROVA SOCIAL EM TEMPO REAL (LIVE SOCIAL PROOF)
-  // =========================================================
-  const CLIENT_NAMES = [
-    "Lucas Mendes", "Mariana Albuquerque", "Rodrigo Cavalcante", "Camila Ferreira",
-    "Gabriel Souza", "Juliana Lima", "Felipe Vasconcelos", "Elaine Guimarães",
-    "Sérgio Miranda", "Mônica Sampaio", "Roberto Andrade", "Cláudia Tavares",
-    "Antônio Barros", "Silvia Rezende", "José Medeiros", "Beatriz Fontes"
-  ];
-
-  const CLIENT_ACTIONS = [
-    "Solicitou orçamento de reparo de iPhone",
-    "Simulou troca de aparelho usado",
-    "Agendou troca de tela express",
-    "Pediu orçamento para a Unidade Santa Luzia",
-    "Pediu orçamento para a Unidade Vila Eulália",
-    "Consultou iPhone 15 Pro seminovo"
-  ];
-
-  function startSocialProofLoop() {
-    const container = document.getElementById('toastContainer');
-    if (!container) return;
-
-    function triggerToast() {
-      if (AppConfig.announcements && AppConfig.announcements.socialProofEnabled === false) return;
-      const name = CLIENT_NAMES[Math.floor(Math.random() * CLIENT_NAMES.length)];
-      const action = CLIENT_ACTIONS[Math.floor(Math.random() * CLIENT_ACTIONS.length)];
-
-      const toast = document.createElement('div');
-      toast.className = 'toast-item';
-      toast.innerHTML = `
-        <div class="toast-pulse"></div>
-        <div class="toast-content">
-          <p>${name}</p>
-          <small>${action} agora</small>
-        </div>
-      `;
-
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-10px)';
-        toast.style.transition = 'all 0.4s ease';
-        setTimeout(() => toast.remove(), 400);
-      }, 4200);
-    }
-
-    setTimeout(triggerToast, 3000);
-    setInterval(triggerToast, Math.floor(Math.random() * 8000) + 11000);
-  }
 
   // =========================================================
   // 7. CATÁLOGO & FILTROS DA VITRINE
@@ -2230,15 +2178,6 @@
           <textarea class="admin-textarea" id="admin_marquee_text">${ann.marqueeText || 'iPhone 16 Pro & Pro Max • Samsung Galaxy Linha S & Linha A • Troca de Tela com Garantia • Troca de Bateria 100% Saúde • Seu Aparelho Usado na Troca • Unidade Santa Luzia • Unidade Vila Eulália • Até 18x Sem Juros no Cartão'}</textarea>
         </div>
 
-        <div class="admin-toggle-row" style="margin-bottom: 24px;">
-          <input type="checkbox" id="admin_social_proof" ${ann.socialProofEnabled !== false ? 'checked' : ''}>
-          <div>
-            <strong>Ativar Notificações de Prova Social ao Vivo</strong>
-            <p style="font-size: 0.82rem; color: var(--ink-secondary); margin: 0;">
-              Exibe periodicamente pequenas notificações flutuantes no rodapé ("Fulano consultou iPhone 15 Pro agora").
-            </p>
-          </div>
-        </div>
 
         <div style="background: var(--bg-subtle); padding: 18px; border-radius: 14px;">
           <h5 style="font-weight: 700; margin-bottom: 14px; color: var(--apple-blue); display: flex; align-items: center; gap: 6px;">
@@ -3500,8 +3439,6 @@ CREATE POLICY "Leitura leads" ON public.leads FOR SELECT USING (true);</pre>
     if (heroBadge) AppConfig.announcements.heroBadge = heroBadge.value.trim();
     const marqueeText = document.getElementById('admin_marquee_text');
     if (marqueeText) AppConfig.announcements.marqueeText = marqueeText.value.trim();
-    const socialProof = document.getElementById('admin_social_proof');
-    if (socialProof) AppConfig.announcements.socialProofEnabled = socialProof.checked;
 
     // Imagens dos Banners
     AppConfig.images = AppConfig.images || {};
@@ -3620,7 +3557,6 @@ CREATE POLICY "Leitura leads" ON public.leads FOR SELECT USING (true);</pre>
   // =========================================================
   document.addEventListener('DOMContentLoaded', () => {
     initTrackingScripts();
-    startSocialProofLoop();
     renderCatalog('all');
     renderFeedbacksGallery();
     setupLightboxEvents();
