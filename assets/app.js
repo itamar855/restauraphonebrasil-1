@@ -421,22 +421,12 @@
       url: "https://ntujbzsuesfgdlxfnbtk.supabase.co",
       anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50dWpienN1ZXNmZ2RseGZuYnRrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwODAwMDgsImV4cCI6MjEwMjY1NjAwOH0.VSpN_q1e47izMA6D6p6YS9hoJSm8dvz8ulnCvXu3204"
     },
+    // Prints reais de conversas no WhatsApp (nome completo e foto dos clientes removidos)
     feedbacks: [
-      {
-        id: "fb-1",
-        caption: "Troca de tela express em 40 minutos na Unidade Santa Luzia com garantia total",
-        img: "/assets/instagram-profile-gbwah4ys.jpg"
-      },
-      {
-        id: "fb-2",
-        caption: "iPhone 14 Pro Max seminovo entregue impecável com bateria 100% e procedência",
-        img: "/assets/apple-showcase.jpg"
-      },
-      {
-        id: "fb-3",
-        caption: "Avaliação do usado na troca (Trade-In) com melhor valor de mercado em Petrolina",
-        img: "/assets/tradein-banner.jpg"
-      }
+      { id: "fb-elisangela", caption: "“Super indico o serviço de vocês. Estão de parabéns!”", img: "/assets/depoimento-elisangela.jpg" },
+      { id: "fb-maria", caption: "A01 consertado: “Vocês são excelentes profissionais”", img: "/assets/depoimento-maria.jpg" },
+      { id: "fb-rodrigo", caption: "K41s consertado: “Está funcionando super bem”", img: "/assets/depoimento-rodrigo.jpg" },
+      { id: "fb-vera", caption: "G22 consertado: “O serviço ficou muito bom”", img: "/assets/depoimento-vera.jpg" }
     ],
     funnels: {
       buy: null,
@@ -757,7 +747,10 @@
           config.supabase.url = DEFAULT_CONFIG.supabase.url;
           config.supabase.anonKey = DEFAULT_CONFIG.supabase.anonKey;
         }
-        if (Array.isArray(parsed.feedbacks)) {
+        // Ignora a lista antiga salva no navegador, que usava imagens de exemplo no lugar de prints reais
+        const placeholderPrints = ['/assets/instagram-profile-gbwah4ys.jpg', '/assets/apple-showcase.jpg', '/assets/tradein-banner.jpg'];
+        const hasPlaceholder = Array.isArray(parsed.feedbacks) && parsed.feedbacks.some(fb => placeholderPrints.includes(fb && fb.img));
+        if (Array.isArray(parsed.feedbacks) && parsed.feedbacks.length && !hasPlaceholder) {
           config.feedbacks = parsed.feedbacks;
         } else {
           config.feedbacks = JSON.parse(JSON.stringify(DEFAULT_CONFIG.feedbacks || []));

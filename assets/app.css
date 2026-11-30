@@ -3848,3 +3848,31 @@ footer.site-footer {
   padding: 10px 14px;
   line-height: 1.3;
 }
+
+/* Prints de clientes: começa do topo da conversa; no celular vira carrossel lateral */
+.feedback-print-thumb-wrap img {
+  object-position: top;
+}
+
+@media (max-width: 640px) {
+  .feedback-prints-grid {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    margin: 0 -18px;
+    padding: 4px 18px 12px;
+    scroll-padding-inline: 18px;
+    scrollbar-width: none;
+  }
+  .feedback-prints-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .feedback-print-card {
+    flex: 0 0 78%;
+    scroll-snap-align: center;
+  }
+  .feedback-print-card:hover {
+    transform: none;
+  }
+}
