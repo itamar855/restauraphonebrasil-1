@@ -2264,25 +2264,11 @@
               <input type="file" id="admin_hero_img_file" accept="image/*" style="display: none;">
             </div>
           </div>
-
-          <div class="admin-field-group" style="margin-bottom: 0;">
-            <label>Banner da Seção Troca / Trade-in:</label>
-            <div class="help-text">Imagem da seção escura que promove a avaliação do celular usado.</div>
-            <div class="admin-img-row">
-              <img src="${imgs.tradeinBanner || '/assets/tradein-banner.jpg'}" id="admin_tradein_img_preview" class="admin-img-preview" alt="Preview Tradein">
-              <input type="text" class="admin-input" id="admin_tradein_img_url" value="${imgs.tradeinBanner || '/assets/tradein-banner.jpg'}" style="flex: 1;">
-              <button type="button" class="admin-upload-btn" id="admin_tradein_img_btn">
-                ${Icons.box} Trocar Imagem
-              </button>
-              <input type="file" id="admin_tradein_img_file" accept="image/*" style="display: none;">
-            </div>
-          </div>
         </div>
       `;
 
       setTimeout(() => {
         setupImageUpload('admin_hero_img_file', 'admin_hero_img_url', 'admin_hero_img_preview', 'admin_hero_img_btn');
-        setupImageUpload('admin_tradein_img_file', 'admin_tradein_img_url', 'admin_tradein_img_preview', 'admin_tradein_img_btn');
       }, 50);
     } else if (tab === 'products') {
       body.innerHTML = `

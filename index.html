@@ -121,7 +121,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
     <!-- Apple Design System Stylesheet -->
-    <link rel="stylesheet" href="/assets/app.css?v=2.12.0" />
+    <link rel="stylesheet" href="/assets/app.css?v=2.12.1" />
   </head>
   <body>
 
@@ -334,46 +334,37 @@
         <div class="tradein-card">
           <div class="tradein-grid">
             <div class="tradein-content">
-              <span class="eyebrow on-dark">Trade-In Restaura Phone</span>
-              <h2>Seu aparelho atual vale desconto no próximo.</h2>
+              <span class="eyebrow on-dark">Seu usado na troca</span>
+              <h2>Seu celular usado entra como parte do pagamento.</h2>
               <p>
-                Não deixe seu celular antigo guardado na gaveta. Aqui ele entra como entrada para você levar um iPhone ou Android superior na hora.
+                Traga ele numa das lojas ou mande fotos pelo WhatsApp. O técnico avalia na hora e você paga só a diferença: no Pix ou em até 18x no cartão.
               </p>
-
-              <div class="tradein-steps">
-                <div class="tradein-step-item">
-                  <div class="step-num">1</div>
-                  <div class="step-info">
-                    <strong>Traga seu aparelho ou envie as fotos</strong>
-                    <span>Avaliamos a condição estética, bateria e funcionamento.</span>
-                  </div>
-                </div>
-
-                <div class="tradein-step-item">
-                  <div class="step-num">2</div>
-                  <div class="step-info">
-                    <strong>Melhor avaliação de mercado em Petrolina</strong>
-                    <span>Valor justo e transparente descontado imediatamente da compra.</span>
-                  </div>
-                </div>
-
-                <div class="tradein-step-item">
-                  <div class="step-num">3</div>
-                  <div class="step-info">
-                    <strong>Saia de smartphone novo</strong>
-                    <span>Pague apenas a diferença no Pix ou parcele em até 18x no cartão.</span>
-                  </div>
-                </div>
-              </div>
+              <p class="tradein-accepts">
+                Aceitamos iPhone, Samsung, Xiaomi e Motorola, inclusive com tela trincada ou bateria fraca.
+              </p>
 
               <button class="btn btn-ghost-dark open-buy-quiz" style="min-height: 50px;">
                 <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"/></svg>
-                <span>Avaliar Meu Usado na Troca</span>
+                <span>Avaliar meu usado</span>
               </button>
             </div>
 
-            <div class="tradein-media">
-              <img src="/assets/tradein-banner.jpg" id="dom_tradein_img" alt="Simulação de Troca de Smartphone na Restaura Phone Brasil" loading="lazy" />
+            <div class="tradein-sheet" aria-labelledby="tradeinSheetTitle">
+              <div class="tradein-sheet-head">
+                <strong id="tradeinSheetTitle">Ficha de avaliação</strong>
+                <span>O que o técnico confere no seu aparelho</span>
+              </div>
+              <ul class="tradein-checklist">
+                <li><span class="tradein-box" aria-hidden="true"></span><div><strong>Saúde da bateria</strong><span>No iPhone: Ajustes › Bateria</span></div></li>
+                <li><span class="tradein-box" aria-hidden="true"></span><div><strong>Tela e toque</strong><span>Trincas, manchas e touch</span></div></li>
+                <li><span class="tradein-box" aria-hidden="true"></span><div><strong>Face ID ou digital</strong><span>Desbloqueio funcionando</span></div></li>
+                <li><span class="tradein-box" aria-hidden="true"></span><div><strong>Câmeras e áudio</strong><span>Foco, microfone e alto-falante</span></div></li>
+                <li><span class="tradein-box" aria-hidden="true"></span><div><strong>Carcaça</strong><span>Marcas, amassados e tampa traseira</span></div></li>
+                <li><span class="tradein-box" aria-hidden="true"></span><div><strong>Peças originais</strong><span>Se já foi aberto e o que foi trocado</span></div></li>
+              </ul>
+              <p class="tradein-sheet-tip">
+                <strong>Antes de vir:</strong> faça o backup. Na troca, a conta iCloud ou Google precisa ser desconectada do aparelho.
+              </p>
             </div>
           </div>
         </div>
@@ -791,7 +782,7 @@
          CORE JAVASCRIPT & SUPABASE CLOUD SYNC ENGINE
          ========================================================= -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="/assets/app.js?v=3.10.0"></script>
+    <script src="/assets/app.js?v=3.10.1"></script>
 
   </body>
 </html>
