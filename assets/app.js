@@ -407,7 +407,6 @@
     brandSubtitle: "Celulares & Manutenção Especializada",
     instagramUrl: "https://www.instagram.com/restauraphonebrasil/",
     instagramUser: "@restauraphonebrasil",
-    adminPinHash: "7cc6d5b510bbe0687e260ae414282ae3a3e8a4eb371886d990265089297b8e8c",
     images: {
       heroBanner: "/assets/hero-banner-2026.jpg",
       tradeinBanner: "/assets/tradein-banner.jpg"
@@ -698,18 +697,6 @@
     ]
   };
 
-  // Função de Hash Criptográfico SHA-256 (Web Crypto API Nativa)
-  async function sha256(str) {
-    if (!str) return '';
-    try {
-      const buffer = new TextEncoder().encode(str.trim());
-      const digest = await crypto.subtle.digest('SHA-256', buffer);
-      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
-    } catch (e) {
-      console.warn('Web Crypto não disponível:', e);
-      return str.trim();
-    }
-  }
 
   // Catálogo por modelo: listas salvas no formato antigo (cards agrupados, sem "brand")
   // são ignoradas para não voltar a exibir a vitrine misturada.
@@ -739,10 +726,7 @@
       const saved = localStorage.getItem('restaura_config_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (!parsed.adminPinHash || parsed.adminPinHash === "f1fc702714e9ad97a0440af9f329678e668342f217a53ebceeea97ea927c8b8d") {
-          parsed.adminPinHash = DEFAULT_CONFIG.adminPinHash;
-          saveConfig(parsed);
-        }
+        delete parsed.adminPinHash; // login do painel agora é pelo Supabase Auth
         delete parsed.adminPin;
         const config = Object.assign({}, DEFAULT_CONFIG, parsed);
         config.images = Object.assign({}, DEFAULT_CONFIG.images, parsed.images || {});
@@ -842,6 +826,11 @@
           AppConfig.feedbacks = data.feedbacks;
           changed = true;
         }
+        if (data.tracking && typeof data.tracking === 'object') {
+          AppConfig.tracking = Object.assign({}, AppConfig.tracking, data.tracking);
+          initTrackingScripts();
+          changed = true;
+        }
         if (changed) {
           localStorage.setItem('restaura_config_v1', JSON.stringify(AppConfig));
           renderCatalog();
@@ -866,12 +855,15 @@
         images: cfg.images || {},
         units: cfg.units || {},
         feedbacks: cfg.feedbacks || [],
+        tracking: cfg.tracking || {},
         updated_at: new Date().toISOString()
       };
-      await supabaseClient.from('site_config').upsert([payload]);
-      console.log("Configurações sincronizadas no Supabase com sucesso.");
+      const { error } = await supabaseClient.from('site_config').upsert([payload]);
+      if (error) throw error;
+      return true;
     } catch(err) {
       console.warn("Aviso ao gravar config no Supabase:", err);
+      return false;
     }
   }
 
@@ -961,6 +953,18 @@
   }
 
   // Inicializa scripts de terceiros se os IDs estiverem cadastrados
+  // Cada etapa do quiz vira um evento: mostra em que pergunta os clientes desistem.
+  // Meta: evento personalizado "EtapaQuiz"; Google Analytics: evento "etapa_quiz".
+  let lastQuizStepTracked = '';
+  function trackQuizStep(stepId, stepNumber) {
+    const key = `${QuizState.mode}:${stepId}`;
+    if (key === lastQuizStepTracked) return;
+    lastQuizStepTracked = key;
+    const params = { funil: QuizState.mode === 'buy' ? 'compra' : 'conserto', etapa: stepId, numero: stepNumber };
+    try { if (typeof window.fbq === 'function') window.fbq('trackCustom', 'EtapaQuiz', params); } catch (e) {}
+    try { if (typeof window.gtag === 'function') window.gtag('event', 'etapa_quiz', params); } catch (e) {}
+  }
+
   function initTrackingScripts() {
     if (AppConfig.tracking.metaPixelId && !window._metaPixelInjected) {
       window._metaPixelInjected = true;
@@ -1068,6 +1072,7 @@
     QuizState.answers = {};
     QuizState.product = null;
     QuizState.resumeAt = null;
+    lastQuizStepTracked = '';
 
     const steps = getFunnelSteps(mode);
     QuizState.currentStepId = steps.length > 0 ? steps[0].id : null;
@@ -1134,6 +1139,7 @@
     if (progressFill) progressFill.style.width = pct + '%';
     const flowTitle = QuizState.mode === 'buy' ? 'Configuração do Aparelho' : 'Diagnóstico de Reparo';
     if (stepLabel) stepLabel.textContent = `${flowTitle} • Etapa ${stepNumber}`;
+    trackQuizStep(currentStep.id, stepNumber);
 
     const options = currentStep.options || [];
     const selectedValue = QuizState.answers[currentStep.id];
@@ -1484,6 +1490,7 @@
       if (wantsTrade) lines.push(`Quero dar meu *${trade}* na troca.`);
       lines.push('');
       lines.push('🛒 *RESUMO (pedido pelo site)*');
+      lines.push(`👤 *CLIENTE:* ${name}`);
       lines.push(`• *Aparelho:* ${model}`);
       if (cond) lines.push(`• *Condição:* ${cond}`);
       if (color) lines.push(`• *Cor:* ${color}`);
@@ -1511,6 +1518,7 @@
       lines.push(`Olá! Sou *${name}* e preciso consertar meu *${model}*${issue ? `: *${issue.toLowerCase()}*` : ''}.`);
       lines.push('');
       lines.push('🔧 *RESUMO (diagnóstico pelo site)*');
+      lines.push(`👤 *CLIENTE:* ${name}`);
       lines.push(`• *Aparelho:* ${model}`);
       if (issue) lines.push(`• *Problema:* ${issue}`);
       if (status) lines.push(`• *Situação:* ${status}`);
@@ -1939,62 +1947,78 @@
     }
   }
 
-  function renderAdminPinScreen() {
+  // Login do painel: e-mail e senha de um usuário do Supabase Auth.
+  // As regras do banco (supabase/seguranca.sql) só deixam e-mails da tabela admin_emails gravar.
+  function showAdminPanel(tabsContainer, footer) {
+    isAdminAuthenticated = true;
+    if (tabsContainer) tabsContainer.style.display = 'flex';
+    if (footer) footer.style.display = 'flex';
+    renderAdminTab('units');
+  }
+
+  async function renderAdminPinScreen() {
     const body = document.getElementById('adminBody');
     const tabsContainer = document.querySelector('.admin-nav-tabs');
     const footer = document.querySelector('.admin-footer');
     if (tabsContainer) tabsContainer.style.display = 'none';
     if (footer) footer.style.display = 'none';
-
     if (!body) return;
+
+    // Já entrou antes neste aparelho: abre direto
+    if (supabaseClient) {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data && data.session) { showAdminPanel(tabsContainer, footer); return; }
+      } catch (e) { /* segue para o login */ }
+    }
+
     body.innerHTML = `
-      <div style="text-align: center; max-width: 380px; margin: 30px auto; padding: 10px;">
+      <form id="admin_login_form" style="text-align: center; max-width: 380px; margin: 30px auto; padding: 10px;" novalidate>
         <div style="display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: var(--bg-subtle); margin-bottom: 12px; color: var(--ink);">
           ${Icons.lock}
         </div>
         <h4 style="font-size: 1.4rem; font-weight: 800; margin: 8px 0 6px; color: var(--ink);">Área Administrativa</h4>
-        <p style="font-size: 0.88rem; color: var(--ink-secondary); margin-bottom: 24px;">
-          Digite o PIN de segurança para gerenciar telefones, vitrine, avisos e rastreamento.
+        <p style="font-size: 0.88rem; color: var(--ink-secondary); margin-bottom: 20px;">
+          Entre com o e-mail e a senha cadastrados no Supabase da loja.
         </p>
-        <input type="password" id="admin_login_pin" class="admin-input" placeholder="Digite o PIN de segurança" style="text-align: center; font-size: 1.1rem; letter-spacing: 0.15em; margin-bottom: 14px; padding: 14px;" />
-        <button id="admin_login_submit" class="btn btn-primary" style="width: 100%; min-height: 48px;">
-          Desbloquear Painel
+        <label for="admin_login_email" class="sr-only">E-mail</label>
+        <input type="email" id="admin_login_email" class="admin-input" placeholder="E-mail" autocomplete="username" style="margin-bottom: 10px; padding: 14px;" />
+        <label for="admin_login_pass" class="sr-only">Senha</label>
+        <input type="password" id="admin_login_pass" class="admin-input" placeholder="Senha" autocomplete="current-password" style="margin-bottom: 14px; padding: 14px;" />
+        <button type="submit" id="admin_login_submit" class="btn btn-primary" style="width: 100%; min-height: 48px;">
+          Entrar no painel
         </button>
-        <div id="admin_login_error" style="color: #dc2626; font-size: 0.84rem; margin-top: 10px; display: none;">
-          PIN incorreto. Tente novamente.
-        </div>
-        <small style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 18px; color: var(--ink-muted); font-size: 0.76rem;">
-          ${Icons.shieldCheck} Autenticação com Criptografia SHA-256
-        </small>
-      </div>
+        <div id="admin_login_error" role="alert" style="color: #dc2626; font-size: 0.84rem; margin-top: 10px; display: none;"></div>
+      </form>
     `;
 
-    const pinInput = document.getElementById('admin_login_pin');
-    const pinSubmit = document.getElementById('admin_login_submit');
-    const pinError = document.getElementById('admin_login_error');
+    const form = document.getElementById('admin_login_form');
+    const emailInput = document.getElementById('admin_login_email');
+    const passInput = document.getElementById('admin_login_pass');
+    const submitBtn = document.getElementById('admin_login_submit');
+    const errorEl = document.getElementById('admin_login_error');
+    const showError = msg => { if (errorEl) { errorEl.textContent = msg; errorEl.style.display = 'block'; } };
 
-    async function checkPin() {
-      if (!pinInput) return;
-      const enteredHash = await sha256(pinInput.value);
-      if (enteredHash === AppConfig.adminPinHash) {
-        isAdminAuthenticated = true;
-        if (tabsContainer) tabsContainer.style.display = 'flex';
-        if (footer) footer.style.display = 'flex';
-        renderAdminTab('units');
-      } else {
-        if (pinError) pinError.style.display = 'block';
-        pinInput.value = '';
-        pinInput.focus();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!supabaseClient) { showError('Sem conexão com o Supabase. Recarregue a página e tente de novo.'); return; }
+      const email = emailInput.value.trim();
+      const password = passInput.value;
+      if (!email || !password) { showError('Preencha e-mail e senha.'); return; }
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Entrando…';
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Entrar no painel';
+      if (error) {
+        showError('E-mail ou senha incorretos.');
+        passInput.value = '';
+        passInput.focus();
+        return;
       }
-    }
-
-    if (pinSubmit) pinSubmit.addEventListener('click', checkPin);
-    if (pinInput) {
-      pinInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') checkPin();
-      });
-      setTimeout(() => pinInput.focus(), 150);
-    }
+      showAdminPanel(tabsContainer, footer);
+    });
+    setTimeout(() => emailInput && emailInput.focus(), 150);
   }
 
   function compressImageToDataUrl(file, maxWidth = 640, maxHeight = 640, quality = 0.82) {
@@ -3301,58 +3325,57 @@
 
           <div id="adminSqlBox" style="display: none; margin-top: 12px;">
             <span style="font-size: 0.78rem; font-weight: 700; color: var(--ink);">Copie e rode no SQL Editor do Supabase com 1 clique:</span>
-            <pre class="sql-copy-box">-- 1. Tabela de Configurações do Site e Funil
-CREATE TABLE IF NOT EXISTS public.site_config (
-  id TEXT PRIMARY KEY DEFAULT 'main',
-  funnels JSONB DEFAULT '{}'::jsonb,
-  products JSONB DEFAULT '[]'::jsonb,
-  announcements JSONB DEFAULT '{}'::jsonb,
-  images JSONB DEFAULT '{}'::jsonb,
-  units JSONB DEFAULT '{}'::jsonb,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
-);
-ALTER TABLE public.site_config ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Leitura site_config" ON public.site_config FOR SELECT USING (true);
-CREATE POLICY "Gravacao site_config" ON public.site_config FOR ALL USING (true);
+            <pre class="sql-copy-box">-- Segurança do Supabase da Restaura Phone
+-- Rode uma vez no Supabase: SQL Editor › New query › cole tudo › Run.
+-- Antes, troque SEU-EMAIL@EXEMPLO.COM pelo e-mail de quem vai entrar no painel admin.
 
--- 2. Tabela de Leads para o CRM
-CREATE TABLE IF NOT EXISTS public.leads (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()),
-  funnel_mode TEXT,
-  target_unit TEXT,
-  customer_brand TEXT,
-  customer_interest TEXT,
-  answers JSONB DEFAULT '{}'::jsonb,
-  utm_source TEXT,
-  utm_medium TEXT,
-  utm_campaign TEXT,
-  status TEXT DEFAULT 'novo'
-);
+-- 1. Quem pode editar o site (e-mails liberados no painel admin)
+CREATE TABLE IF NOT EXISTS public.admin_emails (email TEXT PRIMARY KEY);
+ALTER TABLE public.admin_emails ENABLE ROW LEVEL SECURITY;
+INSERT INTO public.admin_emails (email) VALUES (lower('SEU-EMAIL@EXEMPLO.COM'))
+  ON CONFLICT DO NOTHING;
+
+CREATE OR REPLACE FUNCTION public.is_admin() RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.admin_emails WHERE email = lower(auth.jwt() -&gt;&gt; 'email'));
+$$;
+
+-- 2. Apaga as regras antigas (que deixavam qualquer um ler leads e alterar o site)
+DO $$
+DECLARE p RECORD;
+BEGIN
+  FOR p IN SELECT policyname, tablename FROM pg_policies
+           WHERE schemaname = 'public' AND tablename IN ('leads', 'site_config')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.%I', p.policyname, p.tablename);
+  END LOOP;
+END $$;
+
+-- 3. Configuração do site: todos leem, só admin grava
+ALTER TABLE public.site_config ADD COLUMN IF NOT EXISTS feedbacks JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.site_config ADD COLUMN IF NOT EXISTS tracking JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.site_config ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "site_config: leitura publica" ON public.site_config FOR SELECT USING (true);
+CREATE POLICY "site_config: admin insere" ON public.site_config FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY "site_config: admin altera" ON public.site_config FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+-- 4. Leads: o site só consegue CRIAR lead; ler, editar e apagar só admin
+ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS customer_name TEXT;
 ALTER TABLE public.leads ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Insercao leads" ON public.leads FOR INSERT WITH CHECK (true);
-CREATE POLICY "Leitura leads" ON public.leads FOR SELECT USING (true);</pre>
+CREATE POLICY "leads: site cria" ON public.leads FOR INSERT TO anon, authenticated
+  WITH CHECK (status = 'novo' AND length(coalesce(customer_name, '')) &lt;= 80 AND length(answers::text) &lt;= 5000);
+CREATE POLICY "leads: admin le" ON public.leads FOR SELECT TO authenticated USING (public.is_admin());
+CREATE POLICY "leads: admin altera" ON public.leads FOR UPDATE TO authenticated USING (public.is_admin());
+CREATE POLICY "leads: admin apaga" ON public.leads FOR DELETE TO authenticated USING (public.is_admin());</pre>
           </div>
         </div>
 
         <div style="background: var(--bg-subtle); padding: 18px; border-radius: 14px; margin-bottom: 24px;">
-          <h5 style="font-weight: 700; margin-bottom: 10px; color: var(--ink);">Alterar PIN de Acesso ao Painel</h5>
+          <h5 style="font-weight: 700; margin-bottom: 10px; color: var(--ink);">Conta do painel</h5>
           <p style="font-size: 0.82rem; color: var(--ink-secondary); margin-bottom: 14px;">
-            Ao salvar, o novo PIN é convertido em um Hash Criptográfico SHA-256 irreversível. A senha nunca fica salva em texto puro.
+            Para trocar a senha ou liberar outra pessoa, use o Supabase: Authentication › Users, e a tabela admin_emails.
           </p>
-          <div class="admin-grid-2">
-            <div class="admin-field-group">
-              <label>Novo PIN:</label>
-              <input type="password" class="admin-input" id="admin_new_pin" placeholder="Mínimo 4 caracteres">
-            </div>
-            <div class="admin-field-group">
-              <label>Confirmar Novo PIN:</label>
-              <input type="password" class="admin-input" id="admin_confirm_pin" placeholder="Repita o novo PIN">
-            </div>
-          </div>
-          <small style="color: var(--apple-blue); font-size: 0.78rem;">
-            * Deixe em branco se não desejar alterar o PIN atual.
-          </small>
+          <button type="button" class="btn btn-outline" id="adminLogoutBtn" style="font-size: 0.86rem;">Sair do painel neste aparelho</button>
         </div>
 
         <div style="background: var(--bg-subtle); padding: 18px; border-radius: 14px;">
@@ -3422,6 +3445,15 @@ CREATE POLICY "Leitura leads" ON public.leads FOR SELECT USING (true);</pre>
               alert("Configurações restauradas com sucesso!");
               location.reload();
             }
+          });
+        }
+
+        const logoutBtn = document.getElementById('adminLogoutBtn');
+        if (logoutBtn) {
+          logoutBtn.addEventListener('click', async () => {
+            try { if (supabaseClient) await supabaseClient.auth.signOut(); } catch (e) {}
+            isAdminAuthenticated = false;
+            closeAdminModal();
           });
         }
 
@@ -3540,23 +3572,6 @@ CREATE POLICY "Leitura leads" ON public.leads FOR SELECT USING (true);</pre>
     const gtagId = document.getElementById('admin_gtag_id');
     if (gtagId) AppConfig.tracking.googleTagId = gtagId.value.trim();
 
-    // 5. Alteração de PIN com Hash Criptográfico SHA-256
-    const newPinEl = document.getElementById('admin_new_pin');
-    const confirmPinEl = document.getElementById('admin_confirm_pin');
-    if (newPinEl && newPinEl.value.trim()) {
-      const p1 = newPinEl.value.trim();
-      const p2 = confirmPinEl ? confirmPinEl.value.trim() : '';
-      if (p1.length < 4) {
-        alert("O novo PIN deve ter pelo menos 4 caracteres.");
-        return;
-      }
-      if (p1 !== p2) {
-        alert("A confirmação do PIN não coincide com o novo PIN.");
-        return;
-      }
-      AppConfig.adminPinHash = await sha256(p1);
-    }
-
     // 6. Coleta dados do Funil
     syncFunnelFromInputs();
 
@@ -3579,12 +3594,14 @@ CREATE POLICY "Leitura leads" ON public.leads FOR SELECT USING (true);</pre>
     }
 
     saveConfig(AppConfig);
-    syncToSupabase(AppConfig);
+    const savedOnline = await syncToSupabase(AppConfig);
     renderCatalog();
     renderFeedbacksGallery();
     initTrackingScripts();
     updateDomTexts();
-    alert("Todas as configurações foram salvas e sincronizadas com sucesso!");
+    alert(savedOnline
+      ? "Configurações salvas! Já valem para todos os visitantes do site."
+      : "Salvo só neste aparelho: o Supabase recusou a gravação. Saia e entre de novo no painel; se continuar, confira se seu e-mail está na tabela admin_emails.");
     closeAdminModal();
   }
 
