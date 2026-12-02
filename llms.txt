@@ -10,6 +10,7 @@
 - Troca de tela de iPhone: em média 1 a 2 horas, conforme a fila de serviços do dia.
 - Troca de bateria: em média 3 horas, porque a autonomia da bateria nova é testada antes da entrega.
 - Seminovos passam por 32 testes antes da venda e saem com garantia da loja.
+- Garantia de conserto: troca de tela de iPhone 1 ano; troca de tela de Android 6 meses; troca de bateria 6 meses. Nos outros serviços a garantia varia e é informada no orçamento.
 - Pagamento no Pix ou parcelado em até 18x no cartão. Aceita celular usado como entrada (trade-in).
 - Horário: segunda a sábado, das 8h às 19h, nas duas lojas.
 - Orçamento pelo WhatsApp de cada loja, informando o modelo exato do aparelho.
@@ -54,6 +55,9 @@ O cliente leva o aparelho a uma das lojas ou manda fotos pelo WhatsApp. O técni
 ## Perguntas frequentes
 - **Quanto tempo demora a troca de tela de iPhone?** Em média de 1 a 2 horas, conforme a quantidade de serviços do dia.
 - **Quanto tempo demora a troca de bateria?** Em média 3 horas, porque a bateria nova é testada antes da entrega.
+- **Qual a garantia da troca de tela?** 1 ano para iPhone e 6 meses para Android.
+- **Qual a garantia da troca de bateria?** 6 meses.
+- **E dos outros serviços?** Varia conforme o serviço e é informada no orçamento.
 - **Atendem Juazeiro?** Sim, clientes de Juazeiro - BA são atendidos nas lojas de Petrolina.
 - **Aceitam celular usado na troca?** Sim, inclusive com tela trincada ou bateria fraca; o valor depende da avaliação.
 - **Como pedir orçamento?** Pelo WhatsApp da loja mais próxima, informando o modelo exato do aparelho e o problema.
