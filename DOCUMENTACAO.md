@@ -386,3 +386,19 @@ with open('assets/app.js', 'r', encoding='utf-8') as f:
 1. **Loja Principal:** A **Unidade Vila Eulália** deve sempre vir ordenada antes da Santa Luzia.
 2. **Apple e Xiaomi:** A linha iPhone atende do XR ao 18 Pro Max; a linha Xiaomi atende toda a linha lacrada (Redmi Note, POCO e Flagship).
 3. **Cirurgia de Código:** Qualquer ajuste em funis ou regras deve preservar o Supabase, o rastreamento UTM e a estrutura dos tickets de WhatsApp.
+
+---
+
+## Catálogo visível para buscadores e IAs
+
+Robôs de busca e de IA leem o HTML sem rodar JavaScript. Por isso o catálogo montado pelo `assets/app.js` também fica copiado dentro do `index.html`, entre os marcadores `<!-- catalogo:inicio -->` e `<!-- catalogo:fim -->`.
+
+Sempre que mudar os aparelhos em `assets/app.js`, atualize essa cópia:
+
+```bash
+python3 -m http.server 8080
+```
+
+```bash
+node scripts/pre-renderizar-catalogo.js
+```

@@ -28,4 +28,4 @@ User-agent: CCBot
 Allow: /
 
 # Localização do Sitemap
-Sitemap: https://restaurasphonebrasil.com.br/sitemap.xml
+Sitemap: https://www.restaurasphonebrasil.com.br/sitemap.xml

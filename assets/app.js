@@ -1640,6 +1640,15 @@
     return short || name;
   }
 
+  // Nome curto na tela ("15 Pro Max") com o prefixo escondido ("iPhone "): o texto completo
+  // continua legível para leitores de tela e para robôs de busca/IA.
+  function variantLabelHtml(prod, variant) {
+    const name = variant.name || '';
+    const short = variantShortName(prod, variant);
+    const prefix = name.endsWith(short) ? name.slice(0, name.length - short.length) : '';
+    return (prefix ? `<span class="sr-only">${escapeHtml(prefix)}</span>` : '') + escapeHtml(short);
+  }
+
   function renderHighlights(list) {
     return (list || []).slice(0, 3).map(h => `<li>${escapeHtml(h)}</li>`).join('');
   }
@@ -1662,7 +1671,7 @@
           </span>
           <span class="model-row-text">
             <span class="model-row-title">${escapeHtml(prod.title)}</span>
-            <span class="model-row-variants">${variants.length > 1 ? variants.map(v => escapeHtml(variantShortName(prod, v))).join(' • ') : escapeHtml(prod.kicker || '')}</span>
+            <span class="model-row-variants">${variants.length > 1 ? variants.map(v => variantLabelHtml(prod, v)).join(' • ') : escapeHtml(prod.kicker || '')}</span>
             <span class="model-conditions">
               ${conditions.map(c => `<span class="model-chip chip-${c}">${CONDITION_LABEL[c] || escapeHtml(c)}</span>`).join('')}
             </span>
@@ -1676,7 +1685,7 @@
             <div class="variant-picker" role="radiogroup" aria-label="Escolha a versão do ${escapeHtml(prod.title)}">
               ${variants.map((v, vIdx) => `
                 <button type="button" class="variant-option${vIdx === 0 ? ' active' : ''}" role="radio" aria-checked="${vIdx === 0}" data-variant-idx="${vIdx}">
-                  ${escapeHtml(variantShortName(prod, v))}
+                  ${variantLabelHtml(prod, v)}
                 </button>
               `).join('')}
             </div>
