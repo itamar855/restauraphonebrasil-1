@@ -346,7 +346,7 @@
       subtitle: "Selecione o problema principal para fazermos a pré-avaliação:",
       shortLabel: "Defeito Principal",
       options: [
-        { id: "tela", icon: "screenBroken", label: "Tela Quebrada / Sem Imagem / Touch Falhando", sub: "Troca rápida com garantia de até 90 dias", nextStep: "device_condition_status" },
+        { id: "tela", icon: "screenBroken", label: "Tela Quebrada / Sem Imagem / Touch Falhando", sub: "iPhone a partir de R$ 150 • Garantia: 1 ano iPhone, 6 meses Android", nextStep: "device_condition_status" },
         { id: "bateria", icon: "batteryCharging", label: "Bateria Descarregando Rápido / Aparelho Desliga", sub: "Troca por baterias com 100% de saúde e selo de segurança", nextStep: "device_condition_status" },
         { id: "agua", icon: "waterDroplet", label: "Caiu na Água / Molhou (Desoxidação)", sub: "Tratamento químico de desoxidação urgente", nextStep: "device_condition_status" },
         { id: "placa", icon: "microchip", label: "Não Liga / Parou do Nada / Reparo em Placa", sub: "Diagnóstico avançado em laboratório técnico", nextStep: "device_condition_status" },
@@ -755,7 +755,7 @@
           config.feedbacks = JSON.parse(JSON.stringify(DEFAULT_CONFIG.feedbacks || []));
         }
         config.funnels = Object.assign({}, DEFAULT_CONFIG.funnels, parsed.funnels || {});
-        const FUNNEL_VERSION = 10;
+        const FUNNEL_VERSION = 11;
         if (!parsed.funnel_version || parsed.funnel_version < FUNNEL_VERSION || !config.funnels.buy || config.funnels.buy.length < 12) {
           config.funnels.buy = JSON.parse(JSON.stringify(DEFAULT_BUY_FUNNEL));
           config.funnels.repair = JSON.parse(JSON.stringify(DEFAULT_REPAIR_FUNNEL));
@@ -1554,6 +1554,9 @@
         </div>
       </div>
 
+      ${QuizState.mode === 'repair' && QuizState.answers.device_brand === 'apple' && QuizState.answers.issue_type === 'tela'
+        ? `<p class="quiz-done-note">${Icons.tag || Icons.sparkles}<span>Tela de iPhone a partir de <strong>R$ 150</strong>. O valor exato do seu modelo vem no orçamento.</span></p>`
+        : ''}
       <p class="quiz-done-note">${Icons.whatsapp}<span>O botão abaixo abre o WhatsApp da loja com essa mensagem pronta. É só enviar.</span></p>
     `;
 

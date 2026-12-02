@@ -7,7 +7,7 @@
 - Atende clientes de Petrolina, Juazeiro e região do Vale do São Francisco.
 - Avaliações no Google: Vila Eulália 4,9 estrelas (151 avaliações) e Santa Luzia 5,0 estrelas (86 avaliações).
 - Mais de 7.112 celulares consertados (dado da própria loja).
-- Troca de tela de iPhone: em média 1 a 2 horas, conforme a fila de serviços do dia.
+- Troca de tela de iPhone: a partir de R$ 150 (o valor exato depende do modelo); em média 1 a 2 horas, conforme a fila de serviços do dia.
 - Troca de bateria: em média 3 horas, porque a autonomia da bateria nova é testada antes da entrega.
 - Seminovos passam por 32 testes antes da venda e saem com garantia da loja.
 - Garantia de conserto: troca de tela de iPhone 1 ano; troca de tela de Android 6 meses; troca de bateria 6 meses. Nos outros serviços a garantia varia e é informada no orçamento.
@@ -55,6 +55,7 @@ O cliente leva o aparelho a uma das lojas ou manda fotos pelo WhatsApp. O técni
 ## Perguntas frequentes
 - **Quanto tempo demora a troca de tela de iPhone?** Em média de 1 a 2 horas, conforme a quantidade de serviços do dia.
 - **Quanto tempo demora a troca de bateria?** Em média 3 horas, porque a bateria nova é testada antes da entrega.
+- **Quanto custa a troca de tela de iPhone?** A partir de R$ 150; o valor exato depende do modelo e é passado no orçamento.
 - **Qual a garantia da troca de tela?** 1 ano para iPhone e 6 meses para Android.
 - **Qual a garantia da troca de bateria?** 6 meses.
 - **E dos outros serviços?** Varia conforme o serviço e é informada no orçamento.
