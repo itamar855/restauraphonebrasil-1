@@ -883,7 +883,8 @@
     if (t.fbclid) return 'Meta Ads';
     const src = (t.utm_source || '').toLowerCase();
     const med = (t.utm_medium || '').toLowerCase();
-    const paid = /cpc|ppc|paid|pago|ads|anuncio|trafego/.test(med);
+    // Também conta como pago quando o utm_medium traz "nome|ID" do conjunto (padrão {{adset.name}}|{{adset.id}})
+    const paid = /cpc|ppc|paid|pago|ads|anuncio|trafego/.test(med) || /\|\s*\d{6,}\s*$/.test(med) || /\{\{/.test(med);
     if (src) {
       if (/google|adwords|youtube/.test(src) && (paid || !med)) return 'Google Ads';
       if (/facebook|^fb$|instagram|^ig$|meta/.test(src)) return paid || !med ? 'Meta Ads' : (src.startsWith('i') ? 'Instagram' : 'Facebook');
@@ -950,7 +951,8 @@
   function formatTrackingFooter(code) {
     const t = getTrafficParameters();
     const parts = [t.origem || 'Direto'];
-    if (t.utm_campaign) parts.push(t.utm_campaign);
+    // Na mensagem mostra só o nome da campanha (sem o "|ID"); o ID fica salvo no lead
+    if (t.utm_campaign) parts.push(t.utm_campaign.replace(/\s*\|\s*\d+\s*$/, ''));
     return `\n\n🔖 Código do atendimento: *${code}* (${parts.join(' · ')})`;
   }
 
