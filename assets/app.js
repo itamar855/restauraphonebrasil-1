@@ -432,7 +432,11 @@
     },
     tracking: {
       metaPixelId: "",
-      googleTagId: ""
+      googleTagId: "",
+      googleAdsId: "",
+      googleAdsConvCompra: "",
+      googleAdsConvConserto: "",
+      googleAdsConvWhatsapp: ""
     },
     units: {
       vilaEulalia: {
@@ -859,76 +863,169 @@
     }
   }
 
-  async function recordLeadToSupabase() {
-    if (!supabaseClient) return;
+  // =========================================================
+  // 2. RASTREAMENTO DE ORIGEM DOS LEADS (UTM, GCLID, FBCLID)
+  // =========================================================
+  // Guarda de onde a pessoa veio por 90 dias no próprio celular dela.
+  // "primeiro" = o primeiro anúncio/link que trouxe; "ultimo" = o mais recente.
+  // Assim, se ela clica no anúncio hoje e só chama no WhatsApp amanhã, a origem não se perde.
+  const TRAFFIC_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'gbraid', 'wbraid', 'fbclid'];
+  const TRAFFIC_STORE = 'restaura_origem_v1';
+  const TRAFFIC_TTL = 90 * 24 * 60 * 60 * 1000;
+
+  function classifySource(t, referrer) {
+    if (t.gclid || t.gbraid || t.wbraid) return 'Google Ads';
+    if (t.fbclid) return 'Meta Ads';
+    const src = (t.utm_source || '').toLowerCase();
+    const med = (t.utm_medium || '').toLowerCase();
+    const paid = /cpc|ppc|paid|pago|ads|anuncio|trafego/.test(med);
+    if (src) {
+      if (/google|adwords|youtube/.test(src) && (paid || !med)) return 'Google Ads';
+      if (/facebook|^fb$|instagram|^ig$|meta/.test(src)) return paid || !med ? 'Meta Ads' : (src.startsWith('i') ? 'Instagram' : 'Facebook');
+      return t.utm_source;
+    }
+    if (referrer) {
+      let host = '';
+      try { host = new URL(referrer).hostname.replace(/^www\./, ''); } catch (e) {}
+      if (/google\./.test(host)) return 'Google (orgânico)';
+      if (/instagram\./.test(host)) return 'Instagram';
+      if (/facebook\.|fb\.me/.test(host)) return 'Facebook';
+      if (host) return host;
+    }
+    return 'Direto';
+  }
+
+  function captureTrafficSource() {
+    const params = new URLSearchParams(window.location.search);
+    const fresh = {};
+    TRAFFIC_KEYS.forEach(k => {
+      const v = params.get(k);
+      if (v) fresh[k] = v.slice(0, 150);
+    });
+    const ref = document.referrer && !document.referrer.includes(window.location.hostname) ? document.referrer : '';
+
+    let store = null;
     try {
-      const isBuy = QuizState.mode === 'buy';
-      const unitKey = QuizState.answers.unit || 'vilaEulalia';
-      const unitData = AppConfig.units[unitKey] || AppConfig.units.vilaEulalia || AppConfig.units.santaLuzia;
-      const utms = getTrafficParameters();
+      store = JSON.parse(localStorage.getItem(TRAFFIC_STORE) || 'null');
+      if (store && (!store.saved_at || Date.now() - store.saved_at > TRAFFIC_TTL)) store = null;
+    } catch (e) { store = null; }
 
-      const leadPayload = {
-        funnel_mode: QuizState.mode,
-        target_unit: unitData.name || unitKey,
-        customer_name: QuizState.answers.customer_name || '',
-        customer_brand: isBuy ? (QuizState.answers.platform || '') : (QuizState.answers.device_brand || ''),
-        // Texto legível, igual ao resumo enviado no WhatsApp (ex.: "iPhone 15 Pro • Seminovo 256 GB")
-        customer_interest: buildLeadSummary(unitData.name || unitKey).interest,
-        answers: Object.assign({}, QuizState.answers, QuizState.product ? { produto_catalogo: QuizState.product } : {}),
-        utm_source: utms.utm_source || '',
-        utm_medium: utms.utm_medium || '',
-        utm_campaign: utms.utm_campaign || '',
-        status: 'novo'
-      };
+    const hasFresh = Object.keys(fresh).length > 0;
+    if (!store || hasFresh) {
+      const touch = Object.assign({}, fresh, {
+        origem: classifySource(fresh, ref),
+        referrer: ref.slice(0, 200),
+        pagina: (window.location.pathname + window.location.search).slice(0, 200),
+        em: new Date().toISOString()
+      });
+      store = store ? Object.assign(store, { ultimo: touch }) : { primeiro: touch, ultimo: touch };
+      store.saved_at = Date.now();
+      try { localStorage.setItem(TRAFFIC_STORE, JSON.stringify(store)); } catch (e) {}
+    }
+    return store;
+  }
 
-      await supabaseClient.from('leads').insert([leadPayload]);
-      console.log("Lead gravado no Supabase para o CRM com sucesso!");
-    } catch(err) {
+  const TrafficData = captureTrafficSource();
+
+  function getTrafficParameters() {
+    return (TrafficData && TrafficData.ultimo) || {};
+  }
+
+  // Código curto de cada atendimento (ex.: RP-K7Q2M). Vai na mensagem do WhatsApp
+  // e no Supabase, para ligar a conversa à campanha que trouxe o cliente.
+  function newLeadCode() {
+    const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    let out = '';
+    const bytes = (window.crypto && window.crypto.getRandomValues) ? window.crypto.getRandomValues(new Uint8Array(5)) : Array.from({ length: 5 }, () => Math.floor(Math.random() * 256));
+    bytes.forEach(b => { out += chars[b % chars.length]; });
+    return 'RP-' + out;
+  }
+
+  // Linha final da mensagem do WhatsApp: código + origem (+ campanha)
+  function formatTrackingFooter(code) {
+    const t = getTrafficParameters();
+    const parts = [t.origem || 'Direto'];
+    if (t.utm_campaign) parts.push(t.utm_campaign);
+    return `\n\n🔖 Código do atendimento: *${code}* (${parts.join(' · ')})`;
+  }
+
+  // Grava o lead no Supabase com a origem completa.
+  // Se as colunas novas de rastreamento ainda não existirem no banco, grava sem elas
+  // (a origem continua salva dentro de "answers._rastreamento").
+  async function recordLead(info) {
+    if (!supabaseClient) return;
+    const t = getTrafficParameters();
+    const first = (TrafficData && TrafficData.primeiro) || {};
+    const rastreamento = {
+      codigo: info.code,
+      canal: info.canal || '',
+      origem: t.origem || 'Direto',
+      ultimo: t,
+      primeiro: first.em === t.em ? 'igual ao último' : first
+    };
+    const base = {
+      funnel_mode: info.mode,
+      target_unit: info.unitName || '',
+      customer_name: (info.customerName || '').slice(0, 80),
+      customer_brand: info.brand || '',
+      customer_interest: info.interest || '',
+      answers: Object.assign({}, info.answers || {}, { _rastreamento: rastreamento }),
+      utm_source: t.utm_source || '',
+      utm_medium: t.utm_medium || '',
+      utm_campaign: t.utm_campaign || '',
+      status: 'novo'
+    };
+    const extra = {
+      lead_code: info.code,
+      origem: t.origem || 'Direto',
+      utm_term: t.utm_term || '',
+      utm_content: t.utm_content || '',
+      gclid: t.gclid || t.gbraid || t.wbraid || '',
+      fbclid: t.fbclid || '',
+      landing_page: t.pagina || '',
+      referrer: t.referrer || '',
+      first_touch: first
+    };
+    try {
+      let { error } = await supabaseClient.from('leads').insert([Object.assign({}, base, extra)]);
+      if (error && /column|schema cache|PGRST204/i.test(`${error.code} ${error.message}`)) {
+        ({ error } = await supabaseClient.from('leads').insert([base]));
+      }
+      if (error) throw error;
+      console.log(`Lead ${info.code} gravado no Supabase.`);
+    } catch (err) {
       console.warn("Aviso ao gravar lead no Supabase:", err);
     }
   }
 
-  // =========================================================
-  // 2. CAPTURA DE PARÂMETROS UTM & CLICK IDS (META & GOOGLE)
-  // =========================================================
-  function getTrafficParameters() {
-    const params = new URLSearchParams(window.location.search);
-    const utms = {};
-    const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
-    
-    keys.forEach(k => {
-      if (params.get(k)) {
-        utms[k] = params.get(k);
-        sessionStorage.setItem('traffic_' + k, params.get(k));
-      } else {
-        const stored = sessionStorage.getItem('traffic_' + k);
-        if (stored) utms[k] = stored;
-      }
+  async function recordLeadToSupabase() {
+    const isBuy = QuizState.mode === 'buy';
+    const unitKey = QuizState.answers.unit || 'vilaEulalia';
+    const unitData = AppConfig.units[unitKey] || AppConfig.units.vilaEulalia || AppConfig.units.santaLuzia;
+    return recordLead({
+      code: QuizState.leadCode,
+      canal: 'quiz',
+      mode: QuizState.mode,
+      unitName: unitData.name || unitKey,
+      customerName: QuizState.answers.customer_name || '',
+      brand: isBuy ? (QuizState.answers.platform || '') : (QuizState.answers.device_brand || ''),
+      // Texto legível, igual ao resumo enviado no WhatsApp (ex.: "iPhone 15 Pro • Seminovo 256 GB")
+      interest: buildLeadSummary(unitData.name || unitKey).interest,
+      answers: Object.assign({}, QuizState.answers, QuizState.product ? { produto_catalogo: QuizState.product } : {})
     });
-    return utms;
-  }
-
-  const TrafficData = getTrafficParameters();
-
-  function formatUtmSummary() {
-    const parts = [];
-    if (TrafficData.utm_source) parts.push(`Origem: ${TrafficData.utm_source}`);
-    if (TrafficData.utm_campaign) parts.push(`Campanha: ${TrafficData.utm_campaign}`);
-    if (TrafficData.fbclid) parts.push(`Meta Ads (fbclid)`);
-    if (TrafficData.gclid) parts.push(`Google Ads (gclid)`);
-    return parts.length ? `\n\n📌 [Rastreamento: ${parts.join(' | ')}]` : '';
   }
 
   // =========================================================
   // 3. EVENTOS DE RASTREAMENTO (PRO META ADS & GOOGLE ADS)
   // =========================================================
-  function trackEvent(eventName, params = {}) {
+  function trackEvent(eventName, params = {}, eventId) {
     console.log(`[Tracking Event] ${eventName}:`, params);
-    
+
     // Meta Pixel (fbq)
     if (typeof window.fbq === 'function') {
       try {
-        window.fbq('track', eventName, params);
+        if (eventId) window.fbq('track', eventName, params, { eventID: eventId });
+        else window.fbq('track', eventName, params);
       } catch (err) {
         console.warn('Meta Pixel track error:', err);
       }
@@ -944,7 +1041,52 @@
     }
   }
 
-  // Inicializa scripts de terceiros se os IDs estiverem cadastrados
+  // Aceita o "send_to" completo (AW-123/abcXYZ) ou só o rótulo (abcXYZ)
+  function googleAdsSendTo(value) {
+    const v = (value || '').trim();
+    if (!v) return '';
+    if (v.includes('/')) return v;
+    const t = AppConfig.tracking;
+    const aw = (t.googleAdsId || '').trim() || (/^AW-/i.test(t.googleTagId || '') ? t.googleTagId.trim() : '');
+    return aw ? `${aw}/${v}` : '';
+  }
+
+  // Conversão principal: o cliente clicou para falar no WhatsApp.
+  // No Meta vira "Lead" (o evento que a campanha de leads otimiza) e também "Contact".
+  // funil: 'compra' | 'conserto' | 'geral'
+  function trackWhatsappConversion(funil, code, canal) {
+    const params = { content_category: funil, canal: canal || '', codigo: code };
+    trackEvent('Lead', params, code);
+    trackEvent('Contact', params, code + '-c');
+    if (typeof window.gtag === 'function') {
+      try { window.gtag('event', 'whatsapp_click', params); } catch (e) {}
+      const t = AppConfig.tracking;
+      const byFunnel = { compra: t.googleAdsConvCompra, conserto: t.googleAdsConvConserto };
+      const sendTo = googleAdsSendTo(byFunnel[funil] || t.googleAdsConvWhatsapp);
+      if (sendTo) {
+        try { window.gtag('event', 'conversion', { send_to: sendTo, transaction_id: code }); } catch (e) {}
+      }
+    }
+  }
+
+  // Botões de WhatsApp fora do quiz (lojas, catálogo, barra fixa):
+  // gera código, salva o lead com a origem, dispara a conversão e abre a conversa.
+  function openTrackedWhatsapp({ unitKey, text, funil, canal, interest }) {
+    const unit = AppConfig.units[unitKey] || AppConfig.units.vilaEulalia || AppConfig.units.santaLuzia;
+    const code = newLeadCode();
+    const message = (text || 'Olá! Vim pelo site e gostaria de atendimento.') + formatTrackingFooter(code);
+    recordLead({
+      code,
+      canal,
+      mode: funil === 'conserto' ? 'repair' : funil === 'compra' ? 'buy' : 'whatsapp',
+      unitName: unit.name,
+      interest: interest || `WhatsApp direto (${canal})`,
+      answers: { canal }
+    });
+    trackWhatsappConversion(funil, code, canal);
+    window.open(`https://wa.me/${unit.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+  }
+
   // Cada etapa do quiz vira um evento: mostra em que pergunta os clientes desistem.
   // Meta: evento personalizado "EtapaQuiz"; Google Analytics: evento "etapa_quiz".
   let lastQuizStepTracked = '';
@@ -957,8 +1099,10 @@
     try { if (typeof window.gtag === 'function') window.gtag('event', 'etapa_quiz', params); } catch (e) {}
   }
 
+  // Inicializa scripts de terceiros se os IDs estiverem cadastrados
   function initTrackingScripts() {
-    if (AppConfig.tracking.metaPixelId && !window._metaPixelInjected) {
+    const t = AppConfig.tracking;
+    if (t.metaPixelId && !window._metaPixelInjected) {
       window._metaPixelInjected = true;
       (function(f,b,e,v,n,t,s){
         if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -968,21 +1112,29 @@
         t.src=v;s=b.getElementsByTagName(e)[0];
         s.parentNode.insertBefore(t,s)
       })(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
-      window.fbq('init', AppConfig.tracking.metaPixelId);
+      window.fbq('init', t.metaPixelId.trim());
       window.fbq('track', 'PageView');
     }
 
-    if (AppConfig.tracking.googleTagId && !window._googleTagInjected) {
-      window._googleTagInjected = true;
-      const script = document.createElement('script');
-      script.async = true;
-      script.src = `https://www.googletagmanager.com/gtag/js?id=${AppConfig.tracking.googleTagId}`;
-      document.head.appendChild(script);
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){ window.dataLayer.push(arguments); }
-      window.gtag = gtag;
-      gtag('js', new Date());
-      gtag('config', AppConfig.tracking.googleTagId);
+    // Google: aceita GA4 (G-...) e Google Ads (AW-...) juntos
+    const googleIds = [t.googleTagId, t.googleAdsId].map(v => (v || '').trim()).filter(Boolean);
+    window._googleConfigured = window._googleConfigured || {};
+    const pending = googleIds.filter(id => !window._googleConfigured[id]);
+    if (pending.length) {
+      if (!window._googleTagInjected) {
+        window._googleTagInjected = true;
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(pending[0])}`;
+        document.head.appendChild(script);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function gtag(){ window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+      }
+      pending.forEach(id => {
+        window._googleConfigured[id] = true;
+        window.gtag('config', id);
+      });
     }
   }
 
@@ -1064,6 +1216,8 @@
     QuizState.answers = {};
     QuizState.product = null;
     QuizState.resumeAt = null;
+    QuizState.leadCode = null;
+    QuizState.leadRecorded = null;
     lastQuizStepTracked = '';
 
     const steps = getFunnelSteps(mode);
@@ -1523,13 +1677,21 @@
     return {
       rows,
       interest: rows[1] ? rows[1][1] : '',
-      message: lines.join('\n') + formatUtmSummary()
+      message: lines.join('\n') + formatTrackingFooter(QuizState.leadCode || newLeadCode())
     };
   }
 
   function renderQuizSummary(bodyEl, footerEl) {
-    trackEvent('Lead', { quiz_mode: QuizState.mode });
-    recordLeadToSupabase();
+    // Um código por preenchimento do quiz (voltar e revisar mantém o mesmo código)
+    if (!QuizState.leadCode) QuizState.leadCode = newLeadCode();
+    const leadFunnel = QuizState.mode === 'buy' ? 'compra' : 'conserto';
+    if (QuizState.leadRecorded !== QuizState.leadCode) {
+      QuizState.leadRecorded = QuizState.leadCode;
+      // Quiz respondido (ainda não clicou no WhatsApp): evento personalizado
+      try { if (typeof window.fbq === 'function') window.fbq('trackCustom', 'QuizConcluido', { content_category: leadFunnel }); } catch (e) {}
+      try { if (typeof window.gtag === 'function') window.gtag('event', 'quiz_concluido', { funil: leadFunnel }); } catch (e) {}
+      recordLeadToSupabase();
+    }
 
     const unitKey = QuizState.answers.unit || 'vilaEulalia';
     const unitData = AppConfig.units[unitKey] || AppConfig.units.vilaEulalia || AppConfig.units.santaLuzia;
@@ -1596,7 +1758,7 @@
     const waBtn = document.getElementById('quizFinishWhatsappBtn');
     if (waBtn) {
       waBtn.addEventListener('click', () => {
-        trackEvent('Contact', { unit: unitData.name, mode: QuizState.mode });
+        trackWhatsappConversion(leadFunnel, QuizState.leadCode, 'quiz');
         setTimeout(() => closeQuiz(), 600);
       });
     }
@@ -1796,9 +1958,13 @@
         waBtn.addEventListener('click', () => {
           const sel = selectedVariant(row);
           const title = sel ? sel.variant.name : 'um aparelho';
-          const text = encodeURIComponent(`Olá! Tenho interesse no *${title}* que vi no site. Pode me passar preço e disponibilidade?` + formatUtmSummary());
-          const targetWa = (AppConfig.units.vilaEulalia && AppConfig.units.vilaEulalia.whatsapp) || AppConfig.units.santaLuzia.whatsapp;
-          window.open(`https://wa.me/${targetWa}?text=${text}`, '_blank');
+          openTrackedWhatsapp({
+            unitKey: 'vilaEulalia',
+            text: `Olá! Tenho interesse no *${title}* que vi no site. Pode me passar preço e disponibilidade?`,
+            funil: 'compra',
+            canal: 'catalogo',
+            interest: title
+          });
         });
       }
     });
@@ -2616,7 +2782,21 @@
             </span>
           </div>
           <div class="help-text">Exemplo: G-XXXXXXXXXX ou AW-XXXXXXXXXX</div>
-          <input type="text" class="admin-input" id="admin_gtag_id" placeholder="Digite seu Google Tag ID" value="${AppConfig.tracking.googleTagId || ''}">
+          <input type="text" class="admin-input" id="admin_gtag_id" placeholder="Digite seu Google Tag ID" value="${escapeHtml(AppConfig.tracking.googleTagId || '')}">
+        </div>
+
+        <div class="admin-field-group">
+          <label>ID do Google Ads (se o campo acima for do Analytics):</label>
+          <div class="help-text">Exemplo: AW-123456789. Fica em Google Ads › Metas › Conversões › Tag do Google.</div>
+          <input type="text" class="admin-input" id="admin_gads_id" placeholder="AW-..." value="${escapeHtml(AppConfig.tracking.googleAdsId || '')}">
+        </div>
+
+        <div class="admin-field-group">
+          <label>Conversões do Google Ads (clique no WhatsApp):</label>
+          <div class="help-text">Cole o "send_to" de cada conversão (AW-123456789/AbCdEf) ou só o rótulo (AbCdEf). Se deixar compra ou conserto vazio, usa a geral.</div>
+          <input type="text" class="admin-input" id="admin_gads_conv_compra" placeholder="Compra de celular" value="${escapeHtml(AppConfig.tracking.googleAdsConvCompra || '')}" style="margin-bottom: 8px;">
+          <input type="text" class="admin-input" id="admin_gads_conv_conserto" placeholder="Conserto / manutenção" value="${escapeHtml(AppConfig.tracking.googleAdsConvConserto || '')}" style="margin-bottom: 8px;">
+          <input type="text" class="admin-input" id="admin_gads_conv_geral" placeholder="WhatsApp geral (botões das lojas e barra fixa)" value="${escapeHtml(AppConfig.tracking.googleAdsConvWhatsapp || '')}">
         </div>
 
         <div style="background: rgba(0, 113, 227, 0.08); padding: 16px; border-radius: 12px; border: 1px solid rgba(0, 113, 227, 0.2);">
@@ -2624,7 +2804,8 @@
             ${Icons.checkCircle} Rastreamento de UTMs Ativo:
           </strong>
           <p style="font-size: 0.82rem; color: var(--ink-secondary); margin-top: 4px;">
-            Qualquer anúncio veiculado com <code>utm_source</code>, <code>utm_campaign</code>, <code>fbclid</code> ou <code>gclid</code> será automaticamente anexado na mensagem do WhatsApp do vendedor da unidade.
+            A origem de cada visita (<code>utm_*</code>, <code>gclid</code>, <code>fbclid</code>) fica guardada por 90 dias. Todo contato pelo WhatsApp ganha um código (ex.: <code>RP-K7Q2M</code>) que aparece na mensagem e no lead salvo, junto com a origem e a campanha.<br><br>
+            Para abrir o quiz direto pelo anúncio, use o link com <code>?quiz=conserto</code> ou <code>?quiz=compra</code>.
           </p>
         </div>
       `;
@@ -3504,6 +3685,10 @@ CREATE POLICY "leads: admin apaga" ON public.leads FOR DELETE TO authenticated U
     if (pixelId) AppConfig.tracking.metaPixelId = pixelId.value.trim();
     const gtagId = document.getElementById('admin_gtag_id');
     if (gtagId) AppConfig.tracking.googleTagId = gtagId.value.trim();
+    [['admin_gads_id', 'googleAdsId'], ['admin_gads_conv_compra', 'googleAdsConvCompra'], ['admin_gads_conv_conserto', 'googleAdsConvConserto'], ['admin_gads_conv_geral', 'googleAdsConvWhatsapp']].forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      if (el) AppConfig.tracking[key] = el.value.trim();
+    });
 
     // 6. Coleta dados do Funil
     syncFunnelFromInputs();
@@ -3637,6 +3822,33 @@ CREATE POLICY "leads: admin apaga" ON public.leads FOR DELETE TO authenticated U
         openQuiz('repair');
       });
     });
+
+    // Botões de WhatsApp direto (lojas, barra fixa): passam pelo rastreamento
+    document.querySelectorAll('.js-wa').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        openTrackedWhatsapp({
+          unitKey: el.dataset.unit || 'vilaEulalia',
+          text: el.dataset.text,
+          funil: el.dataset.funil || 'geral',
+          canal: el.dataset.canal || 'site'
+        });
+      });
+    });
+
+    // Barra fixa do celular: aparece depois que os botões do topo saem da tela
+    const stickyBar = document.getElementById('stickyCta');
+    const heroCtas = document.querySelector('.hero-ctas');
+    if (stickyBar && heroCtas && 'IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        stickyBar.classList.toggle('visible', !entry.isIntersecting && entry.boundingClientRect.top < 0);
+      }).observe(heroCtas);
+    }
+
+    // Link de anúncio com ?quiz=conserto ou ?quiz=compra abre o quiz direto
+    const quizParam = (new URLSearchParams(window.location.search).get('quiz') || '').toLowerCase();
+    if (/^(conserto|manutencao|repair)$/.test(quizParam)) setTimeout(() => openQuiz('repair'), 300);
+    else if (/^(compra|comprar|buy)$/.test(quizParam)) setTimeout(() => openQuiz('buy'), 300);
 
     // Fechar Quiz
     const quizCloseBtn = document.getElementById('quizCloseBtn');

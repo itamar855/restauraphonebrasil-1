@@ -3937,3 +3937,106 @@ footer.site-footer {
   font-size: 0.95rem;
   line-height: 1.55;
 }
+
+/* =========================================================
+   SITE DIRETO PARA TRÁFEGO: botões do topo, barra fixa e cookies
+   ========================================================= */
+.btn-repair {
+  background: var(--apple-blue);
+  border-color: var(--apple-blue);
+  color: #FFFFFF;
+}
+.btn-repair:hover {
+  background: #0062C4;
+  border-color: #0062C4;
+}
+
+.hero-direct-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+  text-decoration: none;
+}
+.hero-direct-wa strong {
+  color: #128C7E;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Barra fixa: só no celular, aparece depois do topo */
+.sticky-cta {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .sticky-cta {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 140;
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.08);
+    transform: translateY(110%);
+    transition: transform 0.25s ease;
+  }
+  .sticky-cta.visible {
+    transform: translateY(0);
+  }
+  body:has(.quiz-overlay.active) .sticky-cta {
+    display: none;
+  }
+  .sticky-cta-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    border-radius: var(--radius-full);
+    font-size: 0.95rem;
+    font-weight: 700;
+    background: var(--ink);
+    color: #FFFFFF;
+    text-decoration: none;
+    border: 0;
+  }
+  .sticky-cta-btn.open-repair-quiz {
+    background: var(--apple-blue);
+  }
+  .sticky-cta-btn .svg-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .sticky-cta-wa {
+    background: #25D366;
+  }
+  .site-footer {
+    padding-bottom: 96px;
+  }
+
+  /* Aviso de cookies compacto, em uma linha */
+  .cookie-banner {
+    flex-direction: row;
+    text-align: left;
+    padding: 10px 12px 10px 16px;
+    gap: 10px;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+  }
+  .cookie-btn {
+    width: auto;
+    min-height: 36px;
+    padding: 6px 18px;
+  }
+}
