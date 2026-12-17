@@ -730,6 +730,9 @@
           config.products = parsed.products;
         }
         config.supabase = Object.assign({}, DEFAULT_CONFIG.supabase, parsed.supabase || {});
+        // IDs de rastreamento vazios salvos no navegador não apagam os que estão no código
+        const savedTracking = Object.fromEntries(Object.entries(parsed.tracking || {}).filter(([, v]) => v));
+        config.tracking = Object.assign({}, DEFAULT_CONFIG.tracking, savedTracking);
         if (!config.supabase.url && DEFAULT_CONFIG.supabase.url) {
           config.supabase.url = DEFAULT_CONFIG.supabase.url;
           config.supabase.anonKey = DEFAULT_CONFIG.supabase.anonKey;
