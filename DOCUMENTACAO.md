@@ -298,7 +298,7 @@ O sistema foi arquitetado para se conectar sem atrito ao ecossistema do **CellMa
 
 O site possui integração nativa com o **Supabase**:
 * **URL:** `https://ntujbzsuesfgdlxfnbtk.supabase.co`
-* **Anon Key:** Configurada de forma segura em `DEFAULT_CONFIG.supabase`.
+* **Anon Key:** em `DEFAULT_CONFIG.supabase`. Ela é pública por natureza; a proteção vem das regras de acesso (RLS) em `supabase/seguranca.sql`: o site só cria leads e lê a configuração; ler leads e alterar o site exige login de admin.
 
 ### Tabelas Utilizadas:
 
@@ -338,7 +338,7 @@ O arquivo `assets/app.js` monitora automaticamente parâmetros de campanhas paga
 O site possui um painel de controle embutido para que os gerentes da loja façam alterações sem tocar no código-fonte.
 
 * **Acesso:** Rodapé da página (link com ícone de engrenagem) ou clique no atalho de administração.
-* **Autenticação:** Protegido por PIN com hash **SHA-256** criptográfico (`AppConfig.adminPinHash`).
+* **Autenticação:** login com e-mail e senha de um usuário do Supabase Auth. Só os e-mails da tabela `admin_emails` conseguem gravar (regras em `supabase/seguranca.sql`).
 * **Módulos Disponíveis no Painel:**
   1. **Unidades:** Edição de telefones, WhatsApp, endereços e links do Google Maps.
   2. **Vitrine & Produtos:** Inclusão e exclusão de modelos de aparelhos na vitrine.
