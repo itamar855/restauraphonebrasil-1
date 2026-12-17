@@ -431,7 +431,7 @@
       repair: null
     },
     tracking: {
-      metaPixelId: "",
+      metaPixelId: "2607257762970282",
       googleTagId: "",
       googleAdsId: "",
       googleAdsConvCompra: "",
@@ -823,7 +823,9 @@
           changed = true;
         }
         if (data.tracking && typeof data.tracking === 'object') {
-          AppConfig.tracking = Object.assign({}, AppConfig.tracking, data.tracking);
+          // Campo vazio no banco não apaga o ID que já está no código
+          const savedTracking = Object.fromEntries(Object.entries(data.tracking).filter(([, v]) => v));
+          AppConfig.tracking = Object.assign({}, AppConfig.tracking, savedTracking);
           initTrackingScripts();
           changed = true;
         }
