@@ -821,7 +821,8 @@
           AppConfig.units = Object.assign({}, AppConfig.units, data.units);
           changed = true;
         }
-        if (Array.isArray(data.feedbacks)) {
+        // Lista vazia no banco não apaga os prints reais que estão no código
+        if (Array.isArray(data.feedbacks) && data.feedbacks.length) {
           AppConfig.feedbacks = data.feedbacks;
           changed = true;
         }
