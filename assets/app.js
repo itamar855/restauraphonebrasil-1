@@ -955,6 +955,41 @@
     return `\n\n🔖 Código do atendimento: *${code}* (${parts.join(' · ')})`;
   }
 
+  // Cookies da Meta (_fbp e _fbc). Se o _fbc não existir mas o cliente veio de um anúncio,
+  // monta o valor a partir do fbclid guardado (formato fb.1.<timestamp>.<fbclid>).
+  function getMetaBrowserIds() {
+    const cookie = (name) => {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    };
+    const fbp = cookie('_fbp');
+    let fbc = cookie('_fbc');
+    if (!fbc) {
+      const touch = [TrafficData && TrafficData.ultimo, TrafficData && TrafficData.primeiro].find(t => t && t.fbclid);
+      if (touch) {
+        const ts = Date.parse(touch.em) || Date.now();
+        fbc = `fb.1.${ts}.${touch.fbclid}`;
+      }
+    }
+    return { fbp: fbp.slice(0, 200), fbc: fbc.slice(0, 300) };
+  }
+
+  // Manda o mesmo "Lead" também pelo servidor (Edge Function meta-conversoes).
+  // Usa o código RP como ID, igual ao Pixel, então a Meta não conta em dobro.
+  // Se a função ainda não estiver publicada, só falha em silêncio.
+  function sendServerLead(code) {
+    const sb = AppConfig.supabase || {};
+    if (!sb.url || !sb.anonKey || !window.fetch) return;
+    try {
+      fetch(`${sb.url.replace(/\/$/, '')}/functions/v1/meta-conversoes`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', apikey: sb.anonKey, Authorization: `Bearer ${sb.anonKey}` },
+        body: JSON.stringify({ acao: 'lead', codigo: code })
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
   // Grava o lead no Supabase com a origem completa.
   // Se as colunas novas de rastreamento ainda não existirem no banco, grava sem elas
   // (a origem continua salva dentro de "answers._rastreamento").
@@ -992,12 +1027,24 @@
       referrer: t.referrer || '',
       first_touch: first
     };
+    const metaIds = getMetaBrowserIds();
+    const metaExtra = {
+      fbp: metaIds.fbp,
+      fbc: metaIds.fbc,
+      user_agent: (navigator.userAgent || '').slice(0, 400)
+    };
     try {
-      let { error } = await supabaseClient.from('leads').insert([Object.assign({}, base, extra)]);
-      if (error && /column|schema cache|PGRST204/i.test(`${error.code} ${error.message}`)) {
+      const isColumnError = (e) => e && /column|schema cache|PGRST204/i.test(`${e.code} ${e.message}`);
+      let { error } = await supabaseClient.from('leads').insert([Object.assign({}, base, extra, metaExtra)]);
+      let withMeta = !error;
+      if (isColumnError(error)) {
+        ({ error } = await supabaseClient.from('leads').insert([Object.assign({}, base, extra)]));
+      }
+      if (isColumnError(error)) {
         ({ error } = await supabaseClient.from('leads').insert([base]));
       }
       if (error) throw error;
+      if (withMeta) sendServerLead(info.code);
       console.log(`Lead ${info.code} gravado no Supabase.`);
     } catch (err) {
       console.warn("Aviso ao gravar lead no Supabase:", err);
@@ -2066,7 +2113,7 @@
     if (!isAdminAuthenticated) {
       renderAdminPinScreen();
     } else {
-      renderAdminTab('units');
+      renderAdminTab('leads');
     }
   }
 
@@ -2083,7 +2130,7 @@
     isAdminAuthenticated = true;
     if (tabsContainer) tabsContainer.style.display = 'flex';
     if (footer) footer.style.display = 'flex';
-    renderAdminTab('units');
+    renderAdminTab('leads');
   }
 
   async function renderAdminPinScreen() {
@@ -2313,17 +2360,285 @@
     }
   }
 
-  let activeAdminTab = 'units';
+  let activeAdminTab = 'leads';
   let activeFunnelMode = 'buy';
   let activeFunnelView = 'chart';
 
-  function renderAdminTab(tab = 'units') {
+  // =========================================================
+  // ABA "LEADS & VENDAS": a equipe marca quem virou cliente
+  // e a Edge Function "meta-conversoes" avisa a Meta.
+  // =========================================================
+  const LEAD_STAGES = {
+    novo: { label: 'Novo', color: '#64748b', bg: '#f1f5f9' },
+    qualificado: { label: 'Qualificado', color: '#1d4ed8', bg: '#dbeafe' },
+    comprou: { label: 'Comprou', color: '#047857', bg: '#d1fae5' },
+    consertou: { label: 'Consertou', color: '#047857', bg: '#d1fae5' },
+    desqualificado: { label: 'Desqualificado', color: '#b91c1c', bg: '#fee2e2' }
+  };
+  const LeadsView = { rows: [], filter: 'todos', search: '', loading: false, error: '' };
+
+  function leadFunnelLabel(lead) {
+    if (lead.funnel_mode === 'buy') return 'Compra';
+    if (lead.funnel_mode === 'repair') return 'Conserto';
+    return 'WhatsApp';
+  }
+
+  function formatLeadDate(iso) {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  function formatBRL(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return '';
+    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function formatPhoneBR(digits) {
+    const d = String(digits || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+    if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return d;
+  }
+
+  function leadMetaSummary(lead) {
+    const ev = lead.meta_eventos || {};
+    const names = { lead: 'Lead', qualificado: 'Qualificado', comprou: 'Compra', consertou: 'Conserto' };
+    const parts = Object.keys(names).filter(k => ev[k]).map(k => {
+      const e = ev[k];
+      return e.ok
+        ? `<span style="color:#047857;">${names[k]} ✓</span>`
+        : `<span style="color:#b91c1c;" title="${escapeHtml(e.erro || '')}">${names[k]} ✕</span>`;
+    });
+    return parts.length ? parts.join(' · ') : '<span style="color: var(--ink-muted);">nada enviado ainda</span>';
+  }
+
+  function leadMatchesFilter(lead) {
+    const st = lead.status || 'novo';
+    if (LeadsView.filter === 'todos') return true;
+    if (LeadsView.filter === 'vendas') return st === 'comprou' || st === 'consertou';
+    return st === LeadsView.filter;
+  }
+
+  async function loadLeads() {
+    if (!supabaseClient) { LeadsView.error = 'Sem conexão com o Supabase.'; return; }
+    LeadsView.loading = true;
+    LeadsView.error = '';
+    try {
+      let q = supabaseClient.from('leads').select('*').order('created_at', { ascending: false }).limit(200);
+      const term = LeadsView.search.replace(/[^\p{L}\p{N}\s-]/gu, '').trim();
+      if (term) q = q.or(`lead_code.ilike.%${term}%,customer_name.ilike.%${term}%,telefone.ilike.%${term.replace(/\D/g, '') || term}%`);
+      let { data, error } = await q;
+      if (error && /telefone/.test(error.message || '') && term) {
+        ({ data, error } = await supabaseClient.from('leads').select('*').or(`lead_code.ilike.%${term}%,customer_name.ilike.%${term}%`).order('created_at', { ascending: false }).limit(200));
+      }
+      if (error) throw error;
+      LeadsView.rows = data || [];
+    } catch (err) {
+      LeadsView.error = 'Não consegui carregar os leads: ' + (err.message || err);
+    } finally {
+      LeadsView.loading = false;
+    }
+  }
+
+  function renderLeadCard(lead) {
+    const st = LEAD_STAGES[lead.status] || LEAD_STAGES.novo;
+    const code = escapeHtml(lead.lead_code || '');
+    const isRepair = lead.funnel_mode === 'repair';
+    const valor = lead.valor !== null && lead.valor !== undefined ? String(lead.valor).replace('.', ',') : '';
+    return `
+      <div class="lead-card" data-code="${code}">
+        <div class="lead-card-top">
+          <strong class="lead-code">${code || '(sem código)'}</strong>
+          <span class="lead-pill" style="color:${st.color}; background:${st.bg};">${st.label}</span>
+          <span class="lead-pill">${leadFunnelLabel(lead)}</span>
+          <span class="lead-pill">${escapeHtml(lead.origem || lead.utm_source || 'Direto')}</span>
+          <span class="lead-date">${formatLeadDate(lead.created_at)}</span>
+        </div>
+        <div class="lead-desc">
+          ${lead.customer_name ? `<strong>${escapeHtml(lead.customer_name)}</strong> · ` : ''}${escapeHtml(lead.customer_interest || '')}
+          ${lead.target_unit ? ` · <span style="color: var(--ink-muted);">${escapeHtml(lead.target_unit)}</span>` : ''}
+          ${lead.utm_campaign ? `<br><span style="color: var(--ink-muted); font-size: 0.76rem;">Campanha: ${escapeHtml(lead.utm_campaign)}</span>` : ''}
+        </div>
+        ${lead.lead_code ? `
+        <div class="lead-fields">
+          <label>Telefone do cliente
+            <input type="tel" class="admin-input lead-phone" inputmode="tel" placeholder="(87) 99999-9999" value="${escapeHtml(formatPhoneBR(lead.telefone))}">
+          </label>
+          <label>Valor (R$)
+            <input type="text" class="admin-input lead-value" inputmode="decimal" placeholder="${isRepair ? 'ex.: 250' : 'ex.: 3.200'}" value="${escapeHtml(valor)}">
+          </label>
+        </div>
+        <div class="lead-actions">
+          <button type="button" class="lead-btn" data-stage="qualificado">✓ Qualificado</button>
+          <button type="button" class="lead-btn lead-btn-win" data-stage="comprou">💰 Comprou</button>
+          <button type="button" class="lead-btn lead-btn-win" data-stage="consertou">🔧 Consertou</button>
+          <button type="button" class="lead-btn lead-btn-lose" data-stage="desqualificado">✕ Desqualificado</button>
+        </div>
+        <div class="lead-meta">Meta: ${leadMetaSummary(lead)}</div>
+        <div class="lead-msg" role="status"></div>
+        ` : '<div class="lead-meta">Lead antigo, sem código RP: não dá para enviar à Meta.</div>'}
+      </div>`;
+  }
+
+  function renderLeadsList() {
+    const list = document.getElementById('leads_list');
+    const stats = document.getElementById('leads_stats');
+    if (!list) return;
+    if (LeadsView.loading) { list.innerHTML = '<p style="color: var(--ink-muted);">Carregando leads…</p>'; return; }
+    if (LeadsView.error) { list.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(LeadsView.error)}</p>`; return; }
+    const rows = LeadsView.rows.filter(leadMatchesFilter);
+    if (stats) {
+      const all = LeadsView.rows;
+      const count = (fn) => all.filter(fn).length;
+      const sales = all.filter(l => l.status === 'comprou' || l.status === 'consertou');
+      const total = sales.reduce((s, l) => s + (Number(l.valor) || 0), 0);
+      stats.innerHTML = `
+        <span><strong>${all.length}</strong> leads</span>
+        <span><strong>${count(l => l.status === 'qualificado')}</strong> qualificados</span>
+        <span><strong>${count(l => l.status === 'comprou')}</strong> compras</span>
+        <span><strong>${count(l => l.status === 'consertou')}</strong> consertos</span>
+        <span><strong>${formatBRL(total)}</strong> faturado</span>`;
+    }
+    list.innerHTML = rows.length ? rows.map(renderLeadCard).join('') : '<p style="color: var(--ink-muted);">Nenhum lead aqui.</p>';
+  }
+
+  async function saveLeadStage(card, stage) {
+    const code = card.getAttribute('data-code');
+    const phoneRaw = card.querySelector('.lead-phone').value.trim();
+    const valueRaw = card.querySelector('.lead-value').value.trim();
+    const msg = card.querySelector('.lead-msg');
+    const show = (text, ok) => { msg.textContent = text; msg.style.color = ok ? '#047857' : '#b91c1c'; };
+    const phoneDigits = phoneRaw.replace(/\D/g, '');
+    if (phoneRaw && (phoneDigits.length < 10 || phoneDigits.length > 13)) { show('Telefone incompleto. Use DDD + número.', false); return; }
+    const value = valueRaw ? Number(valueRaw.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) : null;
+    if (valueRaw && !Number.isFinite(value)) { show('Valor inválido.', false); return; }
+    if ((stage === 'comprou' || stage === 'consertou') && !(value > 0)) { show('Coloque o valor da venda ou do conserto.', false); return; }
+
+    card.querySelectorAll('.lead-btn').forEach(b => { b.disabled = true; });
+    show('Salvando…', true);
+    const body = { acao: 'etapa', codigo: code, etapa: stage, telefone: phoneRaw, valor: value };
+    let result = null;
+    let fnError = '';
+    let fnStatus = 0;
+    try {
+      const { data, error } = await supabaseClient.functions.invoke('meta-conversoes', { body });
+      if (error) {
+        fnStatus = (error.context && error.context.status) || 0;
+        try { const j = await error.context.json(); fnError = j.erro || j.message || error.message; } catch (e) { fnError = error.message || String(error); }
+      } else {
+        result = data;
+      }
+    } catch (err) {
+      fnError = err.message || String(err);
+    }
+
+    // A função respondeu com um erro de dado (telefone, valor, login): mostra e não salva.
+    if (fnStatus >= 400 && fnStatus < 500 && fnStatus !== 404) {
+      card.querySelectorAll('.lead-btn').forEach(b => { b.disabled = false; });
+      show(fnError, false);
+      return;
+    }
+
+    const idx = LeadsView.rows.findIndex(l => l.lead_code === code);
+    if (result && result.ok) {
+      if (idx >= 0 && result.lead) LeadsView.rows[idx] = Object.assign({}, LeadsView.rows[idx], result.lead);
+      const failed = Object.values(result.meta || {}).filter(r => r && !r.ok);
+      renderLeadsList();
+      const newCard = document.querySelector(`.lead-card[data-code="${code}"]`);
+      if (newCard) {
+        const m = newCard.querySelector('.lead-msg');
+        if (failed.length) { m.textContent = 'Salvo, mas a Meta recusou: ' + (failed[0].erro || ''); m.style.color = '#b91c1c'; }
+        else { m.textContent = stage === 'desqualificado' ? 'Salvo.' : 'Salvo e enviado para a Meta.'; m.style.color = '#047857'; }
+      }
+      return;
+    }
+
+    // A função ainda não foi publicada (ou deu erro): salva direto no banco, sem avisar a Meta.
+    const changes = { status: stage, etapa_em: new Date().toISOString() };
+    if (phoneRaw) changes.telefone = (phoneDigits.length <= 11 ? '55' : '') + phoneDigits;
+    if (value !== null) changes.valor = value;
+    const { error: upErr } = await supabaseClient.from('leads').update(changes).eq('lead_code', code);
+    card.querySelectorAll('.lead-btn').forEach(b => { b.disabled = false; });
+    if (upErr) { show('Não salvou: ' + (fnError || upErr.message), false); return; }
+    if (idx >= 0) LeadsView.rows[idx] = Object.assign({}, LeadsView.rows[idx], changes);
+    renderLeadsList();
+    const newCard = document.querySelector(`.lead-card[data-code="${code}"]`);
+    if (newCard) {
+      const m = newCard.querySelector('.lead-msg');
+      m.textContent = 'Salvo no painel, mas NÃO enviado para a Meta' + (fnError ? ` (${fnError})` : '') + '.';
+      m.style.color = '#b45309';
+    }
+  }
+
+  async function renderLeadsTab(body) {
+    body.innerHTML = `
+      <h4 style="margin-bottom: 6px; font-weight: 800;">Leads & Vendas</h4>
+      <p style="font-size: 0.84rem; color: var(--ink-secondary); margin: 0 0 14px;">
+        Procure pelo código <strong>RP-XXXXX</strong> que chega na mensagem do WhatsApp, cole o telefone do cliente e marque a etapa.
+        Qualificado, Comprou e Consertou são enviados para a Meta, que passa a buscar mais clientes parecidos.
+        Marque em até 7 dias: depois disso a Meta não aceita.
+      </p>
+      <div class="leads-toolbar">
+        <input type="search" id="leads_search" class="admin-input" placeholder="Buscar código RP, nome ou telefone" value="${escapeHtml(LeadsView.search)}">
+        <select id="leads_filter" class="admin-input">
+          <option value="todos">Todos</option>
+          <option value="novo">Novos</option>
+          <option value="qualificado">Qualificados</option>
+          <option value="vendas">Compras e consertos</option>
+          <option value="desqualificado">Desqualificados</option>
+        </select>
+        <button type="button" class="btn btn-outline" id="leads_reload" style="min-height: 42px;">Atualizar</button>
+      </div>
+      <div id="leads_stats" class="leads-stats"></div>
+      <div id="leads_list"></div>`;
+
+    const filterEl = document.getElementById('leads_filter');
+    filterEl.value = LeadsView.filter;
+    filterEl.addEventListener('change', () => { LeadsView.filter = filterEl.value; renderLeadsList(); });
+    let searchTimer = null;
+    document.getElementById('leads_search').addEventListener('input', (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(async () => {
+        LeadsView.search = e.target.value;
+        await loadLeads();
+        renderLeadsList();
+      }, 350);
+    });
+    document.getElementById('leads_reload').addEventListener('click', async () => {
+      LeadsView.loading = true; renderLeadsList();
+      await loadLeads(); renderLeadsList();
+    });
+    document.getElementById('leads_list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.lead-btn');
+      if (!btn) return;
+      const card = btn.closest('.lead-card');
+      if (card) saveLeadStage(card, btn.getAttribute('data-stage'));
+    });
+
+    LeadsView.loading = true;
+    renderLeadsList();
+    await loadLeads();
+    if (activeAdminTab === 'leads') renderLeadsList();
+  }
+
+  function renderAdminTab(tab = 'leads') {
     activeAdminTab = tab;
     const body = document.getElementById('adminBody');
     const tabs = document.querySelectorAll('.admin-nav-tab');
     tabs.forEach(t => t.classList.toggle('active', t.getAttribute('data-tab') === tab));
 
     if (!body) return;
+
+    const adminFooter = document.querySelector('.admin-footer');
+    if (adminFooter && isAdminAuthenticated) adminFooter.style.display = tab === 'leads' ? 'none' : 'flex';
+
+    if (tab === 'leads') {
+      renderLeadsTab(body);
+      return;
+    }
 
     if (tab === 'units') {
       body.innerHTML = `
