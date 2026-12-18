@@ -1095,6 +1095,7 @@
 
   // Cada etapa do quiz vira um evento: mostra em que pergunta os clientes desistem.
   // Meta: evento personalizado "EtapaQuiz"; Google Analytics: evento "etapa_quiz".
+  // Supabase: tabela "quiz_eventos" (aba "Métricas do Quiz" do painel).
   let lastQuizStepTracked = '';
   function trackQuizStep(stepId, stepNumber) {
     const key = `${QuizState.mode}:${stepId}`;
@@ -1103,6 +1104,33 @@
     const params = { funil: QuizState.mode === 'buy' ? 'compra' : 'conserto', etapa: stepId, numero: stepNumber };
     try { if (typeof window.fbq === 'function') window.fbq('trackCustom', 'EtapaQuiz', params); } catch (e) {}
     try { if (typeof window.gtag === 'function') window.gtag('event', 'etapa_quiz', params); } catch (e) {}
+    recordQuizEvent('etapa', { etapa: stepId, numero: stepNumber });
+  }
+
+  // Grava um evento do funil no Supabase (uma vez por etapa a cada vez que o quiz é aberto).
+  // Sem nome, telefone ou respostas. Se a tabela não existir, ignora em silêncio.
+  function recordQuizEvent(tipo, extra = {}) {
+    if (!supabaseClient || !QuizState.sessionId) return;
+    const key = `${tipo}:${extra.etapa || ''}`;
+    QuizState.sentEvents = QuizState.sentEvents || {};
+    if (QuizState.sentEvents[key]) return;
+    QuizState.sentEvents[key] = true;
+    const t = getTrafficParameters();
+    const row = {
+      sessao: QuizState.sessionId,
+      funil: QuizState.mode === 'buy' ? 'compra' : 'conserto',
+      tipo,
+      etapa: (extra.etapa || '').slice(0, 80) || null,
+      numero: extra.numero || null,
+      origem: (t.origem || 'Direto').slice(0, 80),
+      utm_campaign: (t.utm_campaign || '').slice(0, 200),
+      lead_code: extra.lead_code || null
+    };
+    try {
+      supabaseClient.from('quiz_eventos').insert([row]).then(({ error }) => {
+        if (error) console.warn('Aviso ao gravar etapa do quiz:', error.message);
+      }, () => {});
+    } catch (e) {}
   }
 
   // Inicializa scripts de terceiros se os IDs estiverem cadastrados
@@ -1224,6 +1252,8 @@
     QuizState.resumeAt = null;
     QuizState.leadCode = null;
     QuizState.leadRecorded = null;
+    QuizState.sessionId = 'Q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    QuizState.sentEvents = {};
     lastQuizStepTracked = '';
 
     const steps = getFunnelSteps(mode);
@@ -1698,6 +1728,7 @@
       try { if (typeof window.gtag === 'function') window.gtag('event', 'quiz_concluido', { funil: leadFunnel }); } catch (e) {}
       recordLeadToSupabase();
     }
+    recordQuizEvent('concluido', { lead_code: QuizState.leadCode });
 
     const unitKey = QuizState.answers.unit || 'vilaEulalia';
     const unitData = AppConfig.units[unitKey] || AppConfig.units.vilaEulalia || AppConfig.units.santaLuzia;
@@ -1765,6 +1796,7 @@
     if (waBtn) {
       waBtn.addEventListener('click', () => {
         trackWhatsappConversion(leadFunnel, QuizState.leadCode, 'quiz');
+        recordQuizEvent('whatsapp', { lead_code: QuizState.leadCode });
         setTimeout(() => closeQuiz(), 600);
       });
     }
@@ -3408,6 +3440,8 @@
           });
         });
       }, 50);
+    } else if (tab === 'metrics') {
+      renderQuizMetricsTab(body);
     } else if (tab === 'security') {
       body.innerHTML = `
         <h4 style="margin-bottom: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;">${Icons.lock} Segurança com SHA-256 & Backups</h4>
@@ -3618,6 +3652,231 @@ CREATE POLICY "leads: admin apaga" ON public.leads FOR DELETE TO authenticated U
         }
       }, 100);
     }
+  }
+
+  // =========================================================
+  // MÉTRICAS DO QUIZ (funil etapa por etapa, lido da tabela quiz_eventos)
+  // =========================================================
+  const QuizMetricsState = { funil: 'conserto', periodo: '7', de: '', ate: '', origem: '', rows: null, carregadoEm: '', erro: '' };
+
+  function quizMetricsRange() {
+    const st = QuizMetricsState;
+    const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+    const today = startOfDay(new Date());
+    if (st.periodo === 'custom') {
+      const de = st.de ? new Date(st.de + 'T00:00:00') : new Date(today.getTime() - 6 * 864e5);
+      const ate = st.ate ? new Date(st.ate + 'T00:00:00') : today;
+      return { from: de, to: new Date(ate.getTime() + 864e5) };
+    }
+    const days = parseInt(st.periodo, 10) || 7;
+    return { from: new Date(today.getTime() - (days - 1) * 864e5), to: new Date(today.getTime() + 864e5) };
+  }
+
+  async function loadQuizMetrics() {
+    const st = QuizMetricsState;
+    st.rows = null; st.erro = '';
+    if (!supabaseClient) { st.erro = 'Sem conexão com o Supabase.'; st.rows = []; return; }
+    const { from, to } = quizMetricsRange();
+    const all = [];
+    const pageSize = 1000;
+    for (let page = 0; page < 50; page++) {
+      const { data, error } = await supabaseClient.from('quiz_eventos')
+        .select('sessao,funil,tipo,etapa,numero,origem,created_at')
+        .gte('created_at', from.toISOString())
+        .lt('created_at', to.toISOString())
+        .order('id', { ascending: true })
+        .range(page * pageSize, page * pageSize + pageSize - 1);
+      if (error) {
+        st.erro = /quiz_eventos|relation|schema cache|PGRST205|42P01/i.test(`${error.code} ${error.message}`)
+          ? 'A tabela de métricas ainda não existe no Supabase. Rode o arquivo supabase/funil-quiz.sql no SQL Editor.'
+          : `Erro ao carregar: ${error.message}`;
+        break;
+      }
+      all.push(...(data || []));
+      if (!data || data.length < pageSize) break;
+    }
+    st.rows = all;
+    st.carregadoEm = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  // Junta os eventos por visita (cada vez que alguém abriu o quiz)
+  function summarizeQuizSessions(rows, funil, origem) {
+    const sessions = new Map();
+    rows.forEach(r => {
+      if (r.funil !== funil) return;
+      if (origem && (r.origem || 'Direto') !== origem) return;
+      let s = sessions.get(r.sessao);
+      if (!s) { s = { origem: r.origem || 'Direto', steps: new Map(), maxNum: 0, last: null, lastNum: 0, concluiu: false, whatsapp: false }; sessions.set(r.sessao, s); }
+      if (r.tipo === 'etapa' && r.etapa) {
+        const n = r.numero || 1;
+        s.steps.set(r.etapa, Math.max(s.steps.get(r.etapa) || 0, n));
+        if (n >= s.lastNum) { s.lastNum = n; s.last = r.etapa; }
+        s.maxNum = Math.max(s.maxNum, n);
+      } else if (r.tipo === 'concluido') s.concluiu = true;
+      else if (r.tipo === 'whatsapp') { s.whatsapp = true; s.concluiu = true; }
+    });
+    return [...sessions.values()];
+  }
+
+  function quizStepTitle(funil, id) {
+    const step = getFunnelSteps(funil === 'compra' ? 'buy' : 'repair').find(s => s.id === id);
+    return step ? step.title : id;
+  }
+
+  function pct(a, b) { return b ? Math.round((a / b) * 1000) / 10 : 0; }
+
+  function renderQuizMetricsTab(body) {
+    const st = QuizMetricsState;
+    if (st.rows === null && !st.loading) {
+      st.loading = true;
+      body.innerHTML = `<p style="padding: 30px; text-align: center; color: var(--ink-muted);">Carregando métricas do quiz...</p>`;
+      loadQuizMetrics().finally(() => { st.loading = false; if (activeAdminTab === 'metrics') renderQuizMetricsTab(document.getElementById('adminBody')); });
+      return;
+    }
+    if (st.loading) return;
+
+    const rows = st.rows || [];
+    const origens = [...new Set(rows.map(r => r.origem || 'Direto'))].sort();
+    const sessions = summarizeQuizSessions(rows, st.funil, st.origem);
+    const abriram = sessions.length;
+    const concluiram = sessions.filter(s => s.concluiu).length;
+    const whats = sessions.filter(s => s.whatsapp).length;
+
+    // Etapa por posição: quantas visitas chegaram na 1ª, 2ª, 3ª pergunta...
+    const maxNum = sessions.reduce((m, s) => Math.max(m, s.maxNum), 0);
+    const porPosicao = [];
+    for (let n = 1; n <= maxNum; n++) {
+      const chegaram = sessions.filter(s => s.maxNum >= n || s.concluiu).length;
+      const nomes = new Map();
+      sessions.forEach(s => s.steps.forEach((num, id) => { if (num === n) nomes.set(id, (nomes.get(id) || 0) + 1); }));
+      porPosicao.push({ n, chegaram, nomes: [...nomes.entries()].sort((a, b) => b[1] - a[1]) });
+    }
+
+    // Onde as pessoas saem: última etapa vista por quem não terminou o quiz
+    const porEtapa = new Map();
+    sessions.forEach(s => {
+      s.steps.forEach((num, id) => {
+        const e = porEtapa.get(id) || { id, viram: 0, sairam: 0, pos: 0 };
+        e.viram++; e.pos += num;
+        porEtapa.set(id, e);
+      });
+      if (!s.concluiu && s.last) porEtapa.get(s.last).sairam++;
+    });
+    const saidas = [...porEtapa.values()].filter(e => e.sairam > 0).sort((a, b) => b.sairam - a.sairam);
+
+    // Comparação por origem (ignora o filtro de origem)
+    const porOrigem = new Map();
+    summarizeQuizSessions(rows, st.funil, '').forEach(s => {
+      const o = porOrigem.get(s.origem) || { origem: s.origem, abriram: 0, concluiram: 0, whats: 0 };
+      o.abriram++; if (s.concluiu) o.concluiram++; if (s.whatsapp) o.whats++;
+      porOrigem.set(s.origem, o);
+    });
+    const origemRows = [...porOrigem.values()].sort((a, b) => b.abriram - a.abriram);
+
+    const bar = (value, total, color) => `<div class="qm-bar"><span style="width: ${Math.max(total ? (value / total) * 100 : 0, value ? 2 : 0)}%; background: ${color};"></span></div>`;
+    const funilBtn = (id, label) => `<button type="button" class="funnel-subtab-btn ${st.funil === id ? 'active' : ''}" data-qm-funil="${id}">${label}</button>`;
+    const periodos = [['1', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['custom', 'Escolher datas']];
+
+    let funilHtml = '';
+    let prev = abriram;
+    porPosicao.forEach(p => {
+      const perdeu = prev - p.chegaram;
+      const nomes = p.nomes.slice(0, 4).map(([id, c]) => `${escapeHtml(quizStepTitle(st.funil, id))}${p.nomes.length > 1 ? ` <span class="qm-muted">(${c})</span>` : ''}`).join(' · ');
+      funilHtml += `
+        <div class="qm-row">
+          <div class="qm-row-head">
+            <strong>Pergunta ${p.n}</strong>
+            <span>${p.chegaram} <span class="qm-muted">(${pct(p.chegaram, abriram)}%)</span>${p.n > 1 && perdeu > 0 ? ` <span class="qm-drop">−${perdeu} saíram (${pct(perdeu, prev)}%)</span>` : ''}</span>
+          </div>
+          ${bar(p.chegaram, abriram, 'var(--apple-blue)')}
+          <div class="qm-step-names">${nomes}</div>
+        </div>`;
+      prev = p.chegaram;
+    });
+    const perdeuFim = prev - concluiram;
+    funilHtml += `
+      <div class="qm-row">
+        <div class="qm-row-head"><strong>Terminou o quiz (viu o resumo)</strong>
+          <span>${concluiram} <span class="qm-muted">(${pct(concluiram, abriram)}%)</span>${perdeuFim > 0 ? ` <span class="qm-drop">−${perdeuFim} saíram (${pct(perdeuFim, prev)}%)</span>` : ''}</span></div>
+        ${bar(concluiram, abriram, '#7c3aed')}
+      </div>
+      <div class="qm-row">
+        <div class="qm-row-head"><strong>Clicou em "Enviar no WhatsApp"</strong>
+          <span>${whats} <span class="qm-muted">(${pct(whats, abriram)}%)</span>${concluiram - whats > 0 ? ` <span class="qm-drop">−${concluiram - whats} não enviaram (${pct(concluiram - whats, concluiram)}%)</span>` : ''}</span></div>
+        ${bar(whats, abriram, '#16a34a')}
+      </div>`;
+
+    body.innerHTML = `
+      <h4 style="margin-bottom: 6px; font-weight: 800; display: flex; align-items: center; gap: 8px;">${Icons.sparkles} Métricas do Quiz</h4>
+      <p style="font-size: 0.84rem; color: var(--ink-secondary); margin-bottom: 14px;">Quantas pessoas chegam em cada pergunta e onde elas desistem. Cada vez que alguém abre o quiz conta como uma visita.</p>
+
+      <div class="qm-filters">
+        <div style="display: flex; gap: 6px;">${funilBtn('conserto', 'Conserto')}${funilBtn('compra', 'Compra')}</div>
+        <select class="admin-input" id="qm_periodo" style="width: auto;">
+          ${periodos.map(([v, l]) => `<option value="${v}" ${st.periodo === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+        ${st.periodo === 'custom' ? `
+          <input type="date" class="admin-input" id="qm_de" value="${st.de}" style="width: auto;">
+          <input type="date" class="admin-input" id="qm_ate" value="${st.ate}" style="width: auto;">` : ''}
+        <select class="admin-input" id="qm_origem" style="width: auto;">
+          <option value="">Todas as origens</option>
+          ${origens.map(o => `<option value="${escapeHtml(o)}" ${st.origem === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
+        </select>
+        <button type="button" class="btn btn-outline" id="qm_reload" style="min-height: 38px; padding: 0 14px; font-size: 0.85rem;">Atualizar</button>
+      </div>
+
+      ${st.erro ? `<div class="qm-alert">${escapeHtml(st.erro)}</div>` : ''}
+
+      <div class="qm-kpis">
+        <div class="qm-kpi"><span>Abriram o quiz</span><strong>${abriram}</strong></div>
+        <div class="qm-kpi"><span>Terminaram</span><strong>${concluiram}</strong><em>${pct(concluiram, abriram)}% de quem abriu</em></div>
+        <div class="qm-kpi"><span>Clicaram no WhatsApp</span><strong>${whats}</strong><em>${pct(whats, abriram)}% de quem abriu</em></div>
+      </div>
+
+      ${abriram === 0 ? `<p style="padding: 20px; text-align: center; color: var(--ink-muted);">${st.erro ? '' : 'Nenhuma visita no quiz nesse período.'}</p>` : `
+        <h5 class="qm-section">Etapa por etapa</h5>
+        <p class="qm-hint">O caminho muda conforme a resposta (ex.: iPhone ou Samsung), por isso cada linha mostra as perguntas que caíram naquela posição.</p>
+        ${funilHtml}
+
+        <h5 class="qm-section">Onde as pessoas desistem</h5>
+        ${saidas.length ? `
+          <table class="qm-table">
+            <thead><tr><th>Última pergunta que viu</th><th>Viram</th><th>Saíram aqui</th><th>% que saiu</th></tr></thead>
+            <tbody>${saidas.map(e => `<tr><td>${escapeHtml(quizStepTitle(st.funil, e.id))}</td><td>${e.viram}</td><td>${e.sairam}</td><td><strong>${pct(e.sairam, e.viram)}%</strong></td></tr>`).join('')}</tbody>
+          </table>` : '<p class="qm-hint">Ninguém desistiu no meio do quiz nesse período.</p>'}
+
+        <h5 class="qm-section">Por origem</h5>
+        <table class="qm-table">
+          <thead><tr><th>Origem</th><th>Abriram</th><th>Terminaram</th><th>WhatsApp</th><th>% WhatsApp</th></tr></thead>
+          <tbody>${origemRows.map(o => `<tr><td>${escapeHtml(o.origem)}</td><td>${o.abriram}</td><td>${o.concluiram}</td><td>${o.whats}</td><td><strong>${pct(o.whats, o.abriram)}%</strong></td></tr>`).join('')}</tbody>
+        </table>
+      `}
+      <p class="qm-hint" style="margin-top: 14px;">${rows.length} eventos carregados${st.carregadoEm ? ` às ${st.carregadoEm}` : ''}. Os dados começam a contar a partir de quando a tabela foi criada no Supabase.</p>
+    `;
+
+    body.querySelectorAll('[data-qm-funil]').forEach(btn => btn.addEventListener('click', () => {
+      st.funil = btn.getAttribute('data-qm-funil');
+      renderQuizMetricsTab(body);
+    }));
+    const reload = () => { st.rows = null; renderQuizMetricsTab(body); };
+    const per = document.getElementById('qm_periodo');
+    if (per) per.addEventListener('change', () => {
+      st.periodo = per.value;
+      if (st.periodo === 'custom') {
+        const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+        if (!st.ate) st.ate = iso(new Date());
+        if (!st.de) st.de = iso(new Date(Date.now() - 6 * 864e5));
+      }
+      reload();
+    });
+    ['qm_de', 'qm_ate'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', () => { st[id === 'qm_de' ? 'de' : 'ate'] = el.value; reload(); });
+    });
+    const org = document.getElementById('qm_origem');
+    if (org) org.addEventListener('change', () => { st.origem = org.value; renderQuizMetricsTab(body); });
+    const rl = document.getElementById('qm_reload');
+    if (rl) rl.addEventListener('click', reload);
   }
 
   function syncFunnelFromInputs() {

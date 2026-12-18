@@ -4040,3 +4040,27 @@ footer.site-footer {
     padding: 6px 18px;
   }
 }
+
+/* ===== Métricas do Quiz (painel) ===== */
+.qm-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.qm-filters .admin-input { margin: 0; padding: 8px 10px; font-size: 0.85rem; }
+.qm-alert { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 12px 14px; border-radius: 10px; font-size: 0.85rem; margin-bottom: 14px; }
+.qm-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+.qm-kpi { background: var(--bg-subtle); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.qm-kpi span { font-size: 0.78rem; color: var(--ink-secondary); }
+.qm-kpi strong { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.qm-kpi em { font-style: normal; font-size: 0.75rem; color: var(--ink-muted); }
+.qm-section { font-weight: 800; margin: 20px 0 6px; font-size: 1rem; }
+.qm-hint { font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 10px; }
+.qm-row { padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.06); }
+.qm-row-head { display: flex; justify-content: space-between; gap: 10px; font-size: 0.88rem; flex-wrap: wrap; }
+.qm-muted { color: var(--ink-muted); font-weight: 400; }
+.qm-drop { color: #dc2626; font-size: 0.8rem; margin-left: 6px; white-space: nowrap; }
+.qm-bar { height: 10px; background: var(--bg-subtle); border-radius: 6px; overflow: hidden; margin: 6px 0 4px; }
+.qm-bar span { display: block; height: 100%; border-radius: 6px; }
+.qm-step-names { font-size: 0.78rem; color: var(--ink-secondary); }
+.qm-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.qm-table th, .qm-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(0,0,0,0.06); }
+.qm-table th { font-size: 0.75rem; color: var(--ink-muted); font-weight: 600; }
+.qm-table td:not(:first-child), .qm-table th:not(:first-child) { text-align: right; white-space: nowrap; }
+@media (max-width: 600px) { .qm-kpis { grid-template-columns: 1fr; } .qm-kpi strong { font-size: 1.3rem; } }
