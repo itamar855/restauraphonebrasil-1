@@ -24,14 +24,23 @@
     },
     {
       id: "platform",
-      title: "Qual marca de smartphone você procura?",
-      subtitle: "Selecione a marca desejada para ver os modelos disponíveis:",
-      shortLabel: "Marca Procurada",
+      title: "iPhone ou Android?",
+      subtitle: "Escolha o tipo de celular que você procura.",
+      shortLabel: "iPhone ou Android",
       options: [
-        { id: "apple", icon: "apple", label: "Linha Apple (iPhone)", sub: "iPhone XR ao 18 Pro Max • Novos & Seminovos com Garantia", nextStep: "apple_models" },
-        { id: "xiaomi", icon: "box", label: "Toda Linha Xiaomi Lacrada", sub: "Redmi Note, POCO, Linha Flagship • 100% Novos Lacrados", nextStep: "xiaomi_models" },
-        { id: "samsung", icon: "sparkles", label: "Samsung Galaxy", sub: "Linha S (S24 Ultra), Linha A (A55/A35) e Dobráveis", nextStep: "samsung_models" },
-        { id: "motorola_outro", icon: "smartphone", label: "Motorola ou Outro Smartphone", sub: "Edge, Moto G e outros modelos multimarcas", nextStep: "condition_storage" }
+        { id: "apple", icon: "apple", label: "iPhone", sub: "Novos e seminovos, do XR ao 18 Pro Max", nextStep: "apple_models" },
+        { id: "android", icon: "android", label: "Android", sub: "Samsung, Xiaomi, Motorola e outros", nextStep: "android_brand" }
+      ]
+    },
+    {
+      id: "android_brand",
+      title: "Qual marca?",
+      subtitle: "Escolha a marca do Android que você procura.",
+      shortLabel: "Marca Android",
+      options: [
+        { id: "samsung", icon: "sparkles", label: "Samsung Galaxy", sub: "Linha S, Linha A e dobráveis", nextStep: "samsung_models" },
+        { id: "xiaomi", icon: "box", label: "Xiaomi, Redmi ou POCO", sub: "Toda a linha lacrada", nextStep: "xiaomi_models" },
+        { id: "motorola_outro", icon: "smartphone", label: "Motorola, Realme ou outra", sub: "Digite o modelo que procura", nextStep: "condition_storage", input: true, inputPlaceholder: "Ex.: Moto G85, Realme C75" }
       ]
     },
     {
@@ -82,124 +91,34 @@
     },
     {
       id: "condition_storage",
-      title: "Condição do aparelho e capacidade de armazenamento:",
-      subtitle: "Todos os nossos seminovos passam por 32 testes técnicos com garantia real.",
-      shortLabel: "Condição & Armazenamento",
+      title: "Novo ou seminovo?",
+      subtitle: "Todo seminovo é revisado em 32 pontos e tem garantia da loja.",
+      shortLabel: "Novo ou Seminovo",
       options: [
-        { id: "semi-128", icon: "shieldCheck", label: "Seminovo Premium — 128 GB", sub: "Aparelho 100% revisado com garantia de loja", nextStep: "color_pref" },
-        { id: "semi-256", icon: "shieldCheck", label: "Seminovo Premium — 256 GB", sub: "Espaço ideal para fotos, vídeos e aplicativos", nextStep: "color_pref" },
-        { id: "semi-512", icon: "shieldCheck", label: "Seminovo Premium — 512 GB+", sub: "Armazenamento máximo para uso intenso", nextStep: "color_pref" },
-        { id: "novo-lacrado", icon: "box", label: "Novo Lacrado de Fábrica", sub: "Garantia oficial do fabricante de 1 ano", nextStep: "color_pref" }
-      ]
-    },
-    {
-      id: "color_pref",
-      title: "Tem preferência de cor?",
-      subtitle: "Se não tiver, mostramos as cores disponíveis no WhatsApp.",
-      hint: "A disponibilidade de cada cor é confirmada no atendimento.",
-      shortLabel: "Cor de preferência",
-      options: [
-        { id: "cor-sem-preferencia", icon: "sparkles", label: "Sem preferência de cor", sub: "Qualquer cor disponível serve", nextStep: "tradein" },
-        { id: "cor-escolher", icon: "smartphone", label: "Tenho uma cor de preferência", sub: "Toque para escolher a cor", nextStep: "tradein", variants: ["Preto", "Branco", "Prata", "Cinza / Grafite", "Azul", "Titânio natural", "Dourado", "Rosa", "Verde", "Roxo", "Laranja", "Vermelho", "Amarelo"] },
-        { id: "cor-outra", icon: "tools", label: "Outra cor", sub: "Digite a cor", nextStep: "tradein", input: true, inputPlaceholder: "Ex.: Azul-claro, Lavanda" }
+        { id: "novo-lacrado", icon: "box", label: "Novo lacrado", sub: "Garantia de 1 ano do fabricante", nextStep: "tradein" },
+        { id: "seminovo", icon: "shieldCheck", label: "Seminovo revisado", sub: "Mais em conta, com garantia da loja", nextStep: "tradein" },
+        { id: "novo-ou-seminovo", icon: "sparkles", label: "Quero ver os dois", sub: "A loja te mostra as opções e os preços", nextStep: "tradein" }
       ]
     },
     {
       id: "tradein",
-      title: "Deseja dar seu smartphone atual como entrada no pagamento?",
-      subtitle: "Avaliação rápida e justa na hora em Petrolina para abater no valor final.",
-      shortLabel: "Aceita Troca (Trade-in)",
+      title: "Vai dar um celular usado na troca?",
+      subtitle: "Seu usado entra como parte do pagamento.",
+      shortLabel: "Usado na Troca",
       options: [
-        { id: "sim-troca", icon: "tradein", label: "Sim! Quero dar meu aparelho na troca", sub: "Avaliamos seu iPhone ou Android usado na hora", nextStep: "tradein_device" },
-        { id: "nao-troca", icon: "creditCard", label: "Não, quero apenas comprar", sub: "Pagamento via Pix com desconto ou até 18x no cartão", nextStep: "payment_method" }
-      ]
-    },
-    {
-      id: "tradein_device",
-      title: "Qual é a marca do seu celular atual que entrará na troca?",
-      subtitle: "Selecione a marca do seu aparelho usado para vermos a estimativa:",
-      shortLabel: "Marca do Usado",
-      options: [
-        { id: "troca-marca-apple", icon: "apple", label: "Apple iPhone", sub: "Maior valorização de entrada na troca por outro aparelho", nextStep: "tradein_apple_models" },
-        { id: "troca-marca-samsung", icon: "smartphone", label: "Samsung Galaxy", sub: "Aceitamos Linha S, Linha A e outros como parte do pagamento", nextStep: "tradein_samsung_models" },
-        { id: "troca-marca-xiaomi", icon: "box", label: "Xiaomi / Redmi / POCO", sub: "Avaliação justa e rápida na hora na loja", nextStep: "tradein_xiaomi_models" },
-        { id: "troca-marca-motorola", icon: "tools", label: "Motorola ou Outra Marca", sub: "Avaliamos seu aparelho no balcão da unidade", nextStep: "tradein_condition" }
-      ]
-    },
-    {
-      id: "tradein_apple_models",
-      title: "Qual modelo de iPhone você tem para dar na troca?",
-      subtitle: "Toque na geração e escolha o modelo exato para adiantarmos a avaliação:",
-      shortLabel: "Modelo do Aparelho Usado",
-      options: [
-        { id: "meu-ip-18", icon: "sparkles", label: "iPhone 18", sub: "18 Pro ou 18 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 18 Pro", "iPhone 18 Pro Max"] },
-        { id: "meu-ip-17", icon: "sparkles", label: "iPhone 17", sub: "17e, 17, Air, 17 Pro ou 17 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 17e", "iPhone 17", "iPhone Air", "iPhone 17 Pro", "iPhone 17 Pro Max"] },
-        { id: "meu-ip-16", icon: "smartphone", label: "iPhone 16", sub: "16e, 16, 16 Plus, 16 Pro ou 16 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 16e", "iPhone 16", "iPhone 16 Plus", "iPhone 16 Pro", "iPhone 16 Pro Max"] },
-        { id: "meu-ip-15", icon: "smartphone", label: "iPhone 15", sub: "15, 15 Plus, 15 Pro ou 15 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 15", "iPhone 15 Plus", "iPhone 15 Pro", "iPhone 15 Pro Max"] },
-        { id: "meu-ip-14", icon: "smartphone", label: "iPhone 14", sub: "14, 14 Plus, 14 Pro ou 14 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 14", "iPhone 14 Plus", "iPhone 14 Pro", "iPhone 14 Pro Max"] },
-        { id: "meu-ip-13", icon: "smartphone", label: "iPhone 13", sub: "13 mini, 13, 13 Pro ou 13 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 13 mini", "iPhone 13", "iPhone 13 Pro", "iPhone 13 Pro Max"] },
-        { id: "meu-ip-12", icon: "smartphone", label: "iPhone 12", sub: "12 mini, 12, 12 Pro ou 12 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 12 mini", "iPhone 12", "iPhone 12 Pro", "iPhone 12 Pro Max"] },
-        { id: "meu-ip-11", icon: "smartphone", label: "iPhone 11", sub: "11, 11 Pro ou 11 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 11", "iPhone 11 Pro", "iPhone 11 Pro Max"] },
-        { id: "meu-ip-xr-xs-x", icon: "smartphone", label: "iPhone X, XR ou XS", sub: "Aceitamos mesmo com marcas de uso", nextStep: "tradein_condition", variants: ["iPhone X", "iPhone XR", "iPhone XS", "iPhone XS Max"] },
-        { id: "meu-ip-8-7-se", icon: "tools", label: "iPhone 7, 8 Plus ou SE", sub: "Avaliação para troca de entrada", nextStep: "tradein_condition" }
-      ]
-    },
-    {
-      id: "tradein_samsung_models",
-      title: "Qual modelo Samsung você tem para dar na troca?",
-      subtitle: "Aceitamos Samsung Galaxy na troca por iPhone ou Xiaomi:",
-      shortLabel: "Modelo do Aparelho Usado",
-      options: [
-        { id: "meu-sam-s", icon: "sparkles", label: "Linha Galaxy S (S20, S21, S22 ou S23)", sub: "Excelente valorização no balcão", nextStep: "tradein_condition" },
-        { id: "meu-sam-a", icon: "smartphone", label: "Linha Galaxy A (A10 ao A54)", sub: "Abate no valor para você pegar um modelo superior", nextStep: "tradein_condition" },
-        { id: "meu-sam-note-m", icon: "smartphone", label: "Linha Galaxy Note, M ou Z", sub: "Avaliamos na hora em Petrolina", nextStep: "tradein_condition" },
-        { id: "meu-sam-outro", icon: "tools", label: "Outro modelo Samsung", sub: "Atendente avalia no WhatsApp", nextStep: "tradein_condition" }
-      ]
-    },
-    {
-      id: "tradein_xiaomi_models",
-      title: "Qual modelo Xiaomi você tem para dar na troca?",
-      subtitle: "Avaliamos seu Xiaomi usado na hora:",
-      shortLabel: "Modelo do Aparelho Usado",
-      options: [
-        { id: "meu-xiao-note", icon: "smartphone", label: "Linha Redmi Note (Note 9, 10, 11 ou 12)", sub: "Boa valorização para troca", nextStep: "tradein_condition" },
-        { id: "meu-xiao-poco", icon: "box", label: "Linha POCO (X3, X4, X5, F3, etc.)", sub: "Aceitamos para abater no valor final", nextStep: "tradein_condition" },
-        { id: "meu-xiao-outro", icon: "tools", label: "Outro modelo Xiaomi", sub: "Consulte avaliação rápida", nextStep: "tradein_condition" }
-      ]
-    },
-    {
-      id: "tradein_condition",
-      title: "Qual o estado de conservação do seu aparelho usado?",
-      subtitle: "Assim o atendente já adianta uma pré-avaliação realista para você:",
-      shortLabel: "Estado do Usado",
-      options: [
-        { id: "estado-impecavel", icon: "shieldCheck", label: "Impecável / Sem Marcas", sub: "Tela e traseira 100% intactas, bateria boa", nextStep: "payment_method" },
-        { id: "estado-marcas-leves", icon: "smartphone", label: "Marcas Leves de Uso", sub: "Pequenos riscos comuns, tudo funcionando 100%", nextStep: "payment_method" },
-        { id: "estado-tela-trincada", icon: "screenBroken", label: "Tela Trincada ou Bateria Baixa", sub: "Aparelho funciona, mas precisa de manutenção", nextStep: "payment_method" },
-        { id: "estado-defeito", icon: "tools", label: "Com Defeito / Não Liga", sub: "Avaliação técnica para entrada", nextStep: "payment_method" }
+        { id: "sim-troca", icon: "tradein", label: "Sim, tenho um usado", sub: "Digite o modelo do seu celular atual", nextStep: "payment_method", input: true, inputPlaceholder: "Ex.: iPhone 11, Galaxy A32" },
+        { id: "nao-troca", icon: "creditCard", label: "Não, só quero comprar", sub: "", nextStep: "payment_method" }
       ]
     },
     {
       id: "payment_method",
-      title: "Qual a sua forma de pagamento preferida?",
-      subtitle: "Temos condições especiais para fechar hoje mesmo em Petrolina:",
+      title: "Como prefere pagar?",
+      subtitle: "Pix com desconto ou até 18x no cartão.",
       shortLabel: "Forma de Pagamento",
       options: [
-        { id: "pagto-pix", icon: "sparkles", label: "À Vista no Pix (Melhor Preço)", sub: "Desconto máximo e liberação imediata", nextStep: "buy_urgency" },
-        { id: "pagto-cartao", icon: "creditCard", label: "Cartão de Crédito Parcelado", sub: "Parcelamento facilitado em até 12x ou 18x", nextStep: "buy_urgency" },
-        { id: "pagto-misto", icon: "tradein", label: "Entrada (Pix/Aparelho) + Cartão", sub: "Abata o valor com entrada e parcele o restante", nextStep: "buy_urgency" },
-        { id: "pagto-duvidas", icon: "message", label: "Quero simular parcelas no WhatsApp", sub: "Atendente enviará tabela com valores e opções", nextStep: "buy_urgency" }
-      ]
-    },
-    {
-      id: "buy_urgency",
-      title: "Qual é a sua previsão para a compra?",
-      subtitle: "Assim reservamos a unidade em estoque no sistema:",
-      shortLabel: "Previsão de Compra",
-      options: [
-        { id: "urgencia-hoje", icon: "clock", label: "Quero comprar hoje / retirar na loja", sub: "Estoque reservado e atendimento prioritário", nextStep: "unit" },
-        { id: "urgencia-esta-semana", icon: "calendar", label: "Pretendo fechar esta semana", sub: "Separar modelo na unidade de preferência", nextStep: "unit" },
-        { id: "urgencia-pesquisando", icon: "message", label: "Pesquisando para os próximos dias", sub: "Quero receber valores, fotos e disponibilidade", nextStep: "unit" }
+        { id: "pagto-pix", icon: "sparkles", label: "Pix à vista", sub: "Melhor preço", nextStep: "unit" },
+        { id: "pagto-cartao", icon: "creditCard", label: "Cartão em até 18x", sub: "", nextStep: "unit" },
+        { id: "pagto-misto", icon: "tradein", label: "Entrada + cartão", sub: "Parte no Pix e o resto no cartão", nextStep: "unit" }
       ]
     },
     {
@@ -746,8 +665,8 @@
           config.feedbacks = JSON.parse(JSON.stringify(DEFAULT_CONFIG.feedbacks || []));
         }
         config.funnels = Object.assign({}, DEFAULT_CONFIG.funnels, parsed.funnels || {});
-        const FUNNEL_VERSION = 12;
-        if (!parsed.funnel_version || parsed.funnel_version < FUNNEL_VERSION || !config.funnels.buy || config.funnels.buy.length < 12) {
+        const FUNNEL_VERSION = 13;
+        if (!parsed.funnel_version || parsed.funnel_version < FUNNEL_VERSION || !config.funnels.buy || !config.funnels.buy.some(st => st.id === 'android_brand')) {
           config.funnels.buy = JSON.parse(JSON.stringify(DEFAULT_BUY_FUNNEL));
           config.funnels.repair = JSON.parse(JSON.stringify(DEFAULT_REPAIR_FUNNEL));
           config.funnel_version = FUNNEL_VERSION;
@@ -801,7 +720,7 @@
           // Funil de manutenção salvo antes dos modelos exatos: mantém o novo padrão
           if (!hasExactModelOptions(remote.repair)) delete remote.repair;
           // Funil de compra salvo antes dos modelos exatos e da cor: mantém o novo padrão
-          if (!hasExactModelOptions(remote.buy) || !remote.buy.some(st => st.id === 'color_pref')) delete remote.buy;
+          if (!Array.isArray(remote.buy) || !remote.buy.some(st => st.id === 'android_brand')) delete remote.buy;
           AppConfig.funnels = Object.assign({}, AppConfig.funnels, remote);
           changed = true;
         }
@@ -1281,7 +1200,14 @@
       const prod = preset.product;
       const info = BRAND_INFO[productBrand(prod)] || BRAND_INFO.outros;
       QuizState.product = prod.title;
-      QuizState.answers.platform = info.quizPlatform;
+      // Funil de compra: primeiro "iPhone ou Android", depois a marca do Android
+      if (info.quizPlatform === 'apple') {
+        QuizState.answers.platform = 'apple';
+      } else {
+        QuizState.answers.platform = 'android';
+        QuizState.answers.android_brand = info.quizPlatform;
+        if (!info.quizModelStep) QuizState.answers.android_brand__modelo = prod.title;
+      }
       if (info.quizModelStep && prod.quizModel) {
         QuizState.answers[info.quizModelStep] = prod.quizModel;
         QuizState.answers[`${info.quizModelStep}__modelo`] = prod.title;
@@ -1624,6 +1550,7 @@
   // Respostas em versão curta para a mensagem do WhatsApp (o atendente entende num relance)
   const SHORT_ANSWERS = {
     'motorola_outro': 'Motorola ou outro modelo',
+    'seminovo': 'Seminovo', 'novo-ou-seminovo': 'Novo ou seminovo', 'android': 'Android',
     'semi-128': 'Seminovo 128 GB', 'semi-256': 'Seminovo 256 GB', 'semi-512': 'Seminovo 512 GB ou mais', 'novo-lacrado': 'Novo lacrado',
     'estado-impecavel': 'impecável', 'estado-marcas-leves': 'marcas leves de uso', 'estado-tela-trincada': 'tela trincada ou bateria fraca', 'estado-defeito': 'com defeito / não liga',
     'pagto-pix': 'Pix à vista', 'pagto-cartao': 'Cartão parcelado', 'pagto-misto': 'Entrada + cartão', 'pagto-duvidas': 'Quer simular parcelas',
@@ -1662,7 +1589,7 @@
       const buyModelSteps = ['apple_models', 'samsung_models', 'xiaomi_models'];
       const exactBuy = buyModelSteps.find(id => a[id] && a[`${id}__modelo`]);
       let model = QuizState.product || (exactBuy ? a[`${exactBuy}__modelo`] : firstAnswer(buyModelSteps));
-      if (!model) model = a.platform ? shortAnswer('platform') : 'um aparelho (a definir)';
+      if (!model) model = a.android_brand__modelo || (a.android_brand ? shortAnswer('android_brand') : '') || (a.platform ? shortAnswer('platform') : '') || 'um aparelho (a definir)';
       const cond = shortAnswer('condition_storage');
       const color = a.color_pref ? (a.color_pref__modelo || 'Sem preferência') : '';
       const wantsTrade = a.tradein === 'sim-troca';
@@ -1670,7 +1597,7 @@
       if (wantsTrade) {
         const tSteps = ['tradein_apple_models', 'tradein_samsung_models', 'tradein_xiaomi_models'];
         const tExact = tSteps.find(id => a[id] && a[`${id}__modelo`]);
-        const tModel = (tExact ? a[`${tExact}__modelo`] : firstAnswer(tSteps)) || shortAnswer('tradein_device') || 'aparelho usado';
+        const tModel = a.tradein__modelo || (tExact ? a[`${tExact}__modelo`] : firstAnswer(tSteps)) || shortAnswer('tradein_device') || 'aparelho usado';
         const tCond = shortAnswer('tradein_condition');
         trade = tCond ? `${tModel} (${tCond})` : tModel;
       }
