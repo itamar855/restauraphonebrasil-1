@@ -66,47 +66,74 @@ const { chromium, devices } = require('playwright');
   await page.evaluate(() => window.scrollBy(0, -120));
   await shot('catalogo-aberto');
 
-  // 1) Compra a partir do iPhone 15 Pro Max, com troca
+  const typeIn = async (optText, value) => {
+    await page.locator('.quiz-option-card', { hasText: optText }).first().click();
+    await page.waitForTimeout(300);
+    await page.fill('.quiz-option-card.expanded .quiz-exact-input', value);
+    await page.locator('.quiz-option-card.expanded .quiz-exact-confirm').click();
+    await page.waitForTimeout(400);
+  };
+  const countSteps = async () => (await page.textContent('#quizStepLabel')) || '';
+
+  // 1) Compra a partir do iPhone 15 Pro Max (catálogo), com troca
   await row15.locator('.btn-product-quiz').click();
   await page.waitForTimeout(400);
   await typeName('Ana');
   await shot('quiz-compra-condicao');
-  await pick('256 GB');
-  await shot('quiz-compra-cor');
-  await page.locator('.quiz-option-card', { hasText: 'Tenho uma cor de preferência' }).click();
-  await page.waitForTimeout(300);
-  await shot('quiz-compra-cor-aberta');
-  await chip('Azul');
-  await pick('Sim! Quero dar meu aparelho');
-  await pick('Apple iPhone');
-  await page.locator('.quiz-option-card', { has: page.locator('strong', { hasText: /^iPhone 12$/ }) }).click();
-  await page.waitForTimeout(300);
-  await chip('iPhone 12 Pro Max');
-  await pick('Marcas Leves');
-  await pick('Pix');
-  await pick('comprar hoje');
+  await pick('Seminovo revisado');
+  await shot('quiz-compra-troca');
+  await typeIn('Sim, tenho um usado', 'iPhone 12 Pro Max');
+  await pick('Pix à vista');
   await pick('Vila Eulália');
   await shot('quiz-compra-resumo');
   console.log('\n===== MENSAGEM COMPRA (catálogo) =====\n' + await readMessage());
   await page.click('#quizCloseBtn');
 
-  // 1b) Compra pelo botão do topo: iPhone 13 mini, sem preferência de cor, sem troca
-  await page.evaluate(() => window.scrollTo(0, 0)); await page.locator('.hero-ctas .open-buy-quiz, .hero-ctas [class*=buy]').first().click();
-  await page.waitForTimeout(400);
-  await typeName('Duda');
-  await pick('Linha Apple');
+  // 1b) Compra pelo botão do topo: iPhone 13 mini, sem troca
+  const openBuy = async name => {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('.hero-ctas .open-buy-quiz').first().click();
+    await page.waitForTimeout(400);
+    await typeName(name);
+  };
+  await openBuy('Duda');
+  await shot('quiz-compra-iphone-ou-android');
+  console.log('Opções da 1ª pergunta:', await page.$$eval('.quiz-option-card strong', els => els.map(e => e.textContent)));
+  await pick('iPhone');
   await shot('quiz-compra-geracoes');
-  console.log('Gerações no quiz de compra:', await page.$$eval('.quiz-option-card strong', els => els.map(e => e.textContent)));
   await page.locator('.quiz-option-card', { has: page.locator('strong', { hasText: /^iPhone 13$/ }) }).click();
   await page.waitForTimeout(300);
   await chip('iPhone 13 mini');
-  await pick('128 GB');
-  await pick('Sem preferência de cor');
-  await pick('Não, quero apenas comprar');
-  await pick('Pix');
-  await pick('comprar hoje');
+  await pick('Novo lacrado');
+  await pick('Não, só quero comprar');
+  console.log('Etapa do pagamento:', await countSteps());
+  await pick('Cartão em até 18x');
   await pick('Vila Eulália');
-  console.log('\n===== MENSAGEM COMPRA (topo) =====\n' + await readMessage());
+  console.log('\n===== MENSAGEM COMPRA (iPhone) =====\n' + await readMessage());
+  await page.click('#quizCloseBtn');
+
+  // 1c) Android: Samsung da lista
+  await openBuy('Bruno');
+  await pick('Android');
+  await shot('quiz-compra-marca-android');
+  await pick('Samsung Galaxy');
+  await pick('Galaxy A55');
+  await pick('Quero ver os dois');
+  await pick('Não, só quero comprar');
+  await pick('Entrada + cartão');
+  await pick('Santa Luzia');
+  console.log('\n===== MENSAGEM COMPRA (Samsung) =====\n' + await readMessage());
+  await page.click('#quizCloseBtn');
+
+  // 1d) Android: outra marca digitada
+  await openBuy('Lia');
+  await pick('Android');
+  await typeIn('Motorola, Realme ou outra', 'Moto G85');
+  await pick('Seminovo revisado');
+  await typeIn('Sim, tenho um usado', 'Galaxy A32');
+  await pick('Pix à vista');
+  await pick('Vila Eulália');
+  console.log('\n===== MENSAGEM COMPRA (outra marca) =====\n' + await readMessage());
   await page.click('#quizCloseBtn');
 
   // 2) Manutenção pelo botão do topo: escolhe a geração e depois o modelo exato
