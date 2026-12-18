@@ -30,9 +30,21 @@ const SITE = "https://www.restaurasphonebrasil.com.br";
 const ETAPAS = ["novo", "qualificado", "comprou", "consertou", "desqualificado"];
 const LEAD_MAX_IDADE_MS = 60 * 60 * 1000; // o "Lead" do servidor só vale até 1h depois do clique
 
+// Chave de serviço: a antiga (service_role) ou a nova (sb_secret_...), a que existir.
+function chaveDeServico() {
+  const antiga = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (antiga) return antiga;
+  try {
+    const novas = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+    return novas.default || Object.values(novas)[0] || "";
+  } catch {
+    return "";
+  }
+}
+
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  chaveDeServico() as string,
   { auth: { persistSession: false } },
 );
 
