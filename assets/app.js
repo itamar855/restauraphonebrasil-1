@@ -24,14 +24,23 @@
     },
     {
       id: "platform",
-      title: "Qual marca de smartphone você procura?",
-      subtitle: "Selecione a marca desejada para ver os modelos disponíveis:",
-      shortLabel: "Marca Procurada",
+      title: "iPhone ou Android?",
+      subtitle: "Escolha o tipo de celular que você procura.",
+      shortLabel: "iPhone ou Android",
       options: [
-        { id: "apple", icon: "apple", label: "Linha Apple (iPhone)", sub: "iPhone XR ao 18 Pro Max • Novos & Seminovos com Garantia", nextStep: "apple_models" },
-        { id: "xiaomi", icon: "box", label: "Toda Linha Xiaomi Lacrada", sub: "Redmi Note, POCO, Linha Flagship • 100% Novos Lacrados", nextStep: "xiaomi_models" },
-        { id: "samsung", icon: "sparkles", label: "Samsung Galaxy", sub: "Linha S (S24 Ultra), Linha A (A55/A35) e Dobráveis", nextStep: "samsung_models" },
-        { id: "motorola_outro", icon: "smartphone", label: "Motorola ou Outro Smartphone", sub: "Edge, Moto G e outros modelos multimarcas", nextStep: "condition_storage" }
+        { id: "apple", icon: "apple", label: "iPhone", sub: "Novos e seminovos, do XR ao 18 Pro Max", nextStep: "apple_models" },
+        { id: "android", icon: "android", label: "Android", sub: "Samsung, Xiaomi, Motorola e outros", nextStep: "android_brand" }
+      ]
+    },
+    {
+      id: "android_brand",
+      title: "Qual marca?",
+      subtitle: "Escolha a marca do Android que você procura.",
+      shortLabel: "Marca Android",
+      options: [
+        { id: "samsung", icon: "sparkles", label: "Samsung Galaxy", sub: "Linha S, Linha A e dobráveis", nextStep: "samsung_models" },
+        { id: "xiaomi", icon: "box", label: "Xiaomi, Redmi ou POCO", sub: "Toda a linha lacrada", nextStep: "xiaomi_models" },
+        { id: "motorola_outro", icon: "smartphone", label: "Motorola, Realme ou outra", sub: "Digite o modelo que procura", nextStep: "condition_storage", input: true, inputPlaceholder: "Ex.: Moto G85, Realme C75" }
       ]
     },
     {
@@ -82,124 +91,34 @@
     },
     {
       id: "condition_storage",
-      title: "Condição do aparelho e capacidade de armazenamento:",
-      subtitle: "Todos os nossos seminovos passam por 32 testes técnicos com garantia real.",
-      shortLabel: "Condição & Armazenamento",
+      title: "Novo ou seminovo?",
+      subtitle: "Todo seminovo é revisado em 32 pontos e tem garantia da loja.",
+      shortLabel: "Novo ou Seminovo",
       options: [
-        { id: "semi-128", icon: "shieldCheck", label: "Seminovo Premium — 128 GB", sub: "Aparelho 100% revisado com garantia de loja", nextStep: "color_pref" },
-        { id: "semi-256", icon: "shieldCheck", label: "Seminovo Premium — 256 GB", sub: "Espaço ideal para fotos, vídeos e aplicativos", nextStep: "color_pref" },
-        { id: "semi-512", icon: "shieldCheck", label: "Seminovo Premium — 512 GB+", sub: "Armazenamento máximo para uso intenso", nextStep: "color_pref" },
-        { id: "novo-lacrado", icon: "box", label: "Novo Lacrado de Fábrica", sub: "Garantia oficial do fabricante de 1 ano", nextStep: "color_pref" }
-      ]
-    },
-    {
-      id: "color_pref",
-      title: "Tem preferência de cor?",
-      subtitle: "Se não tiver, mostramos as cores disponíveis no WhatsApp.",
-      hint: "A disponibilidade de cada cor é confirmada no atendimento.",
-      shortLabel: "Cor de preferência",
-      options: [
-        { id: "cor-sem-preferencia", icon: "sparkles", label: "Sem preferência de cor", sub: "Qualquer cor disponível serve", nextStep: "tradein" },
-        { id: "cor-escolher", icon: "smartphone", label: "Tenho uma cor de preferência", sub: "Toque para escolher a cor", nextStep: "tradein", variants: ["Preto", "Branco", "Prata", "Cinza / Grafite", "Azul", "Titânio natural", "Dourado", "Rosa", "Verde", "Roxo", "Laranja", "Vermelho", "Amarelo"] },
-        { id: "cor-outra", icon: "tools", label: "Outra cor", sub: "Digite a cor", nextStep: "tradein", input: true, inputPlaceholder: "Ex.: Azul-claro, Lavanda" }
+        { id: "novo-lacrado", icon: "box", label: "Novo lacrado", sub: "Garantia de 1 ano do fabricante", nextStep: "tradein" },
+        { id: "seminovo", icon: "shieldCheck", label: "Seminovo revisado", sub: "Mais em conta, com garantia da loja", nextStep: "tradein" },
+        { id: "novo-ou-seminovo", icon: "sparkles", label: "Quero ver os dois", sub: "A loja te mostra as opções e os preços", nextStep: "tradein" }
       ]
     },
     {
       id: "tradein",
-      title: "Deseja dar seu smartphone atual como entrada no pagamento?",
-      subtitle: "Avaliação rápida e justa na hora em Petrolina para abater no valor final.",
-      shortLabel: "Aceita Troca (Trade-in)",
+      title: "Vai dar um celular usado na troca?",
+      subtitle: "Seu usado entra como parte do pagamento.",
+      shortLabel: "Usado na Troca",
       options: [
-        { id: "sim-troca", icon: "tradein", label: "Sim! Quero dar meu aparelho na troca", sub: "Avaliamos seu iPhone ou Android usado na hora", nextStep: "tradein_device" },
-        { id: "nao-troca", icon: "creditCard", label: "Não, quero apenas comprar", sub: "Pagamento via Pix com desconto ou até 18x no cartão", nextStep: "payment_method" }
-      ]
-    },
-    {
-      id: "tradein_device",
-      title: "Qual é a marca do seu celular atual que entrará na troca?",
-      subtitle: "Selecione a marca do seu aparelho usado para vermos a estimativa:",
-      shortLabel: "Marca do Usado",
-      options: [
-        { id: "troca-marca-apple", icon: "apple", label: "Apple iPhone", sub: "Maior valorização de entrada na troca por outro aparelho", nextStep: "tradein_apple_models" },
-        { id: "troca-marca-samsung", icon: "smartphone", label: "Samsung Galaxy", sub: "Aceitamos Linha S, Linha A e outros como parte do pagamento", nextStep: "tradein_samsung_models" },
-        { id: "troca-marca-xiaomi", icon: "box", label: "Xiaomi / Redmi / POCO", sub: "Avaliação justa e rápida na hora na loja", nextStep: "tradein_xiaomi_models" },
-        { id: "troca-marca-motorola", icon: "tools", label: "Motorola ou Outra Marca", sub: "Avaliamos seu aparelho no balcão da unidade", nextStep: "tradein_condition" }
-      ]
-    },
-    {
-      id: "tradein_apple_models",
-      title: "Qual modelo de iPhone você tem para dar na troca?",
-      subtitle: "Toque na geração e escolha o modelo exato para adiantarmos a avaliação:",
-      shortLabel: "Modelo do Aparelho Usado",
-      options: [
-        { id: "meu-ip-18", icon: "sparkles", label: "iPhone 18", sub: "18 Pro ou 18 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 18 Pro", "iPhone 18 Pro Max"] },
-        { id: "meu-ip-17", icon: "sparkles", label: "iPhone 17", sub: "17e, 17, Air, 17 Pro ou 17 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 17e", "iPhone 17", "iPhone Air", "iPhone 17 Pro", "iPhone 17 Pro Max"] },
-        { id: "meu-ip-16", icon: "smartphone", label: "iPhone 16", sub: "16e, 16, 16 Plus, 16 Pro ou 16 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 16e", "iPhone 16", "iPhone 16 Plus", "iPhone 16 Pro", "iPhone 16 Pro Max"] },
-        { id: "meu-ip-15", icon: "smartphone", label: "iPhone 15", sub: "15, 15 Plus, 15 Pro ou 15 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 15", "iPhone 15 Plus", "iPhone 15 Pro", "iPhone 15 Pro Max"] },
-        { id: "meu-ip-14", icon: "smartphone", label: "iPhone 14", sub: "14, 14 Plus, 14 Pro ou 14 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 14", "iPhone 14 Plus", "iPhone 14 Pro", "iPhone 14 Pro Max"] },
-        { id: "meu-ip-13", icon: "smartphone", label: "iPhone 13", sub: "13 mini, 13, 13 Pro ou 13 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 13 mini", "iPhone 13", "iPhone 13 Pro", "iPhone 13 Pro Max"] },
-        { id: "meu-ip-12", icon: "smartphone", label: "iPhone 12", sub: "12 mini, 12, 12 Pro ou 12 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 12 mini", "iPhone 12", "iPhone 12 Pro", "iPhone 12 Pro Max"] },
-        { id: "meu-ip-11", icon: "smartphone", label: "iPhone 11", sub: "11, 11 Pro ou 11 Pro Max", nextStep: "tradein_condition", variants: ["iPhone 11", "iPhone 11 Pro", "iPhone 11 Pro Max"] },
-        { id: "meu-ip-xr-xs-x", icon: "smartphone", label: "iPhone X, XR ou XS", sub: "Aceitamos mesmo com marcas de uso", nextStep: "tradein_condition", variants: ["iPhone X", "iPhone XR", "iPhone XS", "iPhone XS Max"] },
-        { id: "meu-ip-8-7-se", icon: "tools", label: "iPhone 7, 8 Plus ou SE", sub: "Avaliação para troca de entrada", nextStep: "tradein_condition" }
-      ]
-    },
-    {
-      id: "tradein_samsung_models",
-      title: "Qual modelo Samsung você tem para dar na troca?",
-      subtitle: "Aceitamos Samsung Galaxy na troca por iPhone ou Xiaomi:",
-      shortLabel: "Modelo do Aparelho Usado",
-      options: [
-        { id: "meu-sam-s", icon: "sparkles", label: "Linha Galaxy S (S20, S21, S22 ou S23)", sub: "Excelente valorização no balcão", nextStep: "tradein_condition" },
-        { id: "meu-sam-a", icon: "smartphone", label: "Linha Galaxy A (A10 ao A54)", sub: "Abate no valor para você pegar um modelo superior", nextStep: "tradein_condition" },
-        { id: "meu-sam-note-m", icon: "smartphone", label: "Linha Galaxy Note, M ou Z", sub: "Avaliamos na hora em Petrolina", nextStep: "tradein_condition" },
-        { id: "meu-sam-outro", icon: "tools", label: "Outro modelo Samsung", sub: "Atendente avalia no WhatsApp", nextStep: "tradein_condition" }
-      ]
-    },
-    {
-      id: "tradein_xiaomi_models",
-      title: "Qual modelo Xiaomi você tem para dar na troca?",
-      subtitle: "Avaliamos seu Xiaomi usado na hora:",
-      shortLabel: "Modelo do Aparelho Usado",
-      options: [
-        { id: "meu-xiao-note", icon: "smartphone", label: "Linha Redmi Note (Note 9, 10, 11 ou 12)", sub: "Boa valorização para troca", nextStep: "tradein_condition" },
-        { id: "meu-xiao-poco", icon: "box", label: "Linha POCO (X3, X4, X5, F3, etc.)", sub: "Aceitamos para abater no valor final", nextStep: "tradein_condition" },
-        { id: "meu-xiao-outro", icon: "tools", label: "Outro modelo Xiaomi", sub: "Consulte avaliação rápida", nextStep: "tradein_condition" }
-      ]
-    },
-    {
-      id: "tradein_condition",
-      title: "Qual o estado de conservação do seu aparelho usado?",
-      subtitle: "Assim o atendente já adianta uma pré-avaliação realista para você:",
-      shortLabel: "Estado do Usado",
-      options: [
-        { id: "estado-impecavel", icon: "shieldCheck", label: "Impecável / Sem Marcas", sub: "Tela e traseira 100% intactas, bateria boa", nextStep: "payment_method" },
-        { id: "estado-marcas-leves", icon: "smartphone", label: "Marcas Leves de Uso", sub: "Pequenos riscos comuns, tudo funcionando 100%", nextStep: "payment_method" },
-        { id: "estado-tela-trincada", icon: "screenBroken", label: "Tela Trincada ou Bateria Baixa", sub: "Aparelho funciona, mas precisa de manutenção", nextStep: "payment_method" },
-        { id: "estado-defeito", icon: "tools", label: "Com Defeito / Não Liga", sub: "Avaliação técnica para entrada", nextStep: "payment_method" }
+        { id: "sim-troca", icon: "tradein", label: "Sim, tenho um usado", sub: "Digite o modelo do seu celular atual", nextStep: "payment_method", input: true, inputPlaceholder: "Ex.: iPhone 11, Galaxy A32" },
+        { id: "nao-troca", icon: "creditCard", label: "Não, só quero comprar", sub: "", nextStep: "payment_method" }
       ]
     },
     {
       id: "payment_method",
-      title: "Qual a sua forma de pagamento preferida?",
-      subtitle: "Temos condições especiais para fechar hoje mesmo em Petrolina:",
+      title: "Como prefere pagar?",
+      subtitle: "Pix com desconto ou até 18x no cartão.",
       shortLabel: "Forma de Pagamento",
       options: [
-        { id: "pagto-pix", icon: "sparkles", label: "À Vista no Pix (Melhor Preço)", sub: "Desconto máximo e liberação imediata", nextStep: "buy_urgency" },
-        { id: "pagto-cartao", icon: "creditCard", label: "Cartão de Crédito Parcelado", sub: "Parcelamento facilitado em até 12x ou 18x", nextStep: "buy_urgency" },
-        { id: "pagto-misto", icon: "tradein", label: "Entrada (Pix/Aparelho) + Cartão", sub: "Abata o valor com entrada e parcele o restante", nextStep: "buy_urgency" },
-        { id: "pagto-duvidas", icon: "message", label: "Quero simular parcelas no WhatsApp", sub: "Atendente enviará tabela com valores e opções", nextStep: "buy_urgency" }
-      ]
-    },
-    {
-      id: "buy_urgency",
-      title: "Qual é a sua previsão para a compra?",
-      subtitle: "Assim reservamos a unidade em estoque no sistema:",
-      shortLabel: "Previsão de Compra",
-      options: [
-        { id: "urgencia-hoje", icon: "clock", label: "Quero comprar hoje / retirar na loja", sub: "Estoque reservado e atendimento prioritário", nextStep: "unit" },
-        { id: "urgencia-esta-semana", icon: "calendar", label: "Pretendo fechar esta semana", sub: "Separar modelo na unidade de preferência", nextStep: "unit" },
-        { id: "urgencia-pesquisando", icon: "message", label: "Pesquisando para os próximos dias", sub: "Quero receber valores, fotos e disponibilidade", nextStep: "unit" }
+        { id: "pagto-pix", icon: "sparkles", label: "Pix à vista", sub: "Melhor preço", nextStep: "unit" },
+        { id: "pagto-cartao", icon: "creditCard", label: "Cartão em até 18x", sub: "", nextStep: "unit" },
+        { id: "pagto-misto", icon: "tradein", label: "Entrada + cartão", sub: "Parte no Pix e o resto no cartão", nextStep: "unit" }
       ]
     },
     {
@@ -746,8 +665,8 @@
           config.feedbacks = JSON.parse(JSON.stringify(DEFAULT_CONFIG.feedbacks || []));
         }
         config.funnels = Object.assign({}, DEFAULT_CONFIG.funnels, parsed.funnels || {});
-        const FUNNEL_VERSION = 12;
-        if (!parsed.funnel_version || parsed.funnel_version < FUNNEL_VERSION || !config.funnels.buy || config.funnels.buy.length < 12) {
+        const FUNNEL_VERSION = 13;
+        if (!parsed.funnel_version || parsed.funnel_version < FUNNEL_VERSION || !config.funnels.buy || !config.funnels.buy.some(st => st.id === 'android_brand')) {
           config.funnels.buy = JSON.parse(JSON.stringify(DEFAULT_BUY_FUNNEL));
           config.funnels.repair = JSON.parse(JSON.stringify(DEFAULT_REPAIR_FUNNEL));
           config.funnel_version = FUNNEL_VERSION;
@@ -801,7 +720,7 @@
           // Funil de manutenção salvo antes dos modelos exatos: mantém o novo padrão
           if (!hasExactModelOptions(remote.repair)) delete remote.repair;
           // Funil de compra salvo antes dos modelos exatos e da cor: mantém o novo padrão
-          if (!hasExactModelOptions(remote.buy) || !remote.buy.some(st => st.id === 'color_pref')) delete remote.buy;
+          if (!Array.isArray(remote.buy) || !remote.buy.some(st => st.id === 'android_brand')) delete remote.buy;
           AppConfig.funnels = Object.assign({}, AppConfig.funnels, remote);
           changed = true;
         }
@@ -955,6 +874,41 @@
     return `\n\n🔖 Código do atendimento: *${code}* (${parts.join(' · ')})`;
   }
 
+  // Cookies da Meta (_fbp e _fbc). Se o _fbc não existir mas o cliente veio de um anúncio,
+  // monta o valor a partir do fbclid guardado (formato fb.1.<timestamp>.<fbclid>).
+  function getMetaBrowserIds() {
+    const cookie = (name) => {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    };
+    const fbp = cookie('_fbp');
+    let fbc = cookie('_fbc');
+    if (!fbc) {
+      const touch = [TrafficData && TrafficData.ultimo, TrafficData && TrafficData.primeiro].find(t => t && t.fbclid);
+      if (touch) {
+        const ts = Date.parse(touch.em) || Date.now();
+        fbc = `fb.1.${ts}.${touch.fbclid}`;
+      }
+    }
+    return { fbp: fbp.slice(0, 200), fbc: fbc.slice(0, 300) };
+  }
+
+  // Manda o mesmo "Lead" também pelo servidor (Edge Function meta-conversoes).
+  // Usa o código RP como ID, igual ao Pixel, então a Meta não conta em dobro.
+  // Se a função ainda não estiver publicada, só falha em silêncio.
+  function sendServerLead(code) {
+    const sb = AppConfig.supabase || {};
+    if (!sb.url || !sb.anonKey || !window.fetch) return;
+    try {
+      fetch(`${sb.url.replace(/\/$/, '')}/functions/v1/meta-conversoes`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', apikey: sb.anonKey, Authorization: `Bearer ${sb.anonKey}` },
+        body: JSON.stringify({ acao: 'lead', codigo: code })
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
   // Grava o lead no Supabase com a origem completa.
   // Se as colunas novas de rastreamento ainda não existirem no banco, grava sem elas
   // (a origem continua salva dentro de "answers._rastreamento").
@@ -992,12 +946,24 @@
       referrer: t.referrer || '',
       first_touch: first
     };
+    const metaIds = getMetaBrowserIds();
+    const metaExtra = {
+      fbp: metaIds.fbp,
+      fbc: metaIds.fbc,
+      user_agent: (navigator.userAgent || '').slice(0, 400)
+    };
     try {
-      let { error } = await supabaseClient.from('leads').insert([Object.assign({}, base, extra)]);
-      if (error && /column|schema cache|PGRST204/i.test(`${error.code} ${error.message}`)) {
+      const isColumnError = (e) => e && /column|schema cache|PGRST204/i.test(`${e.code} ${e.message}`);
+      let { error } = await supabaseClient.from('leads').insert([Object.assign({}, base, extra, metaExtra)]);
+      let withMeta = !error;
+      if (isColumnError(error)) {
+        ({ error } = await supabaseClient.from('leads').insert([Object.assign({}, base, extra)]));
+      }
+      if (isColumnError(error)) {
         ({ error } = await supabaseClient.from('leads').insert([base]));
       }
       if (error) throw error;
+      if (withMeta) sendServerLead(info.code);
       console.log(`Lead ${info.code} gravado no Supabase.`);
     } catch (err) {
       console.warn("Aviso ao gravar lead no Supabase:", err);
@@ -1264,7 +1230,14 @@
       const prod = preset.product;
       const info = BRAND_INFO[productBrand(prod)] || BRAND_INFO.outros;
       QuizState.product = prod.title;
-      QuizState.answers.platform = info.quizPlatform;
+      // Funil de compra: primeiro "iPhone ou Android", depois a marca do Android
+      if (info.quizPlatform === 'apple') {
+        QuizState.answers.platform = 'apple';
+      } else {
+        QuizState.answers.platform = 'android';
+        QuizState.answers.android_brand = info.quizPlatform;
+        if (!info.quizModelStep) QuizState.answers.android_brand__modelo = prod.title;
+      }
       if (info.quizModelStep && prod.quizModel) {
         QuizState.answers[info.quizModelStep] = prod.quizModel;
         QuizState.answers[`${info.quizModelStep}__modelo`] = prod.title;
@@ -1607,6 +1580,7 @@
   // Respostas em versão curta para a mensagem do WhatsApp (o atendente entende num relance)
   const SHORT_ANSWERS = {
     'motorola_outro': 'Motorola ou outro modelo',
+    'seminovo': 'Seminovo', 'novo-ou-seminovo': 'Novo ou seminovo', 'android': 'Android',
     'semi-128': 'Seminovo 128 GB', 'semi-256': 'Seminovo 256 GB', 'semi-512': 'Seminovo 512 GB ou mais', 'novo-lacrado': 'Novo lacrado',
     'estado-impecavel': 'impecável', 'estado-marcas-leves': 'marcas leves de uso', 'estado-tela-trincada': 'tela trincada ou bateria fraca', 'estado-defeito': 'com defeito / não liga',
     'pagto-pix': 'Pix à vista', 'pagto-cartao': 'Cartão parcelado', 'pagto-misto': 'Entrada + cartão', 'pagto-duvidas': 'Quer simular parcelas',
@@ -1645,7 +1619,7 @@
       const buyModelSteps = ['apple_models', 'samsung_models', 'xiaomi_models'];
       const exactBuy = buyModelSteps.find(id => a[id] && a[`${id}__modelo`]);
       let model = QuizState.product || (exactBuy ? a[`${exactBuy}__modelo`] : firstAnswer(buyModelSteps));
-      if (!model) model = a.platform ? shortAnswer('platform') : 'um aparelho (a definir)';
+      if (!model) model = a.android_brand__modelo || (a.android_brand ? shortAnswer('android_brand') : '') || (a.platform ? shortAnswer('platform') : '') || 'um aparelho (a definir)';
       const cond = shortAnswer('condition_storage');
       const color = a.color_pref ? (a.color_pref__modelo || 'Sem preferência') : '';
       const wantsTrade = a.tradein === 'sim-troca';
@@ -1653,7 +1627,7 @@
       if (wantsTrade) {
         const tSteps = ['tradein_apple_models', 'tradein_samsung_models', 'tradein_xiaomi_models'];
         const tExact = tSteps.find(id => a[id] && a[`${id}__modelo`]);
-        const tModel = (tExact ? a[`${tExact}__modelo`] : firstAnswer(tSteps)) || shortAnswer('tradein_device') || 'aparelho usado';
+        const tModel = a.tradein__modelo || (tExact ? a[`${tExact}__modelo`] : firstAnswer(tSteps)) || shortAnswer('tradein_device') || 'aparelho usado';
         const tCond = shortAnswer('tradein_condition');
         trade = tCond ? `${tModel} (${tCond})` : tModel;
       }
@@ -2098,7 +2072,7 @@
     if (!isAdminAuthenticated) {
       renderAdminPinScreen();
     } else {
-      renderAdminTab('units');
+      renderAdminTab('leads');
     }
   }
 
@@ -2115,7 +2089,7 @@
     isAdminAuthenticated = true;
     if (tabsContainer) tabsContainer.style.display = 'flex';
     if (footer) footer.style.display = 'flex';
-    renderAdminTab('units');
+    renderAdminTab('leads');
   }
 
   async function renderAdminPinScreen() {
@@ -2345,17 +2319,285 @@
     }
   }
 
-  let activeAdminTab = 'units';
+  let activeAdminTab = 'leads';
   let activeFunnelMode = 'buy';
   let activeFunnelView = 'chart';
 
-  function renderAdminTab(tab = 'units') {
+  // =========================================================
+  // ABA "LEADS & VENDAS": a equipe marca quem virou cliente
+  // e a Edge Function "meta-conversoes" avisa a Meta.
+  // =========================================================
+  const LEAD_STAGES = {
+    novo: { label: 'Novo', color: '#64748b', bg: '#f1f5f9' },
+    qualificado: { label: 'Qualificado', color: '#1d4ed8', bg: '#dbeafe' },
+    comprou: { label: 'Comprou', color: '#047857', bg: '#d1fae5' },
+    consertou: { label: 'Consertou', color: '#047857', bg: '#d1fae5' },
+    desqualificado: { label: 'Desqualificado', color: '#b91c1c', bg: '#fee2e2' }
+  };
+  const LeadsView = { rows: [], filter: 'todos', search: '', loading: false, error: '' };
+
+  function leadFunnelLabel(lead) {
+    if (lead.funnel_mode === 'buy') return 'Compra';
+    if (lead.funnel_mode === 'repair') return 'Conserto';
+    return 'WhatsApp';
+  }
+
+  function formatLeadDate(iso) {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  function formatBRL(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return '';
+    return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function formatPhoneBR(digits) {
+    const d = String(digits || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+    if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return d;
+  }
+
+  function leadMetaSummary(lead) {
+    const ev = lead.meta_eventos || {};
+    const names = { lead: 'Lead', qualificado: 'Qualificado', comprou: 'Compra', consertou: 'Conserto' };
+    const parts = Object.keys(names).filter(k => ev[k]).map(k => {
+      const e = ev[k];
+      return e.ok
+        ? `<span style="color:#047857;">${names[k]} ✓</span>`
+        : `<span style="color:#b91c1c;" title="${escapeHtml(e.erro || '')}">${names[k]} ✕</span>`;
+    });
+    return parts.length ? parts.join(' · ') : '<span style="color: var(--ink-muted);">nada enviado ainda</span>';
+  }
+
+  function leadMatchesFilter(lead) {
+    const st = lead.status || 'novo';
+    if (LeadsView.filter === 'todos') return true;
+    if (LeadsView.filter === 'vendas') return st === 'comprou' || st === 'consertou';
+    return st === LeadsView.filter;
+  }
+
+  async function loadLeads() {
+    if (!supabaseClient) { LeadsView.error = 'Sem conexão com o Supabase.'; return; }
+    LeadsView.loading = true;
+    LeadsView.error = '';
+    try {
+      let q = supabaseClient.from('leads').select('*').order('created_at', { ascending: false }).limit(200);
+      const term = LeadsView.search.replace(/[^\p{L}\p{N}\s-]/gu, '').trim();
+      if (term) q = q.or(`lead_code.ilike.%${term}%,customer_name.ilike.%${term}%,telefone.ilike.%${term.replace(/\D/g, '') || term}%`);
+      let { data, error } = await q;
+      if (error && /telefone/.test(error.message || '') && term) {
+        ({ data, error } = await supabaseClient.from('leads').select('*').or(`lead_code.ilike.%${term}%,customer_name.ilike.%${term}%`).order('created_at', { ascending: false }).limit(200));
+      }
+      if (error) throw error;
+      LeadsView.rows = data || [];
+    } catch (err) {
+      LeadsView.error = 'Não consegui carregar os leads: ' + (err.message || err);
+    } finally {
+      LeadsView.loading = false;
+    }
+  }
+
+  function renderLeadCard(lead) {
+    const st = LEAD_STAGES[lead.status] || LEAD_STAGES.novo;
+    const code = escapeHtml(lead.lead_code || '');
+    const isRepair = lead.funnel_mode === 'repair';
+    const valor = lead.valor !== null && lead.valor !== undefined ? String(lead.valor).replace('.', ',') : '';
+    return `
+      <div class="lead-card" data-code="${code}">
+        <div class="lead-card-top">
+          <strong class="lead-code">${code || '(sem código)'}</strong>
+          <span class="lead-pill" style="color:${st.color}; background:${st.bg};">${st.label}</span>
+          <span class="lead-pill">${leadFunnelLabel(lead)}</span>
+          <span class="lead-pill">${escapeHtml(lead.origem || lead.utm_source || 'Direto')}</span>
+          <span class="lead-date">${formatLeadDate(lead.created_at)}</span>
+        </div>
+        <div class="lead-desc">
+          ${lead.customer_name ? `<strong>${escapeHtml(lead.customer_name)}</strong> · ` : ''}${escapeHtml(lead.customer_interest || '')}
+          ${lead.target_unit ? ` · <span style="color: var(--ink-muted);">${escapeHtml(lead.target_unit)}</span>` : ''}
+          ${lead.utm_campaign ? `<br><span style="color: var(--ink-muted); font-size: 0.76rem;">Campanha: ${escapeHtml(lead.utm_campaign)}</span>` : ''}
+        </div>
+        ${lead.lead_code ? `
+        <div class="lead-fields">
+          <label>Telefone do cliente
+            <input type="tel" class="admin-input lead-phone" inputmode="tel" placeholder="(87) 99999-9999" value="${escapeHtml(formatPhoneBR(lead.telefone))}">
+          </label>
+          <label>Valor (R$)
+            <input type="text" class="admin-input lead-value" inputmode="decimal" placeholder="${isRepair ? 'ex.: 250' : 'ex.: 3.200'}" value="${escapeHtml(valor)}">
+          </label>
+        </div>
+        <div class="lead-actions">
+          <button type="button" class="lead-btn" data-stage="qualificado">✓ Qualificado</button>
+          <button type="button" class="lead-btn lead-btn-win" data-stage="comprou">💰 Comprou</button>
+          <button type="button" class="lead-btn lead-btn-win" data-stage="consertou">🔧 Consertou</button>
+          <button type="button" class="lead-btn lead-btn-lose" data-stage="desqualificado">✕ Desqualificado</button>
+        </div>
+        <div class="lead-meta">Meta: ${leadMetaSummary(lead)}</div>
+        <div class="lead-msg" role="status"></div>
+        ` : '<div class="lead-meta">Lead antigo, sem código RP: não dá para enviar à Meta.</div>'}
+      </div>`;
+  }
+
+  function renderLeadsList() {
+    const list = document.getElementById('leads_list');
+    const stats = document.getElementById('leads_stats');
+    if (!list) return;
+    if (LeadsView.loading) { list.innerHTML = '<p style="color: var(--ink-muted);">Carregando leads…</p>'; return; }
+    if (LeadsView.error) { list.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(LeadsView.error)}</p>`; return; }
+    const rows = LeadsView.rows.filter(leadMatchesFilter);
+    if (stats) {
+      const all = LeadsView.rows;
+      const count = (fn) => all.filter(fn).length;
+      const sales = all.filter(l => l.status === 'comprou' || l.status === 'consertou');
+      const total = sales.reduce((s, l) => s + (Number(l.valor) || 0), 0);
+      stats.innerHTML = `
+        <span><strong>${all.length}</strong> leads</span>
+        <span><strong>${count(l => l.status === 'qualificado')}</strong> qualificados</span>
+        <span><strong>${count(l => l.status === 'comprou')}</strong> compras</span>
+        <span><strong>${count(l => l.status === 'consertou')}</strong> consertos</span>
+        <span><strong>${formatBRL(total)}</strong> faturado</span>`;
+    }
+    list.innerHTML = rows.length ? rows.map(renderLeadCard).join('') : '<p style="color: var(--ink-muted);">Nenhum lead aqui.</p>';
+  }
+
+  async function saveLeadStage(card, stage) {
+    const code = card.getAttribute('data-code');
+    const phoneRaw = card.querySelector('.lead-phone').value.trim();
+    const valueRaw = card.querySelector('.lead-value').value.trim();
+    const msg = card.querySelector('.lead-msg');
+    const show = (text, ok) => { msg.textContent = text; msg.style.color = ok ? '#047857' : '#b91c1c'; };
+    const phoneDigits = phoneRaw.replace(/\D/g, '');
+    if (phoneRaw && (phoneDigits.length < 10 || phoneDigits.length > 13)) { show('Telefone incompleto. Use DDD + número.', false); return; }
+    const value = valueRaw ? Number(valueRaw.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) : null;
+    if (valueRaw && !Number.isFinite(value)) { show('Valor inválido.', false); return; }
+    if ((stage === 'comprou' || stage === 'consertou') && !(value > 0)) { show('Coloque o valor da venda ou do conserto.', false); return; }
+
+    card.querySelectorAll('.lead-btn').forEach(b => { b.disabled = true; });
+    show('Salvando…', true);
+    const body = { acao: 'etapa', codigo: code, etapa: stage, telefone: phoneRaw, valor: value };
+    let result = null;
+    let fnError = '';
+    let fnStatus = 0;
+    try {
+      const { data, error } = await supabaseClient.functions.invoke('meta-conversoes', { body });
+      if (error) {
+        fnStatus = (error.context && error.context.status) || 0;
+        try { const j = await error.context.json(); fnError = j.erro || j.message || error.message; } catch (e) { fnError = error.message || String(error); }
+      } else {
+        result = data;
+      }
+    } catch (err) {
+      fnError = err.message || String(err);
+    }
+
+    // A função respondeu com um erro de dado (telefone, valor, login): mostra e não salva.
+    if (fnStatus >= 400 && fnStatus < 500 && fnStatus !== 404) {
+      card.querySelectorAll('.lead-btn').forEach(b => { b.disabled = false; });
+      show(fnError, false);
+      return;
+    }
+
+    const idx = LeadsView.rows.findIndex(l => l.lead_code === code);
+    if (result && result.ok) {
+      if (idx >= 0 && result.lead) LeadsView.rows[idx] = Object.assign({}, LeadsView.rows[idx], result.lead);
+      const failed = Object.values(result.meta || {}).filter(r => r && !r.ok);
+      renderLeadsList();
+      const newCard = document.querySelector(`.lead-card[data-code="${code}"]`);
+      if (newCard) {
+        const m = newCard.querySelector('.lead-msg');
+        if (failed.length) { m.textContent = 'Salvo, mas a Meta recusou: ' + (failed[0].erro || ''); m.style.color = '#b91c1c'; }
+        else { m.textContent = stage === 'desqualificado' ? 'Salvo.' : 'Salvo e enviado para a Meta.'; m.style.color = '#047857'; }
+      }
+      return;
+    }
+
+    // A função ainda não foi publicada (ou deu erro): salva direto no banco, sem avisar a Meta.
+    const changes = { status: stage, etapa_em: new Date().toISOString() };
+    if (phoneRaw) changes.telefone = (phoneDigits.length <= 11 ? '55' : '') + phoneDigits;
+    if (value !== null) changes.valor = value;
+    const { error: upErr } = await supabaseClient.from('leads').update(changes).eq('lead_code', code);
+    card.querySelectorAll('.lead-btn').forEach(b => { b.disabled = false; });
+    if (upErr) { show('Não salvou: ' + (fnError || upErr.message), false); return; }
+    if (idx >= 0) LeadsView.rows[idx] = Object.assign({}, LeadsView.rows[idx], changes);
+    renderLeadsList();
+    const newCard = document.querySelector(`.lead-card[data-code="${code}"]`);
+    if (newCard) {
+      const m = newCard.querySelector('.lead-msg');
+      m.textContent = 'Salvo no painel, mas NÃO enviado para a Meta' + (fnError ? ` (${fnError})` : '') + '.';
+      m.style.color = '#b45309';
+    }
+  }
+
+  async function renderLeadsTab(body) {
+    body.innerHTML = `
+      <h4 style="margin-bottom: 6px; font-weight: 800;">Leads & Vendas</h4>
+      <p style="font-size: 0.84rem; color: var(--ink-secondary); margin: 0 0 14px;">
+        Procure pelo código <strong>RP-XXXXX</strong> que chega na mensagem do WhatsApp, cole o telefone do cliente e marque a etapa.
+        Qualificado, Comprou e Consertou são enviados para a Meta, que passa a buscar mais clientes parecidos.
+        Marque em até 7 dias: depois disso a Meta não aceita.
+      </p>
+      <div class="leads-toolbar">
+        <input type="search" id="leads_search" class="admin-input" placeholder="Buscar código RP, nome ou telefone" value="${escapeHtml(LeadsView.search)}">
+        <select id="leads_filter" class="admin-input">
+          <option value="todos">Todos</option>
+          <option value="novo">Novos</option>
+          <option value="qualificado">Qualificados</option>
+          <option value="vendas">Compras e consertos</option>
+          <option value="desqualificado">Desqualificados</option>
+        </select>
+        <button type="button" class="btn btn-outline" id="leads_reload" style="min-height: 42px;">Atualizar</button>
+      </div>
+      <div id="leads_stats" class="leads-stats"></div>
+      <div id="leads_list"></div>`;
+
+    const filterEl = document.getElementById('leads_filter');
+    filterEl.value = LeadsView.filter;
+    filterEl.addEventListener('change', () => { LeadsView.filter = filterEl.value; renderLeadsList(); });
+    let searchTimer = null;
+    document.getElementById('leads_search').addEventListener('input', (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(async () => {
+        LeadsView.search = e.target.value;
+        await loadLeads();
+        renderLeadsList();
+      }, 350);
+    });
+    document.getElementById('leads_reload').addEventListener('click', async () => {
+      LeadsView.loading = true; renderLeadsList();
+      await loadLeads(); renderLeadsList();
+    });
+    document.getElementById('leads_list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.lead-btn');
+      if (!btn) return;
+      const card = btn.closest('.lead-card');
+      if (card) saveLeadStage(card, btn.getAttribute('data-stage'));
+    });
+
+    LeadsView.loading = true;
+    renderLeadsList();
+    await loadLeads();
+    if (activeAdminTab === 'leads') renderLeadsList();
+  }
+
+  function renderAdminTab(tab = 'leads') {
     activeAdminTab = tab;
     const body = document.getElementById('adminBody');
     const tabs = document.querySelectorAll('.admin-nav-tab');
     tabs.forEach(t => t.classList.toggle('active', t.getAttribute('data-tab') === tab));
 
     if (!body) return;
+
+    const adminFooter = document.querySelector('.admin-footer');
+    if (adminFooter && isAdminAuthenticated) adminFooter.style.display = (tab === 'leads' || tab === 'metrics') ? 'none' : 'flex';
+
+    if (tab === 'leads') {
+      renderLeadsTab(body);
+      return;
+    }
 
     if (tab === 'units') {
       body.innerHTML = `
