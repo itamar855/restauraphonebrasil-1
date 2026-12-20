@@ -701,7 +701,14 @@
   function initSupabase() {
     if (window.supabase && AppConfig.supabase && AppConfig.supabase.url && AppConfig.supabase.anonKey) {
       try {
-        supabaseClient = window.supabase.createClient(AppConfig.supabase.url, AppConfig.supabase.anonKey);
+        // Login do painel fica só nesta janela (sessionStorage): fechou o navegador, precisa entrar de novo.
+        // Apaga logins antigos que versões anteriores do site guardavam para sempre no navegador.
+        try {
+          Object.keys(localStorage).forEach(k => { if (/^sb-.+-auth-token/.test(k)) localStorage.removeItem(k); });
+        } catch (e) { /* navegador sem localStorage */ }
+        supabaseClient = window.supabase.createClient(AppConfig.supabase.url, AppConfig.supabase.anonKey, {
+          auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true }
+        });
         console.log("Supabase Cloud inicializado com sucesso.");
       } catch (err) {
         console.warn("Aviso ao conectar Supabase:", err);
@@ -2063,6 +2070,96 @@
   // =========================================================
   let isAdminAuthenticated = false;
 
+  // Segurança do painel:
+  //  • sai sozinho depois de 15 min sem mexer no site, e no máximo 8 h depois de entrar;
+  //  • depois de 5 senhas erradas, o login fica travado por 10 min neste aparelho;
+  //  • só abre para e-mails da tabela admin_emails (confere no banco ao entrar).
+  const ADMIN_INATIVIDADE_MS = 15 * 60 * 1000;
+  const ADMIN_SESSAO_MAX_MS = 8 * 60 * 60 * 1000;
+  const ADMIN_MAX_TENTATIVAS = 5;
+  const ADMIN_BLOQUEIO_MS = 10 * 60 * 1000;
+  const ADMIN_LOGIN_EM_KEY = 'restaura_admin_login_em';
+  const ADMIN_TENTATIVAS_KEY = 'restaura_admin_tentativas';
+  let adminUltimaAtividade = Date.now();
+  let adminVigia = null;
+
+  function adminLoginEm() {
+    try { return Number(sessionStorage.getItem(ADMIN_LOGIN_EM_KEY)) || 0; } catch (e) { return 0; }
+  }
+
+  function adminSessaoDentroDoPrazo() {
+    const em = adminLoginEm();
+    return em > 0 && Date.now() - em < ADMIN_SESSAO_MAX_MS;
+  }
+
+  function adminTentativas() {
+    try {
+      const t = JSON.parse(localStorage.getItem(ADMIN_TENTATIVAS_KEY) || '{}');
+      if (t.ate && Date.now() > t.ate) return { n: 0, ate: 0 };
+      return { n: Number(t.n) || 0, ate: Number(t.ate) || 0 };
+    } catch (e) { return { n: 0, ate: 0 }; }
+  }
+
+  function registrarFalhaLogin() {
+    const t = adminTentativas();
+    t.n += 1;
+    if (t.n >= ADMIN_MAX_TENTATIVAS) t.ate = Date.now() + ADMIN_BLOQUEIO_MS;
+    try { localStorage.setItem(ADMIN_TENTATIVAS_KEY, JSON.stringify(t)); } catch (e) {}
+    return t;
+  }
+
+  function minutosDeBloqueio() {
+    const t = adminTentativas();
+    return t.ate ? Math.max(1, Math.ceil((t.ate - Date.now()) / 60000)) : 0;
+  }
+
+  // Confere no banco se o usuário logado está em admin_emails (função is_admin do seguranca.sql).
+  async function usuarioEhAdmin() {
+    try {
+      const { data, error } = await supabaseClient.rpc('is_admin');
+      if (error) return true; // sem a função no banco: as regras do banco continuam barrando quem não é admin
+      return data === true;
+    } catch (e) { return true; }
+  }
+
+  function marcarAtividadeAdmin() { adminUltimaAtividade = Date.now(); }
+
+  function iniciarVigiaAdmin() {
+    marcarAtividadeAdmin();
+    if (adminVigia) return;
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev =>
+      window.addEventListener(ev, marcarAtividadeAdmin, { passive: true }));
+    document.addEventListener('visibilitychange', conferirSessaoAdmin);
+    adminVigia = setInterval(conferirSessaoAdmin, 30 * 1000);
+  }
+
+  function pararVigiaAdmin() {
+    if (!adminVigia) return;
+    clearInterval(adminVigia);
+    adminVigia = null;
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev =>
+      window.removeEventListener(ev, marcarAtividadeAdmin));
+    document.removeEventListener('visibilitychange', conferirSessaoAdmin);
+  }
+
+  function conferirSessaoAdmin() {
+    if (!isAdminAuthenticated) return;
+    if (Date.now() - adminUltimaAtividade > ADMIN_INATIVIDADE_MS) {
+      encerrarSessaoAdmin('Você saiu do painel por ficar 15 minutos sem usar. Entre de novo.');
+    } else if (!adminSessaoDentroDoPrazo()) {
+      encerrarSessaoAdmin('Sua sessão passou de 8 horas. Entre de novo por segurança.');
+    }
+  }
+
+  async function encerrarSessaoAdmin(aviso, escopo = 'local') {
+    isAdminAuthenticated = false;
+    pararVigiaAdmin();
+    try { sessionStorage.removeItem(ADMIN_LOGIN_EM_KEY); } catch (e) {}
+    try { if (supabaseClient) await supabaseClient.auth.signOut({ scope: escopo }); } catch (e) {}
+    const overlay = document.getElementById('adminOverlay');
+    if (aviso && overlay && overlay.classList.contains('active')) renderAdminPinScreen(aviso);
+  }
+
   function openAdminModal() {
     const overlay = document.getElementById('adminOverlay');
     if (!overlay) return;
@@ -2087,12 +2184,13 @@
   // As regras do banco (supabase/seguranca.sql) só deixam e-mails da tabela admin_emails gravar.
   function showAdminPanel(tabsContainer, footer) {
     isAdminAuthenticated = true;
+    iniciarVigiaAdmin();
     if (tabsContainer) tabsContainer.style.display = 'flex';
     if (footer) footer.style.display = 'flex';
     renderAdminTab('leads');
   }
 
-  async function renderAdminPinScreen() {
+  async function renderAdminPinScreen(aviso = '') {
     const body = document.getElementById('adminBody');
     const tabsContainer = document.querySelector('.admin-nav-tabs');
     const footer = document.querySelector('.admin-footer');
@@ -2100,11 +2198,14 @@
     if (footer) footer.style.display = 'none';
     if (!body) return;
 
-    // Já entrou antes neste aparelho: abre direto
-    if (supabaseClient) {
+    // Já entrou nesta janela há pouco: abre direto (se ainda estiver no prazo e for admin)
+    if (supabaseClient && !aviso) {
       try {
         const { data } = await supabaseClient.auth.getSession();
-        if (data && data.session) { showAdminPanel(tabsContainer, footer); return; }
+        if (data && data.session) {
+          if (adminSessaoDentroDoPrazo() && await usuarioEhAdmin()) { showAdminPanel(tabsContainer, footer); return; }
+          await encerrarSessaoAdmin('');
+        }
       } catch (e) { /* segue para o login */ }
     }
 
@@ -2117,6 +2218,7 @@
         <p style="font-size: 0.88rem; color: var(--ink-secondary); margin-bottom: 20px;">
           Entre com o e-mail e a senha cadastrados no Supabase da loja.
         </p>
+        ${aviso ? `<p role="status" style="font-size: 0.84rem; color: #92400e; background: #fef3c7; border-radius: 10px; padding: 10px 12px; margin: -6px 0 16px;">${escapeHtml(aviso)}</p>` : ''}
         <label for="admin_login_email" class="sr-only">E-mail</label>
         <input type="email" id="admin_login_email" class="admin-input" placeholder="E-mail" autocomplete="username" style="margin-bottom: 10px; padding: 14px;" />
         <label for="admin_login_pass" class="sr-only">Senha</label>
@@ -2141,17 +2243,30 @@
       const email = emailInput.value.trim();
       const password = passInput.value;
       if (!email || !password) { showError('Preencha e-mail e senha.'); return; }
+      const travado = minutosDeBloqueio();
+      if (travado) { showError(`Muitas tentativas erradas. Tente de novo em ${travado} min.`); return; }
       submitBtn.disabled = true;
       submitBtn.textContent = 'Entrando…';
       const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      const ehAdmin = !error && await usuarioEhAdmin();
       submitBtn.disabled = false;
       submitBtn.textContent = 'Entrar no painel';
-      if (error) {
-        showError('E-mail ou senha incorretos.');
+      if (error || !ehAdmin) {
+        if (!error) await encerrarSessaoAdmin('');
+        const t = registrarFalhaLogin();
+        const restantes = ADMIN_MAX_TENTATIVAS - t.n;
+        showError(t.ate
+          ? `Muitas tentativas erradas. O login ficou travado por ${minutosDeBloqueio()} min.`
+          : (error ? 'E-mail ou senha incorretos.' : 'Este e-mail não tem acesso ao painel.')
+            + (restantes <= 2 ? ` Restam ${restantes} tentativa(s).` : ''));
         passInput.value = '';
         passInput.focus();
         return;
       }
+      try {
+        localStorage.removeItem(ADMIN_TENTATIVAS_KEY);
+        sessionStorage.setItem(ADMIN_LOGIN_EM_KEY, String(Date.now()));
+      } catch (e) {}
       showAdminPanel(tabsContainer, footer);
     });
     setTimeout(() => emailInput && emailInput.focus(), 150);
@@ -2584,6 +2699,7 @@
   }
 
   function renderAdminTab(tab = 'leads') {
+    if (!isAdminAuthenticated) return; // sem login, fica na tela de entrar
     activeAdminTab = tab;
     const body = document.getElementById('adminBody');
     const tabs = document.querySelectorAll('.admin-nav-tab');
@@ -3849,8 +3965,7 @@ CREATE POLICY "leads: admin apaga" ON public.leads FOR DELETE TO authenticated U
         const logoutBtn = document.getElementById('adminLogoutBtn');
         if (logoutBtn) {
           logoutBtn.addEventListener('click', async () => {
-            try { if (supabaseClient) await supabaseClient.auth.signOut(); } catch (e) {}
-            isAdminAuthenticated = false;
+            await encerrarSessaoAdmin('');
             closeAdminModal();
           });
         }
