@@ -1,10 +1,12 @@
 // Edge Function "meta-conversoes" — envia os leads da Restaura Phone para a Meta
 // pela API de Conversões (servidor → Meta), sem depender do navegador.
 //
-// Duas ações:
+// Três ações:
 //  • acao "lead"  (chamada pelo site, sem login): logo depois do clique no WhatsApp,
 //    manda o evento "Lead" com o mesmo código RP que o Pixel usou (a Meta junta os dois,
 //    não conta em dobro) e guarda IP e navegador do cliente no lead.
+//  • acao "vip"   (chamada pela página /vip, sem login): igual à "lead", mas para quem
+//    clicou em "Entrar no grupo VIP"; manda o evento personalizado "GrupoVIP".
 //  • acao "etapa" (chamada pelo painel, só admin): grava a etapa (qualificado, comprou,
 //    consertou, desqualificado), telefone e valor, e avisa a Meta:
 //      qualificado            → "LeadQualificado"
@@ -158,12 +160,14 @@ async function ehAdmin(req: Request) {
   return !!row;
 }
 
-// ---------- acao "lead": chamada pelo site ----------
-async function acaoLead(req: Request, body: Record<string, any>) {
+// ---------- acao "lead" (site) e "vip" (página /vip) ----------
+async function acaoLead(req: Request, body: Record<string, any>, vip = false) {
   const codigo = String(body.codigo || "");
   if (!/^RP-[A-Z0-9]{5}$/.test(codigo)) return resposta({ ok: false, erro: "código inválido" }, 400);
   const lead = await buscarLead(codigo);
   if (!lead) return resposta({ ok: false, erro: "lead não encontrado" }, 404);
+  // Clique no grupo VIP nunca vira "Lead", e lead do site nunca vira "GrupoVIP".
+  if ((lead.funnel_mode === "vip") !== vip) return resposta({ ok: false, erro: "tipo de lead errado" }, 400);
   if (lead.meta_eventos?.lead) return resposta({ ok: true, repetido: true });
   if (Date.now() - new Date(lead.created_at).getTime() > LEAD_MAX_IDADE_MS) {
     return resposta({ ok: false, erro: "lead antigo" }, 400);
@@ -177,7 +181,9 @@ async function acaoLead(req: Request, body: Record<string, any>) {
     await admin.from("leads").update(extra).eq("lead_code", lead.lead_code);
     Object.assign(lead, extra);
   }
-  const r = await enviarEvento(lead, "lead", "Lead", { content_category: categoria(lead) });
+  const r = vip
+    ? await enviarEvento(lead, "lead", "GrupoVIP", { content_category: "grupo_vip", content_name: "Grupo VIP WhatsApp" })
+    : await enviarEvento(lead, "lead", "Lead", { content_category: categoria(lead) });
   return resposta({ ok: r.ok });
 }
 
@@ -235,6 +241,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     if (body.acao === "lead") return await acaoLead(req, body);
+    if (body.acao === "vip") return await acaoLead(req, body, true);
     if (body.acao === "etapa") return await acaoEtapa(req, body);
     return resposta({ ok: false, erro: "ação desconhecida" }, 400);
   } catch (e) {

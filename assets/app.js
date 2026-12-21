@@ -2454,6 +2454,7 @@
   function leadFunnelLabel(lead) {
     if (lead.funnel_mode === 'buy') return 'Compra';
     if (lead.funnel_mode === 'repair') return 'Conserto';
+    if (lead.funnel_mode === 'vip') return 'Grupo VIP';
     return 'WhatsApp';
   }
 
