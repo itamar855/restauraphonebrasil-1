@@ -104,13 +104,14 @@
 
     function classify(t, referrer) {
       if (t.gclid || t.gbraid || t.wbraid) return 'Google Ads';
-      if (t.fbclid) return 'Meta Ads';
       var src = (t.utm_source || '').toLowerCase();
       var med = (t.utm_medium || '').toLowerCase();
       var paid = /cpc|ppc|paid|pago|ads|anuncio|trafego/.test(med);
+      // Link da bio ou de post: o Instagram põe fbclid também em clique que não é de anúncio
+      var organic = /link_in_bio|bio|organic|social/.test(((t.utm_content || '') + ' ' + med).toLowerCase());
       if (src) {
         if (/google|adwords|youtube/.test(src) && (paid || !med)) return 'Google Ads';
-        if (/facebook|^fb$|instagram|^ig$|meta/.test(src)) return paid || !med ? 'Meta Ads' : (src.charAt(0) === 'i' ? 'Instagram' : 'Facebook');
+        if (/facebook|^fb$|instagram|^ig$|meta/.test(src)) return paid || (!med && !organic) ? 'Meta Ads' : (src.charAt(0) === 'i' ? 'Instagram' : 'Facebook');
         return t.utm_source;
       }
       if (referrer) {
@@ -121,6 +122,7 @@
         if (/facebook\.|fb\.me/.test(host)) return 'Facebook';
         if (host) return host;
       }
+      if (t.fbclid) return 'Instagram/Facebook'; // veio da Meta, mas sem UTM: não dá para dizer que foi anúncio
       return 'Direto';
     }
 

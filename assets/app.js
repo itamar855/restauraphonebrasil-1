@@ -15,14 +15,6 @@
   // =========================================================
   const DEFAULT_BUY_FUNNEL = [
     {
-      id: "customer_name",
-      type: "text_input",
-      title: "Como podemos te chamar?",
-      subtitle: "Digite seu nome para personalizarmos seu atendimento exclusivo na Restaura Phone:",
-      shortLabel: "Nome do Cliente",
-      nextStep: "platform"
-    },
-    {
       id: "platform",
       title: "iPhone ou Android?",
       subtitle: "Escolha o tipo de celular que você procura.",
@@ -127,21 +119,22 @@
       subtitle: "A Loja Principal é a Unidade Vila Eulália. Selecione sua preferência:",
       shortLabel: "Loja de Preferência",
       options: [
-        { id: "vilaEulalia", icon: "mapPin", label: "Unidade Vila Eulália (Loja Principal)", sub: "R. Srg. José N. de Amorim (José e Maria) • Nota 4.9", nextStep: "finish" },
-        { id: "santaLuzia", icon: "mapPin", label: "Unidade Santa Luzia", sub: "Av. Pref. José Francisco de Albuquerque Cavalcante • Nota 5.0", nextStep: "finish" }
+        { id: "vilaEulalia", icon: "mapPin", label: "Unidade Vila Eulália (Loja Principal)", sub: "R. Srg. José N. de Amorim (José e Maria) • Nota 4.9", nextStep: "customer_name" },
+        { id: "santaLuzia", icon: "mapPin", label: "Unidade Santa Luzia", sub: "Av. Pref. José Francisco de Albuquerque Cavalcante • Nota 5.0", nextStep: "customer_name" }
       ]
+    },
+    // O nome fica por último: como primeira pergunta, era onde mais gente desistia do quiz
+    {
+      id: "customer_name",
+      type: "text_input",
+      title: "Para terminar, qual é o seu nome?",
+      subtitle: "Assim a loja já te chama pelo nome no WhatsApp.",
+      shortLabel: "Nome do Cliente",
+      nextStep: "finish"
     }
   ];
 
   const DEFAULT_REPAIR_FUNNEL = [
-    {
-      id: "customer_name",
-      type: "text_input",
-      title: "Como podemos te chamar?",
-      subtitle: "Digite seu nome para personalizarmos seu atendimento exclusivo na Restaura Phone:",
-      shortLabel: "Nome do Cliente",
-      nextStep: "device_brand"
-    },
     {
       id: "device_brand",
       title: "Qual é a marca do aparelho que precisa de conserto?",
@@ -315,9 +308,18 @@
       subtitle: "A Loja Principal é a Unidade Vila Eulália. Escolha onde prefere o atendimento:",
       shortLabel: "Loja de Preferência",
       options: [
-        { id: "vilaEulalia", icon: "mapPin", label: "Unidade Vila Eulália (Loja Principal)", sub: "R. Srg. José N. de Amorim (José e Maria) • Nota 4.9", nextStep: "finish" },
-        { id: "santaLuzia", icon: "mapPin", label: "Unidade Santa Luzia", sub: "Av. Pref. José Francisco de Albuquerque Cavalcante • Nota 5.0", nextStep: "finish" }
+        { id: "vilaEulalia", icon: "mapPin", label: "Unidade Vila Eulália (Loja Principal)", sub: "R. Srg. José N. de Amorim (José e Maria) • Nota 4.9", nextStep: "customer_name" },
+        { id: "santaLuzia", icon: "mapPin", label: "Unidade Santa Luzia", sub: "Av. Pref. José Francisco de Albuquerque Cavalcante • Nota 5.0", nextStep: "customer_name" }
       ]
+    },
+    // O nome fica por último: como primeira pergunta, era onde mais gente desistia do quiz
+    {
+      id: "customer_name",
+      type: "text_input",
+      title: "Para terminar, qual é o seu nome?",
+      subtitle: "Assim a loja já te chama pelo nome no WhatsApp.",
+      shortLabel: "Nome do Cliente",
+      nextStep: "finish"
     }
   ];
 
@@ -665,7 +667,7 @@
           config.feedbacks = JSON.parse(JSON.stringify(DEFAULT_CONFIG.feedbacks || []));
         }
         config.funnels = Object.assign({}, DEFAULT_CONFIG.funnels, parsed.funnels || {});
-        const FUNNEL_VERSION = 13;
+        const FUNNEL_VERSION = 14;
         if (!parsed.funnel_version || parsed.funnel_version < FUNNEL_VERSION || !config.funnels.buy || !config.funnels.buy.some(st => st.id === 'android_brand')) {
           config.funnels.buy = JSON.parse(JSON.stringify(DEFAULT_BUY_FUNNEL));
           config.funnels.repair = JSON.parse(JSON.stringify(DEFAULT_REPAIR_FUNNEL));
@@ -716,6 +718,17 @@
     }
   }
 
+  // Se o nome é a primeira etapa, leva para o fim e religa os caminhos que terminavam o quiz
+  function moveNameStepToEnd(steps) {
+    if (!Array.isArray(steps) || steps.length < 2 || !steps[0] || steps[0].id !== 'customer_name') return steps;
+    const rest = steps.slice(1).map(st => Object.assign({}, st,
+      st.nextStep === 'finish' ? { nextStep: 'customer_name' } : {},
+      Array.isArray(st.options) ? { options: st.options.map(o => o.nextStep === 'finish' ? Object.assign({}, o, { nextStep: 'customer_name' }) : o) } : {}
+    ));
+    const nameStep = DEFAULT_BUY_FUNNEL.find(st => st.id === 'customer_name');
+    return rest.concat([Object.assign({}, nameStep)]);
+  }
+
   async function syncFromSupabase() {
     if (!supabaseClient) return;
     try {
@@ -728,6 +741,8 @@
           if (!hasExactModelOptions(remote.repair)) delete remote.repair;
           // Funil de compra salvo antes dos modelos exatos e da cor: mantém o novo padrão
           if (!Array.isArray(remote.buy) || !remote.buy.some(st => st.id === 'android_brand')) delete remote.buy;
+          // Funil salvo no painel quando o nome ainda era a primeira pergunta: passa para o fim
+          ['buy', 'repair'].forEach(m => { if (remote[m]) remote[m] = moveNameStepToEnd(remote[m]); });
           AppConfig.funnels = Object.assign({}, AppConfig.funnels, remote);
           changed = true;
         }
@@ -807,13 +822,14 @@
 
   function classifySource(t, referrer) {
     if (t.gclid || t.gbraid || t.wbraid) return 'Google Ads';
-    if (t.fbclid) return 'Meta Ads';
     const src = (t.utm_source || '').toLowerCase();
     const med = (t.utm_medium || '').toLowerCase();
     const paid = /cpc|ppc|paid|pago|ads|anuncio|trafego/.test(med);
+    // Link da bio ou de post: o Instagram põe fbclid também em clique que não é de anúncio
+    const organic = /link_in_bio|bio|organic|social/.test(((t.utm_content || '') + ' ' + med).toLowerCase());
     if (src) {
       if (/google|adwords|youtube/.test(src) && (paid || !med)) return 'Google Ads';
-      if (/facebook|^fb$|instagram|^ig$|meta/.test(src)) return paid || !med ? 'Meta Ads' : (src.startsWith('i') ? 'Instagram' : 'Facebook');
+      if (/facebook|^fb$|instagram|^ig$|meta/.test(src)) return paid || (!med && !organic) ? 'Meta Ads' : (src.startsWith('i') ? 'Instagram' : 'Facebook');
       return t.utm_source;
     }
     if (referrer) {
@@ -824,6 +840,7 @@
       if (/facebook\.|fb\.me/.test(host)) return 'Facebook';
       if (host) return host;
     }
+    if (t.fbclid) return 'Instagram/Facebook'; // veio da Meta, mas sem UTM: não dá para dizer que foi anúncio
     return 'Direto';
   }
 
@@ -1222,7 +1239,6 @@
     QuizState.history = [];
     QuizState.answers = {};
     QuizState.product = null;
-    QuizState.resumeAt = null;
     QuizState.leadCode = null;
     QuizState.leadRecorded = null;
     QuizState.sessionId = 'Q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -1249,7 +1265,7 @@
         QuizState.answers[info.quizModelStep] = prod.quizModel;
         QuizState.answers[`${info.quizModelStep}__modelo`] = prod.title;
       }
-      if (steps.some(s => s.id === 'condition_storage')) QuizState.resumeAt = 'condition_storage';
+      if (steps.some(s => s.id === 'condition_storage')) QuizState.currentStepId = 'condition_storage';
     }
 
     trackEvent('InitiateCheckout', { quiz_type: mode });
@@ -1297,7 +1313,9 @@
 
     const progressFill = document.getElementById('quizProgressFill');
     const stepLabel = document.getElementById('quizStepLabel');
-    const pct = Math.min(100, Math.round((stepNumber / (totalSteps + 1)) * 100));
+    // totalSteps conta os caminhos de todas as marcas; na última pergunta a barra já mostra quase cheia
+    const isLastStep = currentStep.nextStep === 'finish';
+    const pct = isLastStep ? 95 : Math.min(90, Math.round((stepNumber / (totalSteps + 1)) * 100));
     if (progressFill) progressFill.style.width = pct + '%';
     const flowTitle = QuizState.mode === 'buy' ? 'Configuração do Aparelho' : 'Diagnóstico de Reparo';
     if (stepLabel) stepLabel.textContent = `${flowTitle} • Etapa ${stepNumber}`;
@@ -1307,10 +1325,6 @@
     const selectedValue = QuizState.answers[currentStep.id];
 
     if (currentStep.type === 'text_input' || currentStep.id === 'customer_name') {
-      // Ao voltar para o nome com um modelo do catálogo escolhido, continua pulando marca/modelo
-      if (QuizState.mode === 'buy' && QuizState.product && steps.some(s => s.id === 'condition_storage')) {
-        QuizState.resumeAt = 'condition_storage';
-      }
       const isNameStep = currentStep.id === 'customer_name';
       const currentVal = QuizState.answers[currentStep.id] || '';
       let html = `
@@ -1356,10 +1370,7 @@
         QuizState.answers[currentStep.id] = val;
         QuizState.history.push(currentStep.id);
         const nextTarget = currentStep.nextStep || 'next';
-        if (QuizState.resumeAt) {
-          QuizState.currentStepId = QuizState.resumeAt;
-          QuizState.resumeAt = null;
-        } else if (nextTarget === 'finish') {
+        if (nextTarget === 'finish') {
           QuizState.currentStepId = 'finish';
         } else if (nextTarget && nextTarget !== 'next' && steps.some(s => s.id === nextTarget)) {
           QuizState.currentStepId = nextTarget;
