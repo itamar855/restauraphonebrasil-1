@@ -6,7 +6,8 @@
 //    manda o evento "Lead" com o mesmo código RP que o Pixel usou (a Meta junta os dois,
 //    não conta em dobro) e guarda IP e navegador do cliente no lead.
 //  • acao "vip"   (chamada pela página /vip, sem login): igual à "lead", mas para quem
-//    clicou em "Entrar no grupo VIP"; manda o evento personalizado "GrupoVIP".
+//    clicou em "Entrar no grupo VIP"; manda o evento personalizado "GrupoVIP" e o
+//    padrão "CompleteRegistration" (Concluir inscrição), que a campanha otimiza.
 //  • acao "etapa" (chamada pelo painel, só admin): grava a etapa (qualificado, comprou,
 //    consertou, desqualificado), telefone e valor, e avisa a Meta:
 //      qualificado            → "LeadQualificado"
@@ -181,9 +182,14 @@ async function acaoLead(req: Request, body: Record<string, any>, vip = false) {
     await admin.from("leads").update(extra).eq("lead_code", lead.lead_code);
     Object.assign(lead, extra);
   }
-  const r = vip
-    ? await enviarEvento(lead, "lead", "GrupoVIP", { content_category: "grupo_vip", content_name: "Grupo VIP WhatsApp" })
-    : await enviarEvento(lead, "lead", "Lead", { content_category: categoria(lead) });
+  let r;
+  if (vip) {
+    r = await enviarEvento(lead, "lead", "GrupoVIP", { content_category: "grupo_vip", content_name: "Grupo VIP WhatsApp" });
+    // Evento padrão "Concluir inscrição" (a campanha do grupo VIP otimiza por ele)
+    await enviarEvento(lead, "inscricao", "CompleteRegistration", { content_name: "Grupo VIP WhatsApp", status: true });
+  } else {
+    r = await enviarEvento(lead, "lead", "Lead", { content_category: categoria(lead) });
+  }
   return resposta({ ok: r.ok });
 }
 

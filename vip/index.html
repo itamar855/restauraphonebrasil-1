@@ -75,7 +75,8 @@
     'use strict';
     // ---------------------------------------------------------------
     // Página do grupo VIP. No clique no botão:
-    //  1. Pixel da Meta: evento personalizado "GrupoVIP" (ID = código RP)
+    //  1. Pixel da Meta: evento personalizado "GrupoVIP" (ID = código RP) e o
+    //     evento padrão "CompleteRegistration" (Concluir inscrição), que a campanha otimiza
     //  2. Supabase: salva o lead (funnel_mode "vip") com origem e UTMs
     //  3. API de Conversões: o servidor manda o mesmo "GrupoVIP" com o
     //     mesmo ID, então a Meta junta os dois e não conta em dobro
@@ -238,6 +239,8 @@
       var t = traffic.store && traffic.store.ultimo || traffic.now;
       var params = { content_category: 'grupo_vip', content_name: 'Grupo VIP WhatsApp', origem: t.origem || 'Direto', codigo: code };
       try { fbq('trackCustom', 'GrupoVIP', params, { eventID: code }); } catch (e) {}
+      // Evento padrão "Concluir inscrição": a campanha do grupo VIP otimiza por ele.
+      try { fbq('track', 'CompleteRegistration', { content_name: 'Grupo VIP WhatsApp', status: true }, { eventID: code + '-inscricao' }); } catch (e) {}
       try { if (typeof window.gtag === 'function') gtag('event', 'grupo_vip', params); } catch (e) {}
 
       var go = function () { location.href = GROUP_URL; };
