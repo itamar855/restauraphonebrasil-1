@@ -29,7 +29,7 @@ let falhar = 0;
 
 const PAGINA = `<!doctype html><meta charset="utf-8"><style>
 body{margin:0;display:flex;height:100vh;font-family:system-ui;background:#efeae2}#lado{width:360px;background:#fff;border-right:1px solid #ddd}
-#main{flex:1;display:flex;flex-direction:column}header{height:60px;background:#f0f2f5;display:flex;align-items:center;padding:0 18px;font-weight:600}
+#main{position:relative;z-index:100;flex:1;display:flex;flex-direction:column}header{height:60px;background:#f0f2f5;display:flex;align-items:center;padding:0 18px;font-weight:600}
 #msgs{flex:1;padding:90px 50px}.message-in{background:#fff;border-radius:8px;padding:9px 12px;margin:8px 0;width:max-content;max-width:75%}footer{padding:12px;background:#f0f2f5}footer div{background:#fff;padding:10px;border-radius:8px}</style>
 <div id="lado">RP-ZZZZ2</div><div id="main"><header><span dir="auto"></span></header><div id="msgs"></div><footer><div contenteditable="true">RP-YYYY2</div></footer></div>
 <script nonce="t">window.C=${JSON.stringify(CONVERSAS).replace(/</g, '\\u003c')};
@@ -152,6 +152,12 @@ window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');<
   passou('grupo não mostra a barra');
 
   await abrir('ana', 'RP-AAAA2');
+  await page.evaluate(() => { const m = document.createElement('div'); m.id = 'menu'; m.setAttribute('role', 'menu'); m.style.cssText = 'position:absolute;right:10px;top:50px;width:200px;height:300px;background:#fff;z-index:100'; document.body.append(m); });
+  await barra.waitFor({ state: 'hidden' });
+  await page.evaluate(() => document.getElementById('menu').remove());
+  await barra.waitFor();
+  passou('some enquanto um menu do WhatsApp está aberto e volta depois');
+
   falhar = 500;
   await bt('Qualificado').first().click(); await ver('Não salvou: falha simulada');
   falhar = 401;

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Restaura Phone - Marcar leads no WhatsApp",
   "short_name": "Leads WhatsApp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Marca o lead como qualificado, comprou, consertou ou desqualificado direto na conversa do WhatsApp Web.",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],

@@ -196,7 +196,7 @@
   const raizSombra = host.attachShadow({ mode: 'open' });
   const css = new CSSStyleSheet();
   css.replaceSync(`
-    :host { all: initial; position: fixed; z-index: 90; display: none; }
+    :host { all: initial; position: fixed; z-index: 101; display: none; }
     * { box-sizing: border-box; font-family: inherit; }
     .barra { font: 13px/1.35 system-ui, "Segoe UI", sans-serif; color: #1d1d1f; background: #fff; border-bottom: 1px solid #d5d8de; box-shadow: 0 2px 6px rgba(0,0,0,.1); padding: 7px 14px; }
     .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
@@ -334,12 +334,17 @@
     raizSombra.replaceChildren(barra);
   }
 
-  // Fica logo abaixo do cabeçalho; some quando algo cobre a conversa (foto aberta, por exemplo).
+  // Fica logo abaixo do cabeçalho (z-index 101, porque a conversa do WhatsApp usa 100).
+  // Some quando um menu, uma janela ou uma foto do WhatsApp abre por cima da conversa.
   function posicionar() {
     if (!conversa) { host.style.display = 'none'; return; }
     const r = conversa.cab.getBoundingClientRect();
-    const topo = r.width && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    const livre = topo && conversa.raiz.contains(topo);
+    const daConversa = (x, y) => {
+      const atras = document.elementsFromPoint(x, y).find(e => e !== host);
+      return !!atras && (conversa.raiz.contains(atras) || !!atras.closest('[role="tooltip"]'));
+    };
+    const livre = r.width > 0 && [0.05, 0.25, 0.5, 0.7, 0.85, 0.97].every(f =>
+      daConversa(r.left + r.width * f, r.top + r.height / 2) && daConversa(r.left + r.width * f, r.bottom + 22));
     host.style.display = livre ? 'block' : 'none';
     host.style.left = r.left + 'px';
     host.style.top = r.bottom + 'px';
@@ -383,6 +388,8 @@
     buscar();
   });
   window.addEventListener('resize', posicionar);
+  // Menus abrem com clique ou teclado: confere logo em seguida, sem esperar a próxima leitura.
+  ['click', 'contextmenu', 'keyup'].forEach(t => document.addEventListener(t, () => setTimeout(posicionar, 60), true));
   setInterval(olhar, 700);
   olhar();
 })();
