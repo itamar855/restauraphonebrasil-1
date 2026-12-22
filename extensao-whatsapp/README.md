@@ -10,6 +10,9 @@ Edge Function `meta-conversoes` que o painel usa. Não precisa mudar nada no Sup
 3. Abra ou recarregue o WhatsApp Web e clique em **Entrar** na barra. O login é o mesmo do painel
    e vale até fechar o Chrome.
 
+## Atualizar
+Troque os arquivos da pasta, clique no ícone da extensão e em **Atualizar agora**.
+
 ## Como acha o lead
 1. Pelo código `RP-XXXXX` nas mensagens da conversa.
 2. Pelo telefone, se o lead já foi marcado antes.

@@ -21,3 +21,15 @@ $('form').addEventListener('submit', async e => {
 $('sair').addEventListener('click', async () => { await pedir({ acao: 'sair' }); mostrar(''); });
 
 pedir({ acao: 'sessao' }).then(r => mostrar(r.email));
+
+// O navegador só troca de versão quando a extensão é recarregada. Se os arquivos da pasta
+// são mais novos que a versão em uso, oferece o botão que recarrega.
+fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' }).then(r => r.json()).then(m => {
+  $('nova').hidden = m.version === chrome.runtime.getManifest().version;
+}).catch(() => {});
+
+$('atualizar').addEventListener('click', async () => {
+  const [aba] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (aba) await chrome.storage.local.set({ recarregarAba: aba.id });
+  chrome.runtime.reload();
+});

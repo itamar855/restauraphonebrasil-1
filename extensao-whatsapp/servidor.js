@@ -143,3 +143,11 @@ chrome.storage.session.onChanged.addListener(async m => {
   if (!m.sessao || (m.sessao.oldValue && m.sessao.newValue)) return;
   await chrome.storage.local.set({ loginMudou: Date.now() });
 });
+
+// Depois do "Atualizar agora", recarrega a aba do WhatsApp para a barra nova entrar.
+chrome.runtime.onInstalled.addListener(async () => {
+  const { recarregarAba } = await chrome.storage.local.get('recarregarAba');
+  if (!recarregarAba) return;
+  await chrome.storage.local.remove('recarregarAba');
+  chrome.tabs.reload(recarregarAba).catch(() => {});
+});
