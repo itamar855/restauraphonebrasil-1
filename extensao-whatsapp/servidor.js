@@ -62,7 +62,29 @@ function novoCodigo() {
   return 'RP-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => letras[b % letras.length]).join('');
 }
 
+// Cópia das marcações do painel no navegador, para as etiquetas da lista de conversas.
+// Uma tarefa por vez, para uma sincronização antiga não apagar uma marcação nova.
+const ETAPAS = ['qualificado', 'comprou', 'consertou', 'desqualificado'];
+const resumir = l => ({ codigo: l.lead_code, etapa: l.status, telefone: l.telefone || '', valor: l.valor || 0, criado: l.created_at });
+let fila = Promise.resolve();
+function naFila(fn) {
+  const r = fila.then(fn);
+  fila = r.catch(() => {});
+  return r;
+}
+
 const acoes = {
+  sincronizar: () => naFila(async () => {
+    const todos = [];
+    for (let pag = 0; pag < 20; pag++) {
+      const lote = await comLogin(`/rest/v1/leads?select=lead_code,status,telefone,valor,created_at&status=in.(${ETAPAS.join(',')})&order=created_at.desc,lead_code&limit=500&offset=${pag * 500}`);
+      todos.push(...lote);
+      if (lote.length < 500) break;
+    }
+    await chrome.storage.local.set({ marcados: todos.filter(l => l.lead_code).map(resumir) });
+    return {};
+  }),
+
   async sessao() {
     const s = await lerSessao();
     return { email: s ? s.email : '' };
@@ -80,7 +102,8 @@ const acoes = {
     return { email: r.dados.user.email };
   },
 
-  async sair() { await sair(); return {}; },
+  // Sair de propósito também limpa as etiquetas guardadas neste navegador.
+  async sair() { await sair(); await naFila(() => chrome.storage.local.remove('marcados')); return {}; },
 
   // Leads desta conversa: pelos códigos RP das mensagens e pelo telefone. O mais novo vem primeiro.
   async buscar({ codigos, telefone }) {
@@ -119,6 +142,11 @@ const acoes = {
     if (valor > 0) corpo.valor = valor;
     const r = await comLogin('/functions/v1/meta-conversoes', { metodo: 'POST', corpo });
     if (!r || !r.ok) throw new Falha((r && r.erro) || 'O servidor não confirmou a marcação.');
+    await naFila(async () => {
+      const { marcados = [] } = await chrome.storage.local.get('marcados');
+      const lista = marcados.filter(m => m.codigo !== codigo).concat(resumir(r.lead));
+      await chrome.storage.local.set({ marcados: lista.sort((a, b) => (a.criado < b.criado ? 1 : -1)) });
+    });
     const recusado = Object.values(r.meta || {}).find(m => m && !m.ok);
     return { lead: r.lead, erroMeta: recusado ? recusado.erro || 'motivo não informado' : '' };
   },

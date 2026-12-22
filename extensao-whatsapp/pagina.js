@@ -18,8 +18,7 @@
   }
 
   // Sobe do elemento até achar a conversa nos dados do componente.
-  function subir(el, ler) {
-    let f = el && fibra(el);
+  function subir(el, ler, f = el && fibra(el)) {
     for (let i = 0; f && i < 60; i++, f = f.return) {
       const p = f.memoizedProps;
       if (!p || typeof p !== 'object') continue;
@@ -65,12 +64,50 @@
     try { return numero(window.require('WAWebApiContact').getPhoneNumber(m.id)); } catch (e) { return ''; }
   }
 
+  // O React guarda duas versões de cada componente. Quando o nome na tela não bate com a
+  // primeira, tenta a segunda, para nunca trocar um cliente pelo outro.
+  const limpar = s => String(s || '').replace(/[\s\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+  function confere(c, titulo) {
+    try { return !c.modelo.formattedTitle || limpar(c.modelo.formattedTitle) === limpar(titulo); } catch (e) { return true; }
+  }
+
+  function descer(f) {
+    const fila = [f && f.child];
+    for (let i = 0; fila.length && i < 80; i++) {
+      const x = fila.shift();
+      if (!x) continue;
+      const p = x.memoizedProps;
+      const c = p && typeof p === 'object' && lerConversa(p);
+      if (c) return c;
+      fila.push(x.child, x.sibling);
+    }
+    return null;
+  }
+
+  function donoDaLinha(linha) {
+    try {
+      const el = linha.querySelector('[data-testid="cell-frame-title"] [title]') || linha.querySelector('span[title]');
+      const f = fibra(linha);
+      const c = el && [descer(f), descer(f && f.alternate)].find(x => x && confere(x, el.title));
+      if (!c) return null;
+      return { id: c.id, telefone: numero(c.modelo.id) || numero(c.modelo.contact && c.modelo.contact.phoneNumber) };
+    } catch (e) { return null; }
+  }
+
+  document.addEventListener('rp-lista-pergunta', () => {
+    const linhas = [...document.querySelectorAll('#pane-side [role="row"], #pane-side [role="listitem"]')];
+    document.dispatchEvent(new CustomEvent('rp-lista-resposta', { detail: JSON.stringify(linhas.map(donoDaLinha)) }));
+  });
+
   document.addEventListener('rp-leads-pergunta', () => {
     let r = { id: '', telefone: '' };
     try {
       const cab = document.querySelector('[data-rp-cabecalho]');
       const msg = document.querySelector('[data-rp-mensagem]');
-      const c = subir(cab, lerConversa) || subir(msg, p => lerConversa(p) || lerMensagem(p));
+      const titulo = cab && cab.getAttribute('data-rp-cabecalho');
+      const f = cab && fibra(cab);
+      const vistos = [subir(cab, lerConversa), f && f.alternate && subir(cab, lerConversa, f.alternate)].filter(Boolean);
+      const c = vistos.find(x => confere(x, titulo)) || vistos[0] || subir(msg, p => lerConversa(p) || lerMensagem(p));
       if (c) r = { id: c.id, telefone: telefoneDe(c) };
     } catch (e) {}
     document.dispatchEvent(new CustomEvent('rp-leads-resposta', { detail: JSON.stringify(r) }));

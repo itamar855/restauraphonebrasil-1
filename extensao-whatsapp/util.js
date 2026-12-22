@@ -39,5 +39,8 @@
     return todos.filter((c, i) => todos.lastIndexOf(c) === i);
   }
 
-  g.RPUtil = { normalizarTelefone, variantesTelefone, mostrarTelefone, lerValor, acharCodigos };
+  // Linhas da lista de conversas (o mesmo seletor está em pagina.js).
+  const LINHAS = '#pane-side [role="row"], #pane-side [role="listitem"]';
+
+  g.RPUtil = { LINHAS, normalizarTelefone, variantesTelefone, mostrarTelefone, lerValor, acharCodigos };
 })(globalThis);

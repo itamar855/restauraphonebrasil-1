@@ -43,7 +43,7 @@
     const msg = raiz.querySelector('[role="row"], .message-in, .message-out');
     let r = { id: '', telefone: '' };
     const ouvir = e => { try { r = JSON.parse(e.detail); } catch (x) {} };
-    cab.setAttribute('data-rp-cabecalho', '');
+    cab.setAttribute('data-rp-cabecalho', lerTitulo(cab));
     if (msg) msg.setAttribute('data-rp-mensagem', '');
     document.addEventListener('rp-leads-resposta', ouvir);
     document.dispatchEvent(new CustomEvent('rp-leads-pergunta'));

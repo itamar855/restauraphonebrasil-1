@@ -31,14 +31,19 @@ const PAGINA = `<!doctype html><meta charset="utf-8"><style>
 body{margin:0;display:flex;height:100vh;font-family:system-ui;background:#efeae2}#lado{width:360px;background:#fff;border-right:1px solid #ddd}
 #main{position:relative;z-index:100;flex:1;display:flex;flex-direction:column}header{height:60px;background:#f0f2f5;display:flex;align-items:center;padding:0 18px;font-weight:600}
 #msgs{flex:1;padding:90px 50px}.message-in{background:#fff;border-radius:8px;padding:9px 12px;margin:8px 0;width:max-content;max-width:75%}footer{padding:12px;background:#f0f2f5}footer div{background:#fff;padding:10px;border-radius:8px}</style>
-<div id="lado">RP-ZZZZ2</div><div id="main"><header><span dir="auto"></span></header><div id="msgs"></div><footer><div contenteditable="true">RP-YYYY2</div></footer></div>
+<div id="lado"><div id="pane-side"></div>RP-ZZZZ2</div><div id="main"><header><span dir="auto"></span></header><div id="msgs"></div><footer><div contenteditable="true">RP-YYYY2</div></footer></div>
 <script nonce="t">window.C=${JSON.stringify(CONVERSAS).replace(/</g, '\\u003c')};
-window.abrir=k=>{const c=C[k],h=document.querySelector('header'),s=h.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;
 const wid=x=>x&&{_serialized:x,user:x.split('@')[0],server:x.split('@')[1]};
+window.abrir=k=>{const c=C[k],h=document.querySelector('header'),s=h.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;
 h.__reactFiber$x={memoizedProps:{},return:{memoizedProps:c.id?{chat:{id:wid(c.id),contact:{phoneNumber:wid(c.tel)}}}:{},return:null}};
 const m=document.getElementById('msgs');m.replaceChildren(...c.msgs.map(t=>{const d=document.createElement('div');d.className='message-in';
 t.split(/<\\/?b>/).forEach((p,i)=>{const e=document.createElement(i%2?'strong':'span');e.textContent=p;d.append(e)});return d}))};
-window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');</script>`;
+const pane=document.getElementById('pane-side');
+window.listar=(ordem,atrasada)=>{ordem.forEach((k,i)=>{const c=C[k];let l=pane.children[i];if(!l){l=document.createElement('div');l.setAttribute('role','row');
+const t=document.createElement('div');t.dataset.testid='cell-frame-title';t.style.cssText='display:flex;overflow:hidden;margin:14px';const s=document.createElement('span');s.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap';t.append(s);l.append(t);pane.append(l)}
+const s=l.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;const fib=x=>({child:{memoizedProps:x.id?{chat:{id:wid(x.id),formattedTitle:x.titulo,contact:{phoneNumber:wid(x.tel)}}}:{}}});
+l.__reactFiber$x=Object.assign(fib(atrasada?C[atrasada]:c),{alternate:fib(c)})})};
+listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');</script>`;
 
 (async () => {
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'rp-ext-'));
@@ -62,6 +67,7 @@ window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');<
     if (q.headers().authorization !== 'Bearer jwt') return ok({}, 401);
     if (falhar) return ok({ erro: 'falha simulada' }, falhar);
     if (u.pathname === '/rest/v1/leads' && q.method() === 'GET') {
+      if (u.searchParams.get('status')) return ok(banco.filter(l => l.status !== 'novo' && l.lead_code).reverse());
       const ou = u.searchParams.get('or');
       return ok(banco.filter(l => ou.includes(l.lead_code) || (l.telefone && ou.includes(l.telefone))).reverse());
     }
@@ -150,6 +156,30 @@ window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');<
   await page.evaluate(() => abrir('grupo'));
   await barra.waitFor({ state: 'hidden' });
   passou('grupo não mostra a barra');
+
+  // Etiquetas na lista
+  const etiquetas = () => page.evaluate(() => [...document.querySelectorAll('#pane-side [role=row]')].map(l => (l.querySelector('.rp-etiqueta') || {}).textContent || ''));
+  const esperar = async certo => {
+    let v; for (let i = 0; i < 30; i++) { v = await etiquetas(); if (String(v) === String(certo)) return; await page.waitForTimeout(150); }
+    assert.deepStrictEqual(v, certo);
+  };
+  const certas = ['Desqualificado', 'Qualificado', 'Consertou', '', ''];
+  await esperar(certas);
+  await abrir('ana', 'Desqualificado');
+  await print('etiquetas');
+  await page.evaluate(() => listar(['semtel', 'ana', 'semcodigo', 'encaminhado', 'grupo'], 'ana'));
+  await esperar(['Consertou', 'Desqualificado', 'Qualificado', '', '']);
+  passou('etiqueta acompanha o cliente quando a lista muda de ordem');
+  await sw.evaluate(() => chrome.storage.session.clear());
+  await page.reload();
+  await ver('Entre com o login');
+  await esperar(certas);
+  passou('etiquetas continuam depois de recarregar e mesmo com o login vencido');
+  await login.bringToFront(); await login.reload(); await entrar('certa'); await login.getByText('Você entrou como').waitFor(); await page.bringToFront();
+  banco.find(l => l.lead_code === 'RP-CCCC2').status = 'comprou';
+  banco.find(l => l.lead_code === 'RP-CCCC2').telefone = '5587999990003';
+  await page.reload(); await esperar(['Desqualificado', 'Qualificado', 'Consertou', '', 'Comprou']);
+  passou('marcação feita no painel também vira etiqueta');
 
   await abrir('ana', 'RP-AAAA2');
   await page.evaluate(() => { const m = document.createElement('div'); m.id = 'menu'; m.setAttribute('role', 'menu'); m.style.cssText = 'position:absolute;right:10px;top:50px;width:200px;height:300px;background:#fff;z-index:100'; document.body.append(m); });

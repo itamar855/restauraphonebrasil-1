@@ -13,6 +13,11 @@ Edge Function `meta-conversoes` que o painel usa. Não precisa mudar nada no Sup
 ## Atualizar
 Troque os arquivos da pasta, clique no ícone da extensão e em **Atualizar agora**.
 
+## Etiquetas na lista de conversas
+Cada cliente marcado ganha uma etiqueta com a etapa ao lado do nome. Elas vêm do painel e ficam guardadas
+no navegador, então continuam depois de recarregar a página ou fechar o navegador. **Sair do login** limpa as etiquetas
+deste computador; ao entrar de novo, elas voltam.
+
 ## Como acha o lead
 1. Pelo código `RP-XXXXX` nas mensagens da conversa.
 2. Pelo telefone, se o lead já foi marcado antes.
