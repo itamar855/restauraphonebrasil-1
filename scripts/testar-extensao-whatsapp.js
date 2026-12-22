@@ -1,0 +1,165 @@
+// Testa a extensão numa cópia simulada do WhatsApp Web, sem tocar no Supabase nem na Meta de verdade.
+// Uso: node scripts/testar-extensao-whatsapp.js [pasta-dos-prints]
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
+const { chromium } = require('playwright');
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const ext = path.join(__dirname, '..', 'extensao-whatsapp');
+const saida = process.argv[2];
+
+// Conversas: id interno, título, telefone nos dados internos e mensagens.
+const CONVERSAS = {
+  ana: { id: '111@lid', tel: '558788887777@c.us', titulo: 'Ana Souza', msgs: ['Olá! Quero um iPhone', '🔖 Código do atendimento: <b>RP-AAAA2</b> (Meta Ads · Celulares)'] },
+  semcodigo: { id: '558799990001@c.us', titulo: '+55 87 9999-0001', msgs: ['Oi, bom dia'] },
+  semtel: { id: '222@lid', titulo: 'Bruno <img src=x onerror=alert(1)>', msgs: ['Tela quebrada'] },
+  encaminhado: { id: '558799990003@c.us', titulo: 'Carla', msgs: ['Código: RP-CCCC2'] },
+  semid1: { id: '', titulo: 'João', msgs: ['RP-DDDD2'] },
+  semid2: { id: '', titulo: 'João', msgs: ['RP-EEEE2'] },
+  grupo: { id: '999@g.us', titulo: 'Grupo VIP', msgs: ['RP-AAAA2'] }
+};
+const lead = (lead_code, o) => ({ lead_code, created_at: '2026-12-20T12:00:00Z', status: 'novo', funnel_mode: 'buy', origem: 'Meta Ads', customer_name: '', customer_interest: '', telefone: null, valor: null, meta_eventos: {}, ...o });
+const banco = [
+  lead('RP-AAAA2', { customer_name: 'Ana', customer_interest: 'iPhone 15 Pro • Seminovo' }),
+  lead('RP-CCCC2', { telefone: '5587911112222' }), lead('RP-DDDD2', {}), lead('RP-EEEE2', {})
+];
+const chamadas = [];
+let falhar = 0;
+
+const PAGINA = `<!doctype html><meta charset="utf-8"><style>
+body{margin:0;display:flex;height:100vh;font-family:system-ui;background:#efeae2}#lado{width:360px;background:#fff;border-right:1px solid #ddd}
+#main{flex:1;display:flex;flex-direction:column}header{height:60px;background:#f0f2f5;display:flex;align-items:center;padding:0 18px;font-weight:600}
+#msgs{flex:1;padding:90px 50px}.message-in{background:#fff;border-radius:8px;padding:9px 12px;margin:8px 0;width:max-content;max-width:75%}footer{padding:12px;background:#f0f2f5}footer div{background:#fff;padding:10px;border-radius:8px}</style>
+<div id="lado">RP-ZZZZ2</div><div id="main"><header><span dir="auto"></span></header><div id="msgs"></div><footer><div contenteditable="true">RP-YYYY2</div></footer></div>
+<script nonce="t">window.C=${JSON.stringify(CONVERSAS).replace(/</g, '\\u003c')};
+window.abrir=k=>{const c=C[k],h=document.querySelector('header'),s=h.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;
+const wid=x=>x&&{_serialized:x,user:x.split('@')[0],server:x.split('@')[1]};
+h.__reactFiber$x={memoizedProps:{},return:{memoizedProps:c.id?{chat:{id:wid(c.id),contact:{phoneNumber:wid(c.tel)}}}:{},return:null}};
+const m=document.getElementById('msgs');m.replaceChildren(...c.msgs.map(t=>{const d=document.createElement('div');d.className='message-in';
+t.split(/<\\/?b>/).forEach((p,i)=>{const e=document.createElement(i%2?'strong':'span');e.textContent=p;d.append(e)});return d}))};
+window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');</script>`;
+
+(async () => {
+  const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'rp-ext-'));
+  const ctx = await chromium.launchPersistentContext(perfil, {
+    channel: 'chromium', viewport: { width: 1280, height: 640 }, deviceScaleFactor: 2,
+    args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`]
+  });
+  await ctx.route('https://web.whatsapp.com/**', r => r.fulfill({
+    contentType: 'text/html', body: PAGINA,
+    headers: { 'content-security-policy': "default-src 'self'; script-src 'nonce-t'; style-src 'unsafe-inline'; require-trusted-types-for 'script'" }
+  }));
+  await ctx.route('https://*.supabase.co/**', async r => {
+    const q = r.request(), u = new URL(q.url()), corpo = q.postDataJSON();
+    const ok = (json, status = 200) => r.fulfill({ status, json });
+    if (q.method() !== 'GET') chamadas.push({ rota: u.pathname, corpo });
+    if (u.pathname === '/auth/v1/token') {
+      return corpo.password === 'certa' || corpo.refresh_token
+        ? ok({ access_token: 'jwt', refresh_token: 'r', expires_in: 3600, user: { email: corpo.email } }) : ok({}, 400);
+    }
+    if (u.pathname === '/rest/v1/rpc/is_admin') return ok(true);
+    if (q.headers().authorization !== 'Bearer jwt') return ok({}, 401);
+    if (falhar) return ok({ erro: 'falha simulada' }, falhar);
+    if (u.pathname === '/rest/v1/leads' && q.method() === 'GET') {
+      const ou = u.searchParams.get('or');
+      return ok(banco.filter(l => ou.includes(l.lead_code) || (l.telefone && ou.includes(l.telefone))).reverse());
+    }
+    if (u.pathname === '/rest/v1/leads') { const n = lead(corpo.lead_code, { ...corpo, created_at: new Date().toISOString() }); banco.push(n); return ok([n], 201); }
+    const l = banco.find(x => x.lead_code === corpo.codigo);
+    Object.assign(l, { status: corpo.etapa }, corpo.telefone && { telefone: corpo.telefone }, corpo.valor && { valor: corpo.valor });
+    return ok({ ok: true, lead: l, meta: {} });
+  });
+
+  const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
+  const page = await ctx.newPage();
+  const erros = [];
+  page.on('pageerror', e => erros.push(String(e)));
+  page.on('dialog', d => { erros.push('alert: ' + d.message()); d.dismiss(); });
+  await page.goto('https://web.whatsapp.com/');
+  const barra = page.locator('#rp-leads .barra');
+  const ver = t => barra.filter({ hasText: t }).waitFor({ timeout: 5000 });
+  const bt = t => barra.getByRole('button', { name: t });
+  const abrir = async (k, t) => { await page.evaluate(x => abrir(x), k); await ver(t); };
+  const print = async n => { if (saida) { fs.mkdirSync(saida, { recursive: true }); await page.screenshot({ path: path.join(saida, n + '.png') }); } };
+  const ultima = () => chamadas[chamadas.length - 1].corpo;
+  const passou = t => console.log('ok  ' + t);
+
+  await ver('Entre com o login');
+  const login = await ctx.newPage();
+  await login.goto(sw.url().replace('servidor.js', 'login.html'));
+  const entrar = async s => { await login.fill('#email', 'teste@exemplo.com'); await login.fill('#senha', s); await login.click('#entrar'); };
+  await entrar('errada');
+  await login.getByText('E-mail ou senha incorretos.').waitFor();
+  await entrar('certa');
+  await login.getByText('Você entrou como').waitFor();
+  await page.bringToFront();
+  await ver('RP-AAAA2'); await ver('iPhone 15 Pro');
+  passou('login errado recusado, login certo libera a barra e acha o lead pelo código');
+  await print('conversa-com-lead');
+
+  await bt('Qualificado').first().click();
+  await ver('enviado para a Meta');
+  assert.deepStrictEqual(ultima(), { acao: 'etapa', codigo: 'RP-AAAA2', etapa: 'qualificado', telefone: '5587988887777' });
+  passou('Qualificado em um clique, telefone vem sozinho e ganha o 9');
+
+  await bt('Comprou').click();
+  await barra.getByRole('button', { name: 'Salvar' }).click();
+  await ver('Coloque o valor');
+  const antes = await page.evaluate(() => teclas);
+  await barra.locator('form input').first().pressSequentially('3.200,50');
+  assert.strictEqual(await page.evaluate(() => teclas), antes);
+  await print('valor-da-compra');
+  await page.keyboard.press('Enter');
+  await ver('enviado para a Meta');
+  assert.strictEqual(ultima().valor, 3200.5); assert.strictEqual(ultima().etapa, 'comprou');
+  passou('Comprou exige valor, lê 3.200,50 e não dispara atalhos do WhatsApp');
+  await print('marcado-comprou');
+
+  await bt('+ Novo').click(); await ver('Novo atendimento');
+  await bt('Desqualificado').click(); await ver('Salvo no painel.');
+  assert.notStrictEqual(ultima().codigo, 'RP-AAAA2');
+  passou('cliente que voltou ganha outro atendimento');
+
+  await abrir('semcodigo', 'Conversa sem lead do site');
+  await bt('Qualificado').first().click(); await ver('enviado para a Meta');
+  let novo = banco[banco.length - 1];
+  assert.strictEqual(novo.telefone, '5587999990001'); assert.match(novo.lead_code, /^RP-[A-Z0-9]{5}$/); assert.strictEqual(novo.status, 'qualificado');
+  await abrir('ana', 'RP-AAAA2'); await abrir('semcodigo', novo.lead_code);
+  passou('conversa sem código cria o lead e é achada depois pelo telefone');
+
+  await abrir('semtel', 'Conversa sem lead do site');
+  await bt('Consertou').click();
+  await barra.locator('form input').nth(0).fill('250');
+  await barra.getByRole('button', { name: 'Salvar' }).click(); await ver('Telefone incompleto');
+  await barra.locator('form input').nth(1).fill('(87) 98888-1234');
+  await print('sem-telefone');
+  await barra.getByRole('button', { name: 'Salvar' }).click(); await ver('enviado para a Meta');
+  novo = banco[banco.length - 1];
+  assert.strictEqual(novo.telefone, '5587988881234'); assert.strictEqual(novo.valor, 250);
+  await abrir('ana', 'RP-AAAA2'); await abrir('semtel', novo.lead_code);
+  passou('sem telefone visível pede o número uma vez e lembra da conversa depois');
+
+  await abrir('encaminhado', 'está em outro telefone');
+  passou('código encaminhado de outro cliente não é marcado sozinho');
+
+  await abrir('semid1', 'RP-DDDD2'); await abrir('semid2', 'RP-EEEE2');
+  assert(!(await barra.innerText()).includes('RP-DDDD2'));
+  passou('dois clientes com o mesmo nome não se misturam');
+
+  await page.evaluate(() => abrir('grupo'));
+  await barra.waitFor({ state: 'hidden' });
+  passou('grupo não mostra a barra');
+
+  await abrir('ana', 'RP-AAAA2');
+  falhar = 500;
+  await bt('Qualificado').first().click(); await ver('Não salvou: falha simulada');
+  falhar = 401;
+  await bt('Qualificado').first().click(); await ver('Seu login venceu');
+  passou('erro do servidor e login vencido aparecem na barra');
+
+  assert.deepStrictEqual(erros, []);
+  await ctx.close();
+  fs.rmSync(perfil, { recursive: true, force: true });
+  console.log('Tudo certo.');
+})().catch(e => { console.error(e); process.exit(1); });

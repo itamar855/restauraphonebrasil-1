@@ -1,0 +1,26 @@
+# Extensão: marcar leads no WhatsApp Web
+
+Mostra, embaixo do nome do cliente, os botões **Qualificado**, **Comprou**, **Consertou** e
+**Desqualificado**. Cada clique grava no painel (Leads & Vendas) e avisa a Meta pela mesma
+Edge Function `meta-conversoes` que o painel usa. Não precisa mudar nada no Supabase.
+
+## Instalar
+1. No Chrome, abra `chrome://extensions` e ligue o **Modo do desenvolvedor** (canto superior direito).
+2. Clique em **Carregar sem compactação** e escolha esta pasta (`extensao-whatsapp`). Não apague a pasta depois.
+3. Abra ou recarregue o WhatsApp Web e clique em **Entrar** na barra. O login é o mesmo do painel
+   e vale até fechar o Chrome.
+
+## Como acha o lead
+1. Pelo código `RP-XXXXX` nas mensagens da conversa.
+2. Pelo telefone, se o lead já foi marcado antes.
+3. Se não achar, cria um lead novo com origem "WhatsApp (marcado à mão)" quando você marca.
+
+Se o WhatsApp não mostrar o número do contato, a barra pede o telefone.
+
+## Limites
+- Só lê a conversa aberta. Não envia mensagens e não guarda o texto delas.
+- Não é uma ferramenta oficial do WhatsApp. Se o WhatsApp Web mudar por dentro, a barra pode parar:
+  use **⋯ › Copiar diagnóstico** (não leva nomes, números nem mensagens).
+
+## Testar
+`node scripts/testar-extensao-whatsapp.js [pasta-dos-prints]` (cópia simulada, não toca em dados reais).

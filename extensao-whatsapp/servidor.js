@@ -1,0 +1,145 @@
+// Parte da extensão que fala com o Supabase (login, busca e marcação).
+// Usa a mesma Edge Function "meta-conversoes" do painel, que grava a etapa e avisa a Meta.
+importScripts('util.js');
+
+const SB_URL = 'https://ntujbzsuesfgdlxfnbtk.supabase.co';
+// Chave pública do site (anon). Ler e alterar leads exige o login de admin.
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50dWpienN1ZXNmZ2RseGZuYnRrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwODAwMDgsImV4cCI6MjEwMjY1NjAwOH0.VSpN_q1e47izMA6D6p6YS9hoJSm8dvz8ulnCvXu3204';
+const CAMPOS = 'lead_code,created_at,status,funnel_mode,origem,utm_campaign,customer_name,customer_interest,telefone,valor,meta_eventos';
+const { normalizarTelefone, variantesTelefone } = RPUtil;
+
+class Falha extends Error {
+  constructor(msg, extra) { super(msg); Object.assign(this, extra); }
+}
+const semLogin = () => new Falha('Entre com o login do painel.', { login: true });
+
+// A sessão fica só na memória do navegador: fechou o Chrome, precisa entrar de novo.
+const lerSessao = async () => (await chrome.storage.session.get('sessao')).sessao || null;
+const gravarSessao = s => chrome.storage.session.set({
+  sessao: { token: s.access_token, renovar: s.refresh_token, expira: Date.now() + s.expires_in * 1000, email: s.user && s.user.email }
+});
+const sair = () => chrome.storage.session.remove('sessao');
+
+async function pedir(caminho, { metodo = 'GET', token = SB_KEY, corpo, extra } = {}) {
+  let r;
+  try {
+    r = await fetch(SB_URL + caminho, {
+      method: metodo,
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...extra },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo)
+    });
+  } catch (e) {
+    throw new Falha('Sem conexão com o servidor. Confira a internet e tente de novo.');
+  }
+  const dados = await r.json().catch(() => null);
+  return { ok: r.ok, status: r.status, dados };
+}
+
+let renovando = null;
+async function token() {
+  const s = await lerSessao();
+  if (!s) throw semLogin();
+  if (s.expira - Date.now() > 60000) return s.token;
+  renovando = renovando || (async () => {
+    const r = await pedir('/auth/v1/token?grant_type=refresh_token', { metodo: 'POST', corpo: { refresh_token: s.renovar } });
+    if (r.ok) { await gravarSessao(r.dados); return r.dados.access_token; }
+    if (r.status >= 500 || r.status === 429) throw new Falha('O servidor não respondeu. Tente de novo.');
+    await sair();
+    throw semLogin();
+  })().finally(() => { renovando = null; });
+  return renovando;
+}
+
+async function comLogin(caminho, op = {}) {
+  const r = await pedir(caminho, { ...op, token: await token() });
+  if (r.status === 401) { await sair(); throw semLogin(); }
+  if (!r.ok) throw new Falha((r.dados && (r.dados.erro || r.dados.message)) || `Erro ${r.status} no servidor.`);
+  return r.dados;
+}
+
+function novoCodigo() {
+  const letras = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  return 'RP-' + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => letras[b % letras.length]).join('');
+}
+
+const acoes = {
+  async sessao() {
+    const s = await lerSessao();
+    return { email: s ? s.email : '' };
+  },
+
+  async entrar({ email, senha }) {
+    const r = await pedir('/auth/v1/token?grant_type=password', { metodo: 'POST', corpo: { email, password: senha } });
+    if (r.status === 429) throw new Falha('Muitas tentativas. Espere alguns minutos.');
+    if (r.status >= 500) throw new Falha('O servidor não respondeu. Tente de novo.');
+    if (!r.ok) throw new Falha('E-mail ou senha incorretos.');
+    const adm = await pedir('/rest/v1/rpc/is_admin', { metodo: 'POST', token: r.dados.access_token, corpo: {} });
+    if (!adm.ok) throw new Falha('Não consegui conferir o acesso. Tente de novo.');
+    if (adm.dados !== true) throw new Falha('Este e-mail não tem acesso ao painel.');
+    await gravarSessao(r.dados);
+    return { email: r.dados.user.email };
+  },
+
+  async sair() { await sair(); return {}; },
+
+  // Leads desta conversa: pelos códigos RP das mensagens e pelo telefone. O mais novo vem primeiro.
+  async buscar({ codigos, telefone }) {
+    await token();
+    const cods = codigos.filter(c => /^RP-[A-Z0-9]{5}$/.test(c)).slice(-20);
+    const tels = variantesTelefone(telefone);
+    const ou = [];
+    if (cods.length) ou.push(`lead_code.in.(${cods.join(',')})`);
+    if (tels.length) ou.push(`telefone.in.(${tels.join(',')})`);
+    if (!ou.length) return { leads: [] };
+    const leads = await comLogin(`/rest/v1/leads?select=${CAMPOS}&or=(${ou.join(',')})&order=created_at.desc&limit=20`);
+    return { leads: leads.filter(l => l.lead_code) };
+  },
+
+  // Conversa que não veio com lead do site: cria o lead para poder marcar.
+  async criar({ codigo, nome, telefone }) {
+    const tel = normalizarTelefone(telefone);
+    if (!tel) throw new Falha('Telefone incompleto. Use DDD + número.');
+    const linhas = await comLogin(`/rest/v1/leads?select=${CAMPOS}`, {
+      metodo: 'POST',
+      extra: { Prefer: 'return=representation' },
+      corpo: {
+        lead_code: /^RP-[A-Z0-9]{5}$/.test(codigo || '') ? codigo : novoCodigo(),
+        status: 'novo', funnel_mode: 'whatsapp', origem: 'WhatsApp (marcado à mão)',
+        customer_name: String(nome || '').slice(0, 80), customer_interest: 'Conversa no WhatsApp',
+        telefone: tel, answers: { canal: 'extensao-whatsapp' }
+      }
+    });
+    return { lead: linhas[0] };
+  },
+
+  async marcar({ codigo, etapa, telefone, valor }) {
+    const corpo = { acao: 'etapa', codigo, etapa };
+    const tel = normalizarTelefone(telefone);
+    if (tel) corpo.telefone = tel;
+    if (valor > 0) corpo.valor = valor;
+    const r = await comLogin('/functions/v1/meta-conversoes', { metodo: 'POST', corpo });
+    if (!r || !r.ok) throw new Falha((r && r.erro) || 'O servidor não confirmou a marcação.');
+    const recusado = Object.values(r.meta || {}).find(m => m && !m.ok);
+    return { lead: r.lead, erroMeta: recusado ? recusado.erro || 'motivo não informado' : '' };
+  },
+
+  async abrirLogin() {
+    await chrome.windows.create({ url: chrome.runtime.getURL('login.html'), type: 'popup', width: 400, height: 460 });
+    return {};
+  }
+};
+
+chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
+  if (remetente.id !== chrome.runtime.id || !Object.hasOwn(acoes, msg.acao)) return false;
+  acoes[msg.acao](msg).then(
+    r => responder({ ok: true, ...r }),
+    e => responder({ ok: false, erro: e.message || String(e), login: !!e.login })
+  );
+  return true;
+});
+
+// Avisa as abas do WhatsApp quando alguém entra ou sai.
+chrome.storage.session.onChanged.addListener(async m => {
+  if (!m.sessao || (m.sessao.oldValue && m.sessao.newValue)) return;
+  await chrome.storage.local.set({ loginMudou: Date.now() });
+});

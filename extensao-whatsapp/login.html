@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Restaura Phone - Leads no WhatsApp</title>
+<style>
+  body { width: 300px; margin: 0 auto; padding: 20px; font: 14px/1.45 system-ui, sans-serif; color: #1d1d1f; background: #fff; }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  p { margin: 0 0 14px; color: #55585f; }
+  label { display: block; margin-bottom: 10px; font-weight: 600; }
+  input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 9px 10px; font: inherit; border: 1px solid #b9bdc6; border-radius: 8px; }
+  button { width: 100%; padding: 10px; font: inherit; font-weight: 600; color: #fff; background: #1d1d1f; border: 0; border-radius: 8px; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  :focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+  #aviso { min-height: 20px; margin: 10px 0 0; color: #b91c1c; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+  <h1>Leads no WhatsApp</h1>
+  <form id="form" hidden>
+    <p>Use o mesmo login do painel do site.</p>
+    <label>E-mail <input id="email" type="email" autocomplete="username" required></label>
+    <label>Senha <input id="senha" type="password" autocomplete="current-password" required></label>
+    <button id="entrar">Entrar</button>
+  </form>
+  <div id="dentro" hidden>
+    <p>Você entrou como <strong id="quem"></strong>. Abra uma conversa no WhatsApp Web para marcar o lead.</p>
+    <button id="sair" type="button">Sair</button>
+  </div>
+  <p id="aviso" role="status"></p>
+  <script src="login.js"></script>
+</body>
+</html>
