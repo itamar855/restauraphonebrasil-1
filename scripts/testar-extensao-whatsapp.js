@@ -36,13 +36,14 @@ body{margin:0;display:flex;height:100vh;font-family:system-ui;background:#efeae2
 const wid=x=>x&&{_serialized:x,user:x.split('@')[0],server:x.split('@')[1]};
 window.abrir=k=>{const c=C[k],h=document.querySelector('header'),s=h.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;
 h.__reactFiber$x={memoizedProps:{},return:{memoizedProps:c.id?{chat:{id:wid(c.id),contact:{phoneNumber:wid(c.tel)}}}:{},return:null}};
+if(window.antes)h.__reactFiber$x.alternate=window.antes;window.antes={memoizedProps:{},return:h.__reactFiber$x.return};
 const m=document.getElementById('msgs');m.replaceChildren(...c.msgs.map(t=>{const d=document.createElement('div');d.className='message-in';
-t.split(/<\\/?b>/).forEach((p,i)=>{const e=document.createElement(i%2?'strong':'span');e.textContent=p;d.append(e)});return d}))};
+t.split(/<\\/?b>/).forEach((p,i)=>{const e=document.createElement(i%2?'strong':'span');e.textContent=p;d.append(e)});if(c.id)d.__reactFiber$x={memoizedProps:{msg:{id:{remote:wid(c.id)}}},return:null};return d}))};
 const pane=document.getElementById('pane-side');
 window.listar=(ordem,atrasada)=>{ordem.forEach((k,i)=>{const c=C[k];let l=pane.children[i];if(!l){l=document.createElement('div');l.setAttribute('role','row');
 const t=document.createElement('div');t.dataset.testid='cell-frame-title';t.style.cssText='display:flex;overflow:hidden;margin:14px';const s=document.createElement('span');s.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap';t.append(s);l.append(t);pane.append(l)}
 const s=l.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;const fib=x=>({child:{memoizedProps:x.id?{chat:{id:wid(x.id),formattedTitle:x.nomeInterno||x.titulo,contact:{phoneNumber:wid(x.tel)}}}:{}}});
-l.__reactFiber$x=Object.assign(fib(atrasada?C[atrasada]:c),{alternate:fib(c)})})};
+l.__reactFiber$x=Object.assign(fib(atrasada&&!c.nomeInterno?C[atrasada]:c),{alternate:fib(c)})})};
 
 listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');</script>`;
 

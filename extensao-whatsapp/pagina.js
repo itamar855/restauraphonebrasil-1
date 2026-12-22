@@ -113,7 +113,10 @@
       const msg = document.querySelector('[data-rp-mensagem]');
       const titulo = cab && cab.getAttribute('data-rp-cabecalho');
       const f = cab && fibra(cab);
-      const c = escolher(subir(cab, lerConversa), f && f.alternate && subir(cab, lerConversa, f.alternate), titulo) || subir(msg, p => lerConversa(p) || lerMensagem(p));
+      const daMsg = subir(msg, p => lerConversa(p) || lerMensagem(p));
+      const doCab = [subir(cab, lerConversa), f && f.alternate && subir(cab, lerConversa, f.alternate)].filter(Boolean);
+      // As mensagens na tela desempatam; sem elas, o nome do cabeçalho.
+      const c = (doCab.length && daMsg && doCab.find(x => x.id === daMsg.id)) || escolher(doCab[0], doCab[1], titulo) || daMsg;
       if (c) r = { id: c.id, telefone: telefoneDe(c) };
     } catch (e) {}
     document.dispatchEvent(new CustomEvent('rp-leads-resposta', { detail: JSON.stringify(r) }));
