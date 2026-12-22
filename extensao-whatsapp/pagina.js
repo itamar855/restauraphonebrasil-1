@@ -64,11 +64,18 @@
     try { return numero(window.require('WAWebApiContact').getPhoneNumber(m.id)); } catch (e) { return ''; }
   }
 
-  // O React guarda duas versões de cada componente. Quando o nome na tela não bate com a
-  // primeira, tenta a segunda, para nunca trocar um cliente pelo outro.
+  // O React guarda duas versões de cada componente. Se elas apontam para clientes diferentes,
+  // vale a que bate com o nome na tela, para nunca trocar um cliente pelo outro.
   const limpar = s => String(s || '').replace(/[\s\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
   function confere(c, titulo) {
     try { return !c.modelo.formattedTitle || limpar(c.modelo.formattedTitle) === limpar(titulo); } catch (e) { return true; }
+  }
+
+  // Empresa sem contato salvo aparece com um nome que os dados não trazem: por isso o nome
+  // só decide quando as duas versões discordam.
+  function escolher(a, b, titulo) {
+    if (!a || !b || a.id === b.id) return a || b;
+    return [a, b].find(x => confere(x, titulo)) || null;
   }
 
   function descer(f) {
@@ -88,7 +95,7 @@
     try {
       const el = linha.querySelector('[data-testid="cell-frame-title"] [title]') || linha.querySelector('span[title]');
       const f = fibra(linha);
-      const c = el && [descer(f), descer(f && f.alternate)].find(x => x && confere(x, el.title));
+      const c = el && escolher(descer(f), descer(f && f.alternate), el.title);
       if (!c) return null;
       return { id: c.id, telefone: numero(c.modelo.id) || numero(c.modelo.contact && c.modelo.contact.phoneNumber) };
     } catch (e) { return null; }
@@ -106,8 +113,7 @@
       const msg = document.querySelector('[data-rp-mensagem]');
       const titulo = cab && cab.getAttribute('data-rp-cabecalho');
       const f = cab && fibra(cab);
-      const vistos = [subir(cab, lerConversa), f && f.alternate && subir(cab, lerConversa, f.alternate)].filter(Boolean);
-      const c = vistos.find(x => confere(x, titulo)) || vistos[0] || subir(msg, p => lerConversa(p) || lerMensagem(p));
+      const c = escolher(subir(cab, lerConversa), f && f.alternate && subir(cab, lerConversa, f.alternate), titulo) || subir(msg, p => lerConversa(p) || lerMensagem(p));
       if (c) r = { id: c.id, telefone: telefoneDe(c) };
     } catch (e) {}
     document.dispatchEvent(new CustomEvent('rp-leads-resposta', { detail: JSON.stringify(r) }));

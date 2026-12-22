@@ -12,7 +12,7 @@ const saida = process.argv[2];
 // Conversas: id interno, título, telefone nos dados internos e mensagens.
 const CONVERSAS = {
   ana: { id: '111@lid', tel: '558788887777@c.us', titulo: 'Ana Souza', msgs: ['Olá! Quero um iPhone', '🔖 Código do atendimento: <b>RP-AAAA2</b> (Meta Ads · Celulares)'] },
-  semcodigo: { id: '558799990001@c.us', titulo: '+55 87 9999-0001', msgs: ['Oi, bom dia'] },
+  semcodigo: { id: '558799990001@c.us', titulo: '+55 87 9999-0001', nomeInterno: 'outro nome', msgs: ['Oi, bom dia'] },
   semtel: { id: '222@lid', titulo: 'Bruno <img src=x onerror=alert(1)>', msgs: ['Tela quebrada'] },
   encaminhado: { id: '558799990003@c.us', titulo: 'Carla', msgs: ['Código: RP-CCCC2'] },
   semid1: { id: '', titulo: 'João', msgs: ['RP-DDDD2'] },
@@ -41,8 +41,9 @@ t.split(/<\\/?b>/).forEach((p,i)=>{const e=document.createElement(i%2?'strong':'
 const pane=document.getElementById('pane-side');
 window.listar=(ordem,atrasada)=>{ordem.forEach((k,i)=>{const c=C[k];let l=pane.children[i];if(!l){l=document.createElement('div');l.setAttribute('role','row');
 const t=document.createElement('div');t.dataset.testid='cell-frame-title';t.style.cssText='display:flex;overflow:hidden;margin:14px';const s=document.createElement('span');s.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap';t.append(s);l.append(t);pane.append(l)}
-const s=l.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;const fib=x=>({child:{memoizedProps:x.id?{chat:{id:wid(x.id),formattedTitle:x.titulo,contact:{phoneNumber:wid(x.tel)}}}:{}}});
+const s=l.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;const fib=x=>({child:{memoizedProps:x.id?{chat:{id:wid(x.id),formattedTitle:x.nomeInterno||x.titulo,contact:{phoneNumber:wid(x.tel)}}}:{}}});
 l.__reactFiber$x=Object.assign(fib(atrasada?C[atrasada]:c),{alternate:fib(c)})})};
+
 listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');</script>`;
 
 (async () => {
