@@ -15,7 +15,7 @@
 2. [Estrutura de Arquivos e Diretórios](#2-estrutura-de-arquivos-e-diretórios)
 3. [Unidades e Regras de Negócio de Lojas](#3-unidades-e-regras-de-negócio-de-lojas)
 4. [Funis de Qualificação Interativos (Quizzes)](#4-funis-de-qualificação-interativos-quizzes)
-   * 4.1. [Captura do Nome do Lead no Início](#41-captura-do-nome-do-lead-no-início)
+   * 4.1. [Captura do Nome do Lead no Final](#41-captura-do-nome-do-lead-no-final)
    * 4.2. [Funil de Compra (`DEFAULT_BUY_FUNNEL`)](#42-funil-de-compra-default_buy_funnel)
    * 4.3. [Funil de Manutenção (`DEFAULT_REPAIR_FUNNEL`)](#43-funil-de-manutenção-default_repair_funnel)
    * 4.4. [Sistema de Trade-in (Aparelho na Troca)](#44-sistema-de-trade-in-aparelho-na-troca)
@@ -96,10 +96,10 @@ O negócio opera duas unidades físicas em Petrolina - PE. Por regra de negócio
 
 Os funis são declarados em `assets/app.js` e podem ser editados tanto no código quanto pelo Painel Administrativo.
 
-### 4.1. Captura do Nome do Lead no Início
-Tanto no quiz de compra quanto no de conserto, a **Etapa 1** é a captura do nome do cliente (`customer_name`):
-* **Pergunta:** *"Como podemos te chamar?"*
-* **Comportamento:** O campo de texto recebe foco automático. O botão *"Continuar →"* é liberado assim que o usuário digita pelo menos 2 caracteres. Pressionar `Enter` avança automaticamente para a próxima etapa.
+### 4.1. Captura do Nome do Lead no Final
+Tanto no quiz de compra quanto no de conserto, a **última etapa** é a captura do nome do cliente (`customer_name`):
+* **Pergunta:** *"Para terminar, qual é o seu nome?"*
+* **Comportamento:** O campo de texto recebe foco automático. O botão *"Continuar →"* é liberado assim que o usuário digita pelo menos 2 caracteres. Pressionar `Enter` avança para o resumo.
 * **Persistência:** O nome fica registrado em `QuizState.answers.customer_name`, é salvo no Supabase e injetado no cabeçalho do Ticket do WhatsApp.
 
 ---
@@ -107,7 +107,7 @@ Tanto no quiz de compra quanto no de conserto, a **Etapa 1** é a captura do nom
 ### 4.2. Funil de Compra (`DEFAULT_BUY_FUNNEL`)
 Total de **15 etapas encadeadas**:
 
-1. `customer_name` (Nome do Cliente) -> Próximo: `platform`
+1. `customer_name` (Nome do Cliente): perguntado por último, depois da loja; o quiz abre em `platform`
 2. `platform` (Qual marca de smartphone você procura?)
    * Linha Apple (iPhone) -> `apple_models`
    * Toda Linha Xiaomi Lacrada -> `xiaomi_models`
@@ -177,15 +177,15 @@ Total de **15 etapas encadeadas**:
     * Pesquisando para os próximos dias
     *(Todos avançam para `unit`)*
 15. `unit` (Loja de Atendimento):
-    * Unidade Vila Eulália (Loja Principal) -> `finish`
-    * Unidade Santa Luzia -> `finish`
+    * Unidade Vila Eulália (Loja Principal) -> `customer_name`
+    * Unidade Santa Luzia -> `customer_name`
 
 ---
 
 ### 4.3. Funil de Manutenção (`DEFAULT_REPAIR_FUNNEL`)
 Total de **11 etapas encadeadas**:
 
-1. `customer_name` (Nome do Cliente) -> Próximo: `device_brand`
+1. `customer_name` (Nome do Cliente): perguntado por último, depois da loja; o quiz abre em `device_brand`
 2. `device_brand` (Marca do Aparelho com Defeito):
    * Apple iPhone -> `repair_apple_models`
    * Samsung Galaxy -> `repair_samsung_models`
@@ -223,8 +223,8 @@ Total de **11 etapas encadeadas**:
     * Apenas pesquisando valores
     *(Todos avançam para `unit`)*
 11. `unit` (Loja de Atendimento):
-    * Unidade Vila Eulália (Loja Principal) -> `finish`
-    * Unidade Santa Luzia -> `finish`
+    * Unidade Vila Eulália (Loja Principal) -> `customer_name`
+    * Unidade Santa Luzia -> `customer_name`
 
 ---
 
@@ -306,7 +306,7 @@ O site possui integração nativa com o **Supabase**:
 Armazena silenciosamente todos os leads gerados no quiz, mesmo antes do envio no WhatsApp:
 * `funnel_mode`: `'buy'` ou `'repair'`
 * `target_unit`: Nome da unidade (`'Vila Eulália'` ou `'Santa Luzia'`)
-* `customer_name`: Nome digitado no início do quiz
+* `customer_name`: Nome digitado no final do quiz
 * `customer_brand`: Marca procurada ou aparelho
 * `customer_interest`: Modelo específico escolhido
 * `answers`: Objeto JSON com todas as respostas do formulário
