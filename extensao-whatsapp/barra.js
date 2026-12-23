@@ -1,12 +1,8 @@
 // Barra de marcação que aparece embaixo do nome do cliente, na conversa aberta.
 (function () {
   const { normalizarTelefone, mostrarTelefone, lerValor, acharCodigos } = RPUtil;
-  const ETAPAS = {
-    qualificado: { botao: '✓ Qualificado', nome: 'Qualificado', cls: 'azul' },
-    comprou: { botao: '💰 Comprou', nome: 'Comprou', cls: 'verde', venda: 'Valor da compra (R$)', ex: 'ex.: 3.200' },
-    consertou: { botao: '🔧 Consertou', nome: 'Consertou', cls: 'verde', venda: 'Valor do conserto (R$)', ex: 'ex.: 250' },
-    desqualificado: { botao: '✕ Desqualificado', nome: 'Desqualificado', cls: 'vermelho' }
-  };
+  const { ETAPAS, corEtiqueta, el, botao, criarHost, aVista, pedir, quando, todasEtiquetas } = RPUi;
+  const MARCAVEIS = Object.entries(ETAPAS).filter(([, v]) => v.botao);
   const FINAIS = ['comprou', 'consertou', 'desqualificado'];
 
   // ---------- Leitura da conversa aberta ----------
@@ -74,20 +70,10 @@
   let conversa = null;
   let assinatura = '';
   let rodada = 0;
-  let logado = false;
-  const zero = () => ({ fase: 'carregando', procurados: [], leads: [], atual: '', form: '', aviso: null, ocupado: false, menu: false });
+  const zero = () => ({ fase: 'carregando', procurados: [], leads: [], atual: '', form: '', aviso: null, ocupado: false, menu: false, painel: '', apagar: '' });
   let est = zero();
   let recolhida = false;
-
-  async function pedir(msg) {
-    try {
-      const r = await chrome.runtime.sendMessage(msg);
-      if (r && r.login) logado = false;
-      return r || { ok: false, erro: 'A extensão não respondeu. Tente de novo.' };
-    } catch (e) {
-      return { ok: false, erro: 'A extensão foi atualizada. Recarregue a página do WhatsApp (F5).' };
-    }
-  }
+  let marcados = []; // cópia dos leads do painel, só para sugerir as etiquetas já usadas
 
   // Lembra o código de cada conversa, para achar o lead mesmo com a mensagem antiga fora da tela.
   // Só guarda quando o WhatsApp informou de quem é a conversa: nome repetido não serve.
@@ -103,9 +89,8 @@
     est.procurados = c.codigos;
     const s = await pedir({ acao: 'sessao' });
     if (minha !== rodada) return;
-    logado = !!s.email;
     if (!s.ok) { est.fase = 'erro'; est.aviso = { t: s.erro, ruim: true }; return desenhar(); }
-    if (!logado) { est.fase = 'login'; return desenhar(); }
+    if (!s.email) { est.fase = 'login'; return desenhar(); }
     const salvo = await guardado(c.id).catch(() => '');
     const codigos = [...new Set([...c.codigos, salvo].filter(Boolean))];
     const r = await pedir({ acao: 'buscar', codigos, telefone: c.telefone });
@@ -130,6 +115,7 @@
     const precisaTelefone = !leadAtual() && !conversa.telefone;
     if (ETAPAS[etapa].venda || precisaTelefone) {
       est.form = est.form === etapa ? '' : etapa;
+      est.painel = '';
       est.aviso = null;
       desenhar();
       const campo = raizSombra.querySelector('form input');
@@ -139,24 +125,52 @@
     marcar(etapa, conversa.telefone, 0);
   }
 
+  // Devolve o lead da conversa; se ainda não existe, cria como "Novo" (sem avisar a Meta).
+  async function garantirLead(e, c, telefone) {
+    e.ocupado = true;
+    e.aviso = { t: 'Salvando…' };
+    const lead = leadAtual();
+    desenhar();
+    if (lead) return lead;
+    // Código que veio na mensagem mas não está no banco é aproveitado.
+    const livre = e.atual === 'novo' ? '' : c.codigos.filter(k => !e.leads.some(l => l.lead_code === k)).pop();
+    // Cliente que voltou mantém as etiquetas do atendimento anterior.
+    const anterior = e.atual === 'novo' && e.leads[0];
+    const n = await pedir({ acao: 'criar', codigo: livre, nome: c.nome, telefone, etiquetas: anterior ? crmDe(anterior).etiquetas : [] });
+    if (!n.ok) { terminar(e, n); return null; }
+    e.leads.unshift(n.lead);
+    e.atual = n.lead.lead_code;
+    guardar(c.id, n.lead.lead_code);
+    return n.lead;
+  }
+
+  const crmDe = l => ({ etiquetas: (l && l.crm && l.crm.etiquetas) || [], notas: (l && l.crm && l.crm.notas) || [] });
+
+  // Etiquetas e notas: ficam só no painel, nunca viram evento da Meta.
+  async function salvarCrm(mudanca, telefone, alvo) {
+    if (est.ocupado) return false;
+    const e = est;
+    const c = conversa;
+    if (!alvo && !leadAtual() && !normalizarTelefone(telefone)) {
+      e.aviso = { t: 'Coloque o telefone do cliente, com DDD.', ruim: true };
+      atualizarAviso();
+      return false;
+    }
+    const lead = alvo || await garantirLead(e, c, telefone);
+    if (!lead) return false;
+    e.ocupado = true;
+    const r = await pedir({ acao: 'crm', codigo: lead.lead_code, telefone, ...mudanca });
+    if (r.ok) { lead.crm = r.crm; e.aviso = null; }
+    terminar(e, r);
+    return r.ok;
+  }
+
   async function marcar(etapa, telefone, valor) {
     if (est.ocupado) return;
     const c = conversa;
     const e = est; // se a pessoa trocar de conversa, o resultado não aparece na errada
-    let lead = leadAtual();
-    e.ocupado = true;
-    e.aviso = { t: 'Salvando…' };
-    desenhar();
-    if (!lead) {
-      // Código que veio na mensagem mas não está no banco é aproveitado.
-      const livre = e.atual === 'novo' ? '' : c.codigos.filter(k => !e.leads.some(l => l.lead_code === k)).pop();
-      const n = await pedir({ acao: 'criar', codigo: livre, nome: c.nome, telefone });
-      if (!n.ok) return terminar(e, n);
-      lead = n.lead;
-      e.leads.unshift(lead);
-      e.atual = lead.lead_code;
-      guardar(c.id, lead.lead_code);
-    }
+    const lead = await garantirLead(e, c, telefone);
+    if (!lead) return;
     const r = await pedir({ acao: 'marcar', codigo: lead.lead_code, etapa, telefone, valor });
     if (r.ok) {
       Object.assign(lead, r.lead);
@@ -171,7 +185,7 @@
   function terminar(e, r) {
     e.ocupado = false;
     if (!r.ok) {
-      e.aviso = { t: r.login ? 'Seu login venceu. Entre de novo e repita a marcação.' : 'Não salvou: ' + r.erro, ruim: true, login: r.login };
+      e.aviso = { t: r.login ? 'Seu login venceu. Entre de novo e repita.' : 'Não salvou: ' + r.erro, ruim: true, login: r.login };
       if (r.login) e.fase = 'login';
     }
     if (e === est) desenhar();
@@ -191,53 +205,30 @@
   }
 
   // ---------- Desenho ----------
-  const host = document.createElement('div');
-  host.id = 'rp-leads';
-  const raizSombra = host.attachShadow({ mode: 'open' });
-  const css = new CSSStyleSheet();
-  css.replaceSync(`
-    :host { all: initial; position: fixed; z-index: 101; display: none; }
-    * { box-sizing: border-box; font-family: inherit; }
+  const { host, raiz: raizSombra } = criarHost('rp-leads', `
     .barra { font: 13px/1.35 system-ui, "Segoe UI", sans-serif; color: #1d1d1f; background: #fff; border-bottom: 1px solid #d5d8de; box-shadow: 0 2px 6px rgba(0,0,0,.1); padding: 7px 14px; }
-    .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
     .info { flex: 1 1 190px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #55585f; }
     .info b { color: #1d1d1f; }
-    .pilula { padding: 2px 8px; border-radius: 99px; font-weight: 600; background: #eef0f3; color: #4a5160; }
+    .crm { margin-top: 5px; }
     .pilula.azul { background: #dbeafe; color: #1d4ed8; } .pilula.verde { background: #d1fae5; color: #046c4e; } .pilula.vermelho { background: #fee2e2; color: #b91c1c; }
-    button, select, input { font-size: 13px; line-height: 1.35; }
-    button { padding: 6px 11px; border-radius: 8px; border: 1px solid #c9cdd5; background: #fff; color: #1d1d1f; font-weight: 600; cursor: pointer; white-space: nowrap; }
     button.azul { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
     button.verde { background: #ecfdf5; border-color: #a7f3d0; color: #046c4e; }
     button.vermelho { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
-    button:hover { filter: brightness(.96); }
     button.azul.marcado { background: #1d4ed8; color: #fff; } button.verde.marcado { background: #047857; color: #fff; } button.vermelho.marcado { background: #b91c1c; color: #fff; }
-    button:disabled { opacity: .55; cursor: default; }
-    button.leve { border-color: transparent; background: transparent; color: #4a5160; padding: 6px 8px; }
-    button.forte { background: #1d1d1f; border-color: #1d1d1f; color: #fff; }
-    :focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
     form, .menu { margin-top: 7px; }
     label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
-    input, select { padding: 6px 8px; border: 1px solid #b9bdc6; border-radius: 8px; background: #fff; color: #1d1d1f; }
     input { width: 140px; }
+    .painel { margin-top: 7px; padding: 10px; background: #f6f7f9; border-radius: 10px; }
+    .painel form { margin-top: 8px; }
+    textarea { flex: 1 1 260px; min-height: 52px; resize: vertical; }
+    .notas { margin: 8px 0 0; padding: 0; list-style: none; max-height: 170px; overflow: auto; }
+    .notas li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid #e3e5ea; }
+    .notas span { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .notas time { color: #55585f; font-size: 12px; white-space: nowrap; }
+    .notas button { padding: 0 6px; }
     .aviso { margin-top: 5px; color: #55585f; } .aviso.bom { color: #046c4e; } .aviso.ruim { color: #b91c1c; }
     .barra.mini { display: inline-block; margin-left: 14px; padding: 2px; border-radius: 0 0 8px 8px; }
   `);
-  raizSombra.adoptedStyleSheets = [css];
-  // O que se digita na barra não pode disparar atalhos do WhatsApp nem cair na mensagem.
-  ['keydown', 'keyup', 'keypress', 'input', 'paste', 'copy', 'cut'].forEach(t => host.addEventListener(t, e => e.stopPropagation()));
-
-  // Texto sempre entra como texto, nunca como HTML.
-  function el(tag, props = {}, ...filhos) {
-    const n = document.createElement(tag);
-    for (const [k, v] of Object.entries(props)) {
-      if (k === 'on') Object.entries(v).forEach(([ev, fn]) => n.addEventListener(ev, fn));
-      else if (k in n) n[k] = v;
-      else n.setAttribute(k, v);
-    }
-    n.append(...filhos.filter(f => f !== null && f !== undefined && f !== false));
-    return n;
-  }
-  const botao = (texto, fn, className = '', extra = {}) => el('button', { type: 'button', className, on: { click: fn }, ...extra }, texto);
 
   function desenharForm() {
     const et = ETAPAS[est.form];
@@ -270,6 +261,72 @@
       botao('Sair do login', async () => { await pedir({ acao: 'sair' }); }));
   }
 
+  function abrirPainel(nome) {
+    est.painel = est.painel === nome ? '' : nome;
+    est.form = '';
+    est.aviso = null;
+    est.apagar = '';
+    desenhar();
+    const campo = est.painel && raizSombra.querySelector('.painel textarea, .painel input[data-foco]');
+    if (campo) campo.focus();
+  }
+
+  // As notas são do cliente: junta as de todos os atendimentos dele, da mais nova para a mais antiga.
+  const notasDoCliente = () => est.leads.filter(l => l === leadAtual() || !outroTelefone(l))
+    .flatMap(l => crmDe(l).notas.map(n => ({ ...n, lead: l }))).sort((a, b) => (a.em < b.em ? 1 : -1));
+
+  function desenharCrm() {
+    const { etiquetas } = crmDe(leadAtual());
+    const notas = notasDoCliente();
+    return el('div', { className: 'linha crm' },
+      ...etiquetas.map(t => el('span', { className: 'pilula', cores: corEtiqueta(t) }, t)),
+      botao('🏷 Etiquetas', () => abrirPainel('etiquetas'), 'leve', { 'aria-expanded': String(est.painel === 'etiquetas') }),
+      botao(`📝 Notas${notas.length ? ` (${notas.length})` : ''}`, () => abrirPainel('notas'), 'leve', { 'aria-expanded': String(est.painel === 'notas') }),
+      notas[0] && el('span', { className: 'info', title: notas[0].texto }, notas[0].texto));
+  }
+
+  function desenharPainel() {
+    const pedeTelefone = !leadAtual() && !conversa.telefone;
+    const tel = pedeTelefone && el('input', { type: 'tel', placeholder: '(87) 99999-9999', value: est.telefone || '', on: { input: e => { est.telefone = e.target.value; } } });
+    const telefone = () => (tel ? tel.value : conversa.telefone);
+    const caixa = el('div', { className: 'painel' }, tel && el('label', {}, 'Telefone do cliente', tel));
+
+    if (est.painel === 'etiquetas') {
+      const { etiquetas } = crmDe(leadAtual());
+      const opcoes = todasEtiquetas([{ etiquetas }, ...marcados]);
+      const nova = el('input', { type: 'text', maxLength: 30, placeholder: 'Nova etiqueta', 'aria-label': 'Nova etiqueta', 'data-foco': '' });
+      caixa.append(
+        el('div', { className: 'linha' }, ...opcoes.map(t => {
+          const tem = etiquetas.some(x => x.toLowerCase() === t.toLowerCase());
+          return botao((tem ? '✓ ' : '+ ') + t, () => salvarCrm({ op: tem ? 'tirarEtiqueta' : 'porEtiqueta', texto: t }, telefone()), 'tag' + (tem ? '' : ' fora'), { cores: corEtiqueta(t), disabled: est.ocupado, 'aria-pressed': String(tem) });
+        })),
+        el('form', { className: 'linha', on: { submit: e => {
+          e.preventDefault();
+          const digitada = nova.value.trim().replace(/\s+/g, ' ');
+          if (!digitada) { nova.focus(); return; }
+          // "orçamento enviado" e "Orçamento enviado" são a mesma etiqueta.
+          const igual = opcoes.find(t => t.toLowerCase() === digitada.toLowerCase());
+          salvarCrm({ op: 'porEtiqueta', texto: igual || digitada }, telefone());
+        } } }, nova, el('button', { type: 'submit', className: 'forte', disabled: est.ocupado }, 'Criar etiqueta')));
+      return caixa;
+    }
+
+    const texto = el('textarea', { maxLength: 1000, placeholder: 'Ex.: quer iPhone 13 até R$ 2.500, ligar sexta', 'aria-label': 'Nova nota', value: est.rascunho || '', on: { input: e => { est.rascunho = e.target.value; } } });
+    caixa.append(
+      el('form', { className: 'linha', on: { submit: async e => {
+        e.preventDefault();
+        if (!texto.value.trim()) { texto.focus(); return; }
+        const atual = est;
+        if (await salvarCrm({ op: 'porNota', texto: texto.value.trim() }, telefone())) { atual.rascunho = ''; if (atual === est) desenhar(); }
+      } } }, texto, el('button', { type: 'submit', className: 'forte', disabled: est.ocupado }, 'Salvar nota')),
+      el('ul', { className: 'notas' }, ...notasDoCliente().map(n => el('li', {},
+        el('time', {}, quando(n.em)), el('span', {}, n.texto),
+        est.apagar === n.id
+          ? botao('Apagar nota?', () => { est.apagar = ''; salvarCrm({ op: 'tirarNota', texto: n.id }, '', n.lead); }, 'vermelho')
+          : botao('✕', () => { est.apagar = n.id; desenhar(); }, 'leve', { title: 'Apagar nota', 'aria-label': 'Apagar nota' })))));
+    return caixa;
+  }
+
   let avisoEl = null;
   function atualizarAviso() {
     const a = est.aviso;
@@ -300,7 +357,7 @@
         const etapa = lead && ETAPAS[lead.status];
         const escolher = !lead && est.atual !== 'novo' && est.leads.length > 0;
         if (escolher || (lead && est.leads.length > 1)) {
-          linha.append(el('select', { 'aria-label': 'Lead desta conversa', disabled: est.ocupado, on: { change: e => { est.atual = e.target.value; est.form = ''; est.aviso = null; desenhar(); } } },
+          linha.append(el('select', { 'aria-label': 'Lead desta conversa', disabled: est.ocupado, on: { change: e => { est.atual = e.target.value; est.form = ''; est.painel = ''; est.aviso = null; desenhar(); } } },
             escolher && el('option', { value: '', selected: true }, 'Escolher lead…'),
             ...est.leads.map(l => el('option', { value: l.lead_code, selected: l === lead }, `${l.lead_code} · ${new Date(l.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`))));
         }
@@ -312,7 +369,7 @@
         } else {
           linha.append(el('span', { className: 'info' }, est.atual === 'novo' ? 'Novo atendimento deste cliente.' : escolher ? 'O código desta conversa está em outro telefone. Escolha o lead ou marque para criar um novo.' : 'Conversa sem lead do site. Ao marcar, ele é criado.'));
         }
-        for (const [k, v] of Object.entries(ETAPAS)) {
+        for (const [k, v] of MARCAVEIS) {
           const marcado = !!lead && lead.status === k;
           linha.append(botao(v.botao, () => clicar(k), v.cls + (marcado ? ' marcado' : ''), { disabled: est.ocupado, 'aria-pressed': String(marcado) }));
         }
@@ -324,7 +381,9 @@
         botao('⋯', () => { est.menu = !est.menu; desenhar(); }, 'leve', { title: 'Mais opções', 'aria-label': 'Mais opções' }),
         botao('▴', () => { recolhida = true; desenhar(); }, 'leve', { title: 'Recolher', 'aria-label': 'Recolher a barra' }));
       barra.append(linha);
+      if (est.fase === 'pronto') barra.append(desenharCrm());
       if (est.fase === 'pronto' && est.form) barra.append(desenharForm());
+      if (est.fase === 'pronto' && est.painel) barra.append(desenharPainel());
       if (est.menu) barra.append(desenharMenu());
       if (est.fase === 'pronto' && lead && outroTelefone(lead)) {
         barra.append(el('div', { className: 'aviso ruim' }, `Atenção: este código já está no telefone ${mostrarTelefone(lead.telefone) || lead.telefone}.`));
@@ -339,15 +398,8 @@
   function posicionar() {
     if (!conversa) { host.style.display = 'none'; return; }
     const r = conversa.cab.getBoundingClientRect();
-    // Só conta o que é do próprio WhatsApp: outras extensões também põem elementos na página.
-    const whatsapp = conversa.raiz.closest('body > *') || conversa.raiz;
-    const doWhatsapp = e => whatsapp.contains(e) || !!e.closest('[role="menu"], [role="dialog"]');
-    const daConversa = (x, y) => {
-      const atras = document.elementsFromPoint(x, y).find(e => e !== host && doWhatsapp(e) && !e.closest('[role="tooltip"]'));
-      return !!atras && conversa.raiz.contains(atras);
-    };
     const livre = r.width > 0 && [0.05, 0.25, 0.5, 0.7, 0.85, 0.97].every(f =>
-      daConversa(r.left + r.width * f, r.top + r.height / 2) && daConversa(r.left + r.width * f, r.bottom + 22));
+      aVista(conversa.raiz, r.left + r.width * f, r.top + r.height / 2) && aVista(conversa.raiz, r.left + r.width * f, r.bottom + 22));
     host.style.display = livre ? 'block' : 'none';
     host.style.left = r.left + 'px';
     host.style.top = r.bottom + 'px';
@@ -374,15 +426,16 @@
       est = zero();
       rodada++;
       if (nova) { desenhar(); buscar(); }
-    } else if (nova && est.fase === 'pronto' && !est.ocupado && !est.form && nova.codigos.some(k => !est.procurados.includes(k))) {
+    } else if (nova && est.fase === 'pronto' && !est.ocupado && !est.form && !est.painel && nova.codigos.some(k => !est.procurados.includes(k))) {
       if (est.atual !== 'novo') est.atual = '';
       buscar();
     }
     posicionar();
   }
 
-  document.documentElement.append(host);
+  chrome.storage.local.get('marcados').then(r => { marcados = r.marcados || []; });
   chrome.storage.onChanged.addListener((m, area) => {
+    if (area === 'local' && m.marcados) marcados = m.marcados.newValue || [];
     if (area !== 'local' || !m.loginMudou || !conversa || est.ocupado) return;
     const aviso = est.fase === 'login' ? est.aviso : null; // mantém o "não salvou" na tela
     est = zero();

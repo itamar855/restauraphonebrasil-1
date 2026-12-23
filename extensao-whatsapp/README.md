@@ -18,6 +18,14 @@ Cada cliente marcado ganha uma etiqueta com a etapa ao lado do nome. Elas vêm d
 no navegador, então continuam depois de recarregar a página ou fechar o navegador. **Sair do login** limpa as etiquetas
 deste computador; ao entrar de novo, elas voltam.
 
+## Etiquetas próprias, notas e lista de leads
+- **🏷 Etiquetas** e **📝 Notas**, na segunda linha da barra, ficam gravadas no lead, no painel (`answers.crm`).
+  São só para organização: **não mandam nada para a Meta**.
+- **👥 Leads**, embaixo da lista de conversas, mostra os clientes com busca e filtro por etapa e etiqueta.
+  Clicar em um cliente abre a conversa dele (o WhatsApp Web recarrega).
+- Para a Meta só vão as etapas: Qualificado manda `LeadQualificado`; Comprou e Consertou mandam também `Purchase`
+  com o valor. Desqualificado não manda nada.
+
 ## Como acha o lead
 1. Pelo código `RP-XXXXX` nas mensagens da conversa.
 2. Pelo telefone, se o lead já foi marcado antes.

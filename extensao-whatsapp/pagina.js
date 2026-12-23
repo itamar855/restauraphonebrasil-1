@@ -74,8 +74,8 @@
   // Empresa sem contato salvo aparece com um nome que os dados não trazem: por isso o nome
   // só decide quando as duas versões discordam.
   function escolher(a, b, titulo) {
-    if (!a || !b || a.id === b.id) return a || b;
-    return [a, b].find(x => confere(x, titulo)) || null;
+    if (a && (!b || a.id === b.id)) return a;
+    return [a, b].find(x => x && confere(x, titulo)) || null;
   }
 
   function descer(f) {
@@ -114,9 +114,10 @@
       const titulo = cab && cab.getAttribute('data-rp-cabecalho');
       const f = cab && fibra(cab);
       const daMsg = subir(msg, p => lerConversa(p) || lerMensagem(p));
-      const doCab = [subir(cab, lerConversa), f && f.alternate && subir(cab, lerConversa, f.alternate)].filter(Boolean);
+      const atual = subir(cab, lerConversa);
+      const reserva = f && f.alternate && subir(cab, lerConversa, f.alternate);
       // As mensagens na tela desempatam; sem elas, o nome do cabeçalho.
-      const c = (doCab.length && daMsg && doCab.find(x => x.id === daMsg.id)) || escolher(doCab[0], doCab[1], titulo) || daMsg;
+      const c = (daMsg && [atual, reserva].find(x => x && x.id === daMsg.id)) || escolher(atual, reserva, titulo) || daMsg;
       if (c) r = { id: c.id, telefone: telefoneDe(c) };
     } catch (e) {}
     document.dispatchEvent(new CustomEvent('rp-leads-resposta', { detail: JSON.stringify(r) }));

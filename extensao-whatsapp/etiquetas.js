@@ -3,12 +3,7 @@
 // recarregar a página ou fechar o navegador, mesmo antes de entrar com o login de novo.
 (function () {
   const { variantesTelefone } = RPUtil;
-  const CORES = {
-    qualificado: ['Qualificado', '#dbeafe', '#1d4ed8'],
-    comprou: ['Comprou', '#d1fae5', '#046c4e'],
-    consertou: ['Consertou', '#d1fae5', '#046c4e'],
-    desqualificado: ['Desqualificado', '#fee2e2', '#b91c1c']
-  };
+  const { ETAPAS, corEtiqueta, el, dinheiro } = RPUi;
   let porCodigo = new Map();
   let porTelefone = new Map();
   const codigoDaConversa = new Map(); // id da conversa -> código RP (gravado pela barra)
@@ -17,7 +12,8 @@
   function indexar(lista) {
     porCodigo = new Map();
     porTelefone = new Map();
-    for (const l of lista || []) {
+    // Atendimento novo e ainda sem nada não esconde a marcação anterior do cliente.
+    for (const l of (lista || []).filter(x => x.etapa !== 'novo' || (x.etiquetas || []).length)) {
       porCodigo.set(l.codigo, l);
       for (const t of variantesTelefone(l.telefone)) if (!porTelefone.has(t)) porTelefone.set(t, l);
     }
@@ -39,14 +35,21 @@
     return r;
   }
 
-  function criarEtiqueta() {
-    const n = document.createElement('span');
-    n.className = 'rp-etiqueta';
-    Object.assign(n.style, {
-      flex: 'none', alignSelf: 'center', marginLeft: '6px', padding: '1px 7px', borderRadius: '99px',
-      font: '600 11px/16px system-ui, "Segoe UI", sans-serif', whiteSpace: 'nowrap'
-    });
-    return n;
+  const ESTILO = { padding: '1px 7px', borderRadius: '99px', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '110px' };
+
+  // Etapa e a primeira etiqueta própria; as demais viram "+2" (passe o mouse para ver tudo).
+  function montar(caixa, m) {
+    const tags = m.etiquetas || [];
+    const itens = [];
+    if (m.etapa !== 'novo' && ETAPAS[m.etapa]) itens.push([ETAPAS[m.etapa].nome, ETAPAS[m.etapa].cores]);
+    if (tags[0]) itens.push([tags[0], corEtiqueta(tags[0])]);
+    if (tags.length > 1) itens.push([`+${tags.length - 1}`, ETAPAS.novo.cores]);
+    caixa.replaceChildren(...itens.map(([texto, cores]) => {
+      const n = el('span', { cores }, texto);
+      Object.assign(n.style, ESTILO);
+      return n;
+    }));
+    caixa.title = [ETAPAS[m.etapa] && ETAPAS[m.etapa].nome, m.valor > 0 && dinheiro(m.valor), m.codigo, ...tags, m.nota && '📝 ' + m.nota].filter(Boolean).join(' · ');
   }
 
   function pintar() {
@@ -58,18 +61,14 @@
         || (linha.querySelector('span[title]') || {}).parentElement;
       let et = linha.querySelector('.rp-etiqueta');
       const m = donos.length === linhas.length ? marcacaoDe(donos[i]) : null;
-      const cor = m && CORES[m.etapa];
-      if (!cor || !nome) { if (et) et.remove(); return; }
-      if (!et) et = criarEtiqueta();
-      if (nome.lastElementChild !== et) nome.append(et);
-      if (et.textContent !== cor[0]) {
-        et.textContent = cor[0];
-        et.style.background = cor[1];
-        et.style.color = cor[2];
+      if (!m || !nome) { if (et) et.remove(); return; }
+      if (!et) {
+        et = el('span', { className: 'rp-etiqueta' });
+        Object.assign(et.style, { display: 'flex', gap: '4px', flex: 'none', alignSelf: 'center', marginLeft: '6px', maxWidth: '65%', font: '600 11px/16px system-ui, "Segoe UI", sans-serif', whiteSpace: 'nowrap' });
       }
-      const valor = m.valor > 0 ? ' · ' + Number(m.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '';
-      const dica = `${cor[0]}${valor} · ${m.codigo}`;
-      if (et.title !== dica) et.title = dica;
+      if (nome.lastElementChild !== et) nome.append(et);
+      const assinatura = JSON.stringify([m.codigo, m.etapa, m.valor, m.etiquetas, m.nota]);
+      if (et.dataset.rp !== assinatura) { montar(et, m); et.dataset.rp = assinatura; }
     });
   }
 

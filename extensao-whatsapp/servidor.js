@@ -5,7 +5,7 @@ importScripts('util.js');
 const SB_URL = 'https://ntujbzsuesfgdlxfnbtk.supabase.co';
 // Chave pública do site (anon). Ler e alterar leads exige o login de admin.
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50dWpienN1ZXNmZ2RseGZuYnRrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwODAwMDgsImV4cCI6MjEwMjY1NjAwOH0.VSpN_q1e47izMA6D6p6YS9hoJSm8dvz8ulnCvXu3204';
-const CAMPOS = 'lead_code,created_at,status,funnel_mode,origem,utm_campaign,customer_name,customer_interest,telefone,valor,meta_eventos';
+const CAMPOS = 'lead_code,created_at,status,funnel_mode,origem,utm_campaign,customer_name,customer_interest,telefone,valor,meta_eventos,crm:answers->crm';
 const { normalizarTelefone, variantesTelefone } = RPUtil;
 
 class Falha extends Error {
@@ -64,8 +64,23 @@ function novoCodigo() {
 
 // Cópia das marcações do painel no navegador, para as etiquetas da lista de conversas.
 // Uma tarefa por vez, para uma sincronização antiga não apagar uma marcação nova.
+// Leads marcados e todos os que já têm telefone.
 const ETAPAS = ['qualificado', 'comprou', 'consertou', 'desqualificado'];
-const resumir = l => ({ codigo: l.lead_code, etapa: l.status, telefone: l.telefone || '', valor: l.valor || 0, criado: l.created_at });
+const CAMPOS_RESUMO = 'lead_code,status,telefone,valor,created_at,customer_name,customer_interest,origem,crm:answers->crm';
+function resumir(l) {
+  const crm = l.crm || (l.answers && l.answers.crm) || {};
+  const notas = crm.notas || [];
+  return {
+    codigo: l.lead_code, etapa: l.status, telefone: l.telefone || '', valor: l.valor || 0, criado: l.created_at,
+    nome: l.customer_name || '', interesse: l.customer_interest || '', origem: l.origem || '',
+    etiquetas: crm.etiquetas || [], nota: notas.length ? notas[notas.length - 1].texto : '', notas: notas.length
+  };
+}
+const anotar = novo => naFila(async () => {
+  const { marcados = [] } = await chrome.storage.local.get('marcados');
+  const lista = marcados.filter(m => m.codigo !== novo.codigo).concat(novo);
+  await chrome.storage.local.set({ marcados: lista.sort((a, b) => (a.criado < b.criado ? 1 : -1)) });
+});
 let fila = Promise.resolve();
 function naFila(fn) {
   const r = fila.then(fn);
@@ -77,7 +92,7 @@ const acoes = {
   sincronizar: () => naFila(async () => {
     const todos = [];
     for (let pag = 0; pag < 20; pag++) {
-      const lote = await comLogin(`/rest/v1/leads?select=lead_code,status,telefone,valor,created_at&status=in.(${ETAPAS.join(',')})&order=created_at.desc,lead_code&limit=500&offset=${pag * 500}`);
+      const lote = await comLogin(`/rest/v1/leads?select=${CAMPOS_RESUMO}&or=(status.in.(${ETAPAS.join(',')}),telefone.not.is.null)&order=created_at.desc,lead_code&limit=500&offset=${pag * 500}`);
       todos.push(...lote);
       if (lote.length < 500) break;
     }
@@ -119,7 +134,7 @@ const acoes = {
   },
 
   // Conversa que não veio com lead do site: cria o lead para poder marcar.
-  async criar({ codigo, nome, telefone }) {
+  async criar({ codigo, nome, telefone, etiquetas = [] }) {
     const tel = normalizarTelefone(telefone);
     if (!tel) throw new Falha('Telefone incompleto. Use DDD + número.');
     const linhas = await comLogin(`/rest/v1/leads?select=${CAMPOS}`, {
@@ -129,11 +144,34 @@ const acoes = {
         lead_code: /^RP-[A-Z0-9]{5}$/.test(codigo || '') ? codigo : novoCodigo(),
         status: 'novo', funnel_mode: 'whatsapp', origem: 'WhatsApp (marcado à mão)',
         customer_name: String(nome || '').slice(0, 80), customer_interest: 'Conversa no WhatsApp',
-        telefone: tel, answers: { canal: 'extensao-whatsapp' }
+        telefone: tel, answers: { canal: 'extensao-whatsapp', ...(etiquetas.length && { crm: { etiquetas, notas: [] } }) }
       }
     });
+    await anotar(resumir(linhas[0]));
     return { lead: linhas[0] };
   },
+
+  // Etiquetas e notas ficam dentro do próprio lead (answers.crm). Não passam pela função da Meta.
+  // Lê antes de gravar, para não apagar o que outra pessoa acabou de escrever.
+  crm: ({ codigo, op, texto, telefone }) => naFila(async () => {
+    const filtro = `/rest/v1/leads?lead_code=eq.${encodeURIComponent(codigo)}`;
+    const [l] = await comLogin(`${filtro}&select=answers,telefone&limit=1`);
+    if (!l) throw new Falha('Este lead não está mais no painel.');
+    const answers = l.answers && typeof l.answers === 'object' ? l.answers : {};
+    const crm = { etiquetas: [], notas: [], ...answers.crm };
+    const igual = t => t.toLowerCase() === texto.toLowerCase();
+    if (op === 'porEtiqueta') { if (!crm.etiquetas.some(igual)) crm.etiquetas = [...crm.etiquetas, texto.slice(0, 30)]; }
+    else if (op === 'tirarEtiqueta') crm.etiquetas = crm.etiquetas.filter(t => !igual(t));
+    else if (op === 'porNota') crm.notas = [...crm.notas, { id: crypto.randomUUID(), texto: texto.slice(0, 1000), em: new Date().toISOString() }];
+    else if (op === 'tirarNota') crm.notas = crm.notas.filter(n => n.id !== texto);
+    else throw new Falha('Ação desconhecida.');
+    const corpo = { answers: { ...answers, crm } };
+    const tel = normalizarTelefone(telefone);
+    if (tel && !l.telefone) corpo.telefone = tel;
+    const linhas = await comLogin(`${filtro}&select=${CAMPOS_RESUMO}`, { metodo: 'PATCH', extra: { Prefer: 'return=representation' }, corpo });
+    if (!linhas || !linhas[0]) throw new Falha('O painel não confirmou a gravação.');
+    return { crm, resumo: resumir(linhas[0]) };
+  }).then(async r => { await anotar(r.resumo); return { crm: r.crm }; }),
 
   async marcar({ codigo, etapa, telefone, valor }) {
     const corpo = { acao: 'etapa', codigo, etapa };
@@ -142,11 +180,7 @@ const acoes = {
     if (valor > 0) corpo.valor = valor;
     const r = await comLogin('/functions/v1/meta-conversoes', { metodo: 'POST', corpo });
     if (!r || !r.ok) throw new Falha((r && r.erro) || 'O servidor não confirmou a marcação.');
-    await naFila(async () => {
-      const { marcados = [] } = await chrome.storage.local.get('marcados');
-      const lista = marcados.filter(m => m.codigo !== codigo).concat(resumir(r.lead));
-      await chrome.storage.local.set({ marcados: lista.sort((a, b) => (a.criado < b.criado ? 1 : -1)) });
-    });
+    await anotar(resumir(r.lead));
     const recusado = Object.values(r.meta || {}).find(m => m && !m.ok);
     return { lead: r.lead, erroMeta: recusado ? recusado.erro || 'motivo não informado' : '' };
   },

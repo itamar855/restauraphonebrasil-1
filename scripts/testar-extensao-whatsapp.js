@@ -24,18 +24,19 @@ const banco = [
   lead('RP-AAAA2', { customer_name: 'Ana', customer_interest: 'iPhone 15 Pro • Seminovo' }),
   lead('RP-CCCC2', { telefone: '5587911112222' }), lead('RP-DDDD2', {}), lead('RP-EEEE2', {})
 ];
+const comCrm = l => ({ ...l, crm: (l.answers || {}).crm || null });
 const chamadas = [];
 let falhar = 0;
 
 const PAGINA = `<!doctype html><meta charset="utf-8"><style>
-body{margin:0;display:flex;height:100vh;font-family:system-ui;background:#efeae2}#lado{width:360px;background:#fff;border-right:1px solid #ddd}
+body{margin:0;display:flex;height:100vh;font-family:system-ui;background:#efeae2}#pane-side{height:600px}#side{width:360px;background:#fff;border-right:1px solid #ddd}
 #main{position:relative;z-index:100;flex:1;display:flex;flex-direction:column}header{height:60px;background:#f0f2f5;display:flex;align-items:center;padding:0 18px;font-weight:600}
 #msgs{flex:1;padding:90px 50px}.message-in{background:#fff;border-radius:8px;padding:9px 12px;margin:8px 0;width:max-content;max-width:75%}footer{padding:12px;background:#f0f2f5}footer div{background:#fff;padding:10px;border-radius:8px}</style>
-<div id="lado"><div id="pane-side"></div>RP-ZZZZ2</div><div id="main"><header><span dir="auto"></span></header><div id="msgs"></div><footer><div contenteditable="true">RP-YYYY2</div></footer></div>
+<div id="side"><div id="pane-side"></div>RP-ZZZZ2</div><div id="main"><header><span dir="auto"></span></header><div id="msgs"></div><footer><div contenteditable="true">RP-YYYY2</div></footer></div>
 <script nonce="t">window.C=${JSON.stringify(CONVERSAS).replace(/</g, '\\u003c')};
 const wid=x=>x&&{_serialized:x,user:x.split('@')[0],server:x.split('@')[1]};
 window.abrir=k=>{const c=C[k],h=document.querySelector('header'),s=h.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;
-h.__reactFiber$x={memoizedProps:{},return:{memoizedProps:c.id?{chat:{id:wid(c.id),contact:{phoneNumber:wid(c.tel)}}}:{},return:null}};
+h.__reactFiber$x={memoizedProps:{},return:{memoizedProps:c.id?{chat:{id:wid(c.id),formattedTitle:c.nomeInterno||c.titulo,contact:{phoneNumber:wid(c.tel)}}}:{},return:null}};
 if(window.antes)h.__reactFiber$x.alternate=window.antes;window.antes={memoizedProps:{},return:h.__reactFiber$x.return};
 const m=document.getElementById('msgs');m.replaceChildren(...c.msgs.map(t=>{const d=document.createElement('div');d.className='message-in';
 t.split(/<\\/?b>/).forEach((p,i)=>{const e=document.createElement(i%2?'strong':'span');e.textContent=p;d.append(e)});if(c.id)d.__reactFiber$x={memoizedProps:{msg:{id:{remote:wid(c.id)}}},return:null};return d}))};
@@ -69,11 +70,18 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
     if (q.headers().authorization !== 'Bearer jwt') return ok({}, 401);
     if (falhar) return ok({ erro: 'falha simulada' }, falhar);
     if (u.pathname === '/rest/v1/leads' && q.method() === 'GET') {
-      if (u.searchParams.get('status')) return ok(banco.filter(l => l.status !== 'novo' && l.lead_code).reverse());
+      const um = u.searchParams.get('lead_code');
+      if (um) return ok(banco.filter(l => 'eq.' + l.lead_code === um));
       const ou = u.searchParams.get('or');
-      return ok(banco.filter(l => ou.includes(l.lead_code) || (l.telefone && ou.includes(l.telefone))).reverse());
+      if (ou.includes('status.in')) return ok(banco.filter(l => l.status !== 'novo' || l.telefone).map(comCrm).reverse());
+      return ok(banco.filter(l => ou.includes(l.lead_code) || (l.telefone && ou.includes(l.telefone))).map(comCrm).reverse());
     }
-    if (u.pathname === '/rest/v1/leads') { const n = lead(corpo.lead_code, { ...corpo, created_at: new Date().toISOString() }); banco.push(n); return ok([n], 201); }
+    if (q.method() === 'PATCH') {
+      const l = banco.find(x => 'eq.' + x.lead_code === u.searchParams.get('lead_code'));
+      Object.assign(l, corpo);
+      return ok([comCrm(l)]);
+    }
+    if (u.pathname === '/rest/v1/leads') { const n = lead(corpo.lead_code, { ...corpo, created_at: new Date().toISOString() }); banco.push(n); return ok([comCrm(n)], 201); }
     const l = banco.find(x => x.lead_code === corpo.codigo);
     Object.assign(l, { status: corpo.etapa }, corpo.telefone && { telefone: corpo.telefone }, corpo.valor && { valor: corpo.valor });
     return ok({ ok: true, lead: l, meta: {} });
@@ -182,6 +190,67 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
   banco.find(l => l.lead_code === 'RP-CCCC2').telefone = '5587999990003';
   await page.reload(); await esperar(['Desqualificado', 'Qualificado', 'Consertou', '', 'Comprou']);
   passou('marcação feita no painel também vira etiqueta');
+
+  // CRM: etiquetas e notas
+  const eventos = () => chamadas.filter(c => c.rota.includes('meta-conversoes')).length;
+  const antesDoCrm = eventos();
+  banco.find(l => l.lead_code === 'RP-DDDD2').answers = { modelo: 'iPhone 13' };
+  await abrir('semid1', 'RP-DDDD2');
+  await bt('Etiquetas').click();
+  await barra.getByLabel('Telefone do cliente').waitFor({ timeout: 500 }).then(() => assert.fail('lead já existe: não precisa de telefone'), () => {});
+  await bt('+ Orçamento enviado').click();
+  await bt('✓ Orçamento enviado').waitFor();
+  await barra.getByLabel('Nova etiqueta').fill('Cliente  VIP');
+  await page.keyboard.press('Enter');
+  await bt('✓ Cliente VIP').waitFor();
+  await barra.getByLabel('Nova etiqueta').fill('orçamento ENVIADO');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  const doJoao = () => banco.find(l => l.lead_code === 'RP-DDDD2').answers;
+  assert.deepStrictEqual(doJoao().crm.etiquetas, ['Orçamento enviado', 'Cliente VIP']);
+  assert.strictEqual(doJoao().modelo, 'iPhone 13');
+  await bt('✓ Orçamento enviado').click(); await bt('+ Orçamento enviado').waitFor();
+  assert.deepStrictEqual(doJoao().crm.etiquetas, ['Cliente VIP']);
+  passou('cria, põe e tira etiqueta sem repetir e sem perder as respostas do quiz');
+
+  await bt('Notas').click();
+  await barra.getByLabel('Nova nota').fill('Quer <b>iPhone 13</b>\nligar sexta');
+  await barra.getByRole('button', { name: 'Salvar nota' }).click();
+  await bt('Notas (1)').waitFor();
+  await barra.getByLabel('Nova nota').fill('segunda');
+  await barra.getByRole('button', { name: 'Salvar nota' }).click();
+  await bt('Notas (2)').waitFor();
+  assert.strictEqual(await barra.getByLabel('Nova nota').inputValue(), '');
+  await print('notas');
+  await bt('Apagar nota').first().click(); await bt('Apagar nota?').click();
+  await bt('Notas (1)').waitFor();
+  assert.deepStrictEqual(doJoao().crm.notas.map(n => n.texto), ['Quer <b>iPhone 13</b>\nligar sexta']);
+  passou('salva e apaga notas, com confirmação');
+
+  await abrir('ana', 'RP-AAAA2');
+  await bt('Etiquetas').click(); await bt('+ Chamar depois').click(); await bt('✓ Chamar depois').waitFor();
+  await bt('Etiquetas').first().click();
+  await esperar(['DesqualificadoChamar depois', 'Qualificado', 'Consertou', '', 'Comprou']);
+  assert.strictEqual(eventos(), antesDoCrm);
+  passou('etiqueta própria aparece na lista e nada disso chama a Meta');
+
+  // Lista de leads
+  await page.locator('#rp-abrir button').click();
+  const gaveta = page.locator('#rp-lista .caixa');
+  await gaveta.getByText('vendidos').waitFor();
+  await print('lista-de-leads');
+  const nomes = () => gaveta.locator('.item b').allInnerTexts();
+  await gaveta.getByRole('button', { name: /^Consertou \d/ }).click();
+  assert.strictEqual((await nomes()).length, 1); assert((await gaveta.locator('.resumo').innerText()).includes('250,00'));
+  await gaveta.getByRole('button', { name: /^Consertou \d/ }).click();
+  await gaveta.getByRole('button', { name: 'Chamar depois', exact: true }).first().click();
+  assert.deepStrictEqual(await nomes(), ['Ana Souza']);
+  await gaveta.getByRole('button', { name: 'Chamar depois', exact: true }).first().click();
+  await gaveta.getByLabel('Buscar lead').fill('9888812');
+  assert.strictEqual((await nomes()).length, 1);
+  await Promise.all([page.waitForURL(/send\?phone=5587988881234/), gaveta.locator('.item').first().click()]);
+  passou('lista filtra por etapa e etiqueta, busca por telefone e abre a conversa');
+  await ver('RP-AAAA2');
 
   await abrir('ana', 'RP-AAAA2');
   await page.evaluate(() => { const m = document.createElement('div'); m.id = 'menu'; m.setAttribute('role', 'menu'); m.style.cssText = 'position:absolute;right:10px;top:50px;width:200px;height:300px;background:#fff;z-index:100'; document.body.append(m); });
