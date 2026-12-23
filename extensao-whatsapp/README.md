@@ -23,8 +23,25 @@ deste computador; ao entrar de novo, elas voltam.
   São só para organização: **não mandam nada para a Meta**.
 - **👥 Leads**, embaixo da lista de conversas, mostra os clientes com busca e filtro por etapa e etiqueta.
   Clicar em um cliente abre a conversa dele (o WhatsApp Web recarrega).
-- Para a Meta só vão as etapas: Qualificado manda `LeadQualificado`; Comprou e Consertou mandam também `Purchase`
-  com o valor. Desqualificado não manda nada.
+
+## Quadro em colunas
+Botão **▦ Quadro** embaixo da lista de conversas (ou no ícone da extensão). Três jeitos de ver:
+- **Etapas:** Novo, Qualificado, Follow-up, Negociando, Comprou, Consertou e Desqualificado. Arraste o cliente ou clique nele.
+- **Agenda:** atrasados, hoje, amanhã, depois e sem dia (`answers.crm.retorno`).
+- **Anúncios:** uma coluna por anúncio, com qualificados, fechados e valor vendido. Vem dos UTMs do site.
+
+Filtros por assistência, vendas, campanha, anúncio e etiqueta.
+
+### O que vai para a Meta
+| Coluna | Evento |
+| --- | --- |
+| Qualificado, Negociando | `LeadQualificado` |
+| Comprou, Consertou | `LeadQualificado` (se faltava) e `Purchase` com o valor |
+| Novo, Follow-up, Desqualificado | nada |
+
+Cada evento vai uma vez por atendimento. Voltar o cliente de coluna não cancela o que já foi, e trocar Comprou por
+Consertou no mesmo atendimento só corrige o painel, sem mandar outra venda. Follow-up e Negociando ficam em
+`answers.crm.fase`; no painel do site eles aparecem como a etapa gravada (Novo ou Qualificado).
 
 ## Como acha o lead
 1. Pelo código `RP-XXXXX` nas mensagens da conversa.

@@ -26,6 +26,7 @@ const banco = [
 ];
 const comCrm = l => ({ ...l, crm: (l.answers || {}).crm || null });
 const chamadas = [];
+const naMeta = [];
 let falhar = 0;
 
 const PAGINA = `<!doctype html><meta charset="utf-8"><style>
@@ -71,8 +72,9 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
     if (falhar) return ok({ erro: 'falha simulada' }, falhar);
     if (u.pathname === '/rest/v1/leads' && q.method() === 'GET') {
       const um = u.searchParams.get('lead_code');
-      if (um) return ok(banco.filter(l => 'eq.' + l.lead_code === um));
+      if (um && um.startsWith('eq.')) return ok(banco.filter(l => 'eq.' + l.lead_code === um).map(comCrm));
       const ou = u.searchParams.get('or');
+      if (!ou) return ok(banco.map(comCrm).reverse());
       if (ou.includes('status.in')) return ok(banco.filter(l => l.status !== 'novo' || l.telefone).map(comCrm).reverse());
       return ok(banco.filter(l => ou.includes(l.lead_code) || (l.telefone && ou.includes(l.telefone))).map(comCrm).reverse());
     }
@@ -84,7 +86,14 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
     if (u.pathname === '/rest/v1/leads') { const n = lead(corpo.lead_code, { ...corpo, created_at: new Date().toISOString() }); banco.push(n); return ok([comCrm(n)], 201); }
     const l = banco.find(x => x.lead_code === corpo.codigo);
     Object.assign(l, { status: corpo.etapa }, corpo.telefone && { telefone: corpo.telefone }, corpo.valor && { valor: corpo.valor });
-    return ok({ ok: true, lead: l, meta: {} });
+    // Igual à função de verdade: cada evento vai uma vez só por lead.
+    const meta = {};
+    const venda = ['comprou', 'consertou'].includes(corpo.etapa);
+    for (const ev of [(venda || corpo.etapa === 'qualificado') && 'qualificado', venda && corpo.etapa].filter(Boolean)) {
+      meta[ev] = { ok: true, repetido: !!l.meta_eventos[ev] };
+      if (!l.meta_eventos[ev]) { l.meta_eventos = { ...l.meta_eventos, [ev]: { ok: true } }; naMeta.push(`${l.lead_code} ${ev}`); }
+    }
+    return ok({ ok: true, lead: l, meta });
   });
 
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
@@ -235,7 +244,7 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
   passou('etiqueta própria aparece na lista e nada disso chama a Meta');
 
   // Lista de leads
-  await page.locator('#rp-abrir button').click();
+  await page.locator('#rp-abrir').getByRole('button', { name: 'Leads' }).click();
   const gaveta = page.locator('#rp-lista .caixa');
   await gaveta.getByText('vendidos').waitFor();
   await print('lista-de-leads');
@@ -264,6 +273,92 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
   passou('elemento invisível de outra extensão não esconde a barra');
   passou('some enquanto um menu do WhatsApp está aberto e volta depois');
 
+  // Quadro em colunas
+  banco.push(
+    lead('RP-FFFF2', { customer_name: 'Duda', funnel_mode: 'repair', customer_interest: 'Tela do iPhone 11', telefone: '5587955554444', utm_campaign: 'Conserto - Leads site|1', utm_term: 'Petrolina|2', utm_content: 'Video tela quebrada|3' }),
+    lead('RP-GGGG2', { customer_name: 'Edu', customer_interest: 'iPhone 13', utm_campaign: 'Celulares Lead|4', utm_content: '17 pro max|5' }),
+    lead('RP-HHHH2', { funnel_mode: 'vip', origem: 'Direto' }));
+  const [q] = await Promise.all([ctx.waitForEvent('page'), page.locator('#rp-abrir').getByRole('button', { name: 'Quadro' }).click()]);
+  q.on('pageerror', e => erros.push(String(e)));
+  await q.setViewportSize({ width: 1720, height: 900 });
+  const col = n => q.getByRole('region', { name: n, exact: true });
+  const cartao = c => q.locator(`[data-codigo="${c}"]`);
+  const naColuna = async (c, n) => col(n).locator(`[data-codigo="${c}"]`).waitFor({ timeout: 5000 });
+  const arrastar = (c, n) => cartao(c).dragTo(col(n));
+  const metaDe = c => naMeta.filter(x => x.startsWith(c)).map(x => x.split(' ')[1]);
+  await naColuna('RP-FFFF2', 'Novo'); await naColuna('RP-DDDD2', 'Novo');
+  assert.strictEqual(await cartao('RP-HHHH2').count(), 0);
+  assert((await cartao('RP-FFFF2').innerText()).includes('Video tela quebrada'));
+  passou('quadro abre com os leads nas colunas e mostra o anúncio de cada um');
+
+  await arrastar('RP-FFFF2', 'Follow-up'); await naColuna('RP-FFFF2', 'Follow-up');
+  assert.deepStrictEqual(metaDe('RP-FFFF2'), []);
+  await arrastar('RP-FFFF2', 'Negociando'); await naColuna('RP-FFFF2', 'Negociando');
+  assert.deepStrictEqual(metaDe('RP-FFFF2'), ['qualificado']);
+  await arrastar('RP-FFFF2', 'Follow-up'); await naColuna('RP-FFFF2', 'Follow-up');
+  await arrastar('RP-FFFF2', 'Qualificado'); await naColuna('RP-FFFF2', 'Qualificado');
+  assert.deepStrictEqual(metaDe('RP-FFFF2'), ['qualificado']);
+  passou('Follow-up não avisa a Meta; Negociando avisa lead qualificado uma vez só');
+
+  const ficha = q.locator('#ficha');
+  await arrastar('RP-FFFF2', 'Consertou');
+  await ficha.getByRole('button', { name: 'Cancelar' }).click(); await ficha.getByRole('button', { name: 'Fechar' }).click();
+  await naColuna('RP-FFFF2', 'Qualificado');
+  await arrastar('RP-FFFF2', 'Consertou');
+  await ficha.getByRole('button', { name: 'Salvar: Consertou' }).click();
+  await q.getByText('Coloque o valor').waitFor();
+  await q.keyboard.type('350'); await q.keyboard.press('Enter');
+  await naColuna('RP-FFFF2', 'Consertou');
+  assert.deepStrictEqual(metaDe('RP-FFFF2'), ['qualificado', 'consertou']);
+  await arrastar('RP-FFFF2', 'Comprou'); await ficha.getByRole('button', { name: 'Salvar: Comprou' }).click();
+  await naColuna('RP-FFFF2', 'Comprou'); await q.getByText('não mandei de novo').waitFor();
+  await arrastar('RP-FFFF2', 'Negociando'); await naColuna('RP-FFFF2', 'Negociando');
+  await arrastar('RP-FFFF2', 'Consertou'); await ficha.getByRole('button', { name: 'Salvar: Consertou' }).click();
+  await naColuna('RP-FFFF2', 'Consertou');
+  assert.deepStrictEqual(metaDe('RP-FFFF2'), ['qualificado', 'consertou']);
+  assert.strictEqual(banco.find(l => l.lead_code === 'RP-FFFF2').valor, 350);
+  passou('venda pede valor, cancelar não muda nada, ir e voltar não manda a venda em dobro');
+
+  await cartao('RP-GGGG2').click();
+  await ficha.getByText('17 pro max').waitFor();
+  await ficha.getByRole('button', { name: 'Amanhã' }).click();
+  await q.locator('#ficha button.ativo', { hasText: 'Amanhã' }).waitFor();
+  await ficha.getByLabel('Nova nota').fill('quer parcelar'); await ficha.getByRole('button', { name: 'Salvar nota' }).click();
+  await ficha.locator('.notas', { hasText: 'quer parcelar' }).waitFor();
+  if (saida) await q.screenshot({ path: path.join(saida, 'quadro-ficha.png') });
+  await ficha.getByRole('button', { name: 'Fechar' }).click();
+  await arrastar('RP-GGGG2', 'Negociando'); await naColuna('RP-GGGG2', 'Negociando');
+  await cartao('RP-DDDD2').click(); await ficha.getByLabel('Tipo de cliente').selectOption('assistencia');
+  await q.getByText('Salvo.').waitFor(); await ficha.getByRole('button', { name: 'Fechar' }).click();
+  await q.waitForTimeout(300);
+  if (saida) await q.screenshot({ path: path.join(saida, 'quadro-etapas.png') });
+  await q.getByRole('button', { name: 'Agenda' }).click();
+  await naColuna('RP-GGGG2', 'Falar amanhã');
+  await arrastar('RP-DDDD2', 'Falar hoje'); await naColuna('RP-DDDD2', 'Falar hoje');
+  if (saida) await q.screenshot({ path: path.join(saida, 'quadro-agenda.png') });
+  await q.getByRole('button', { name: /^Assistência/ }).click();
+  assert.strictEqual(await cartao('RP-GGGG2').count(), 0); await naColuna('RP-DDDD2', 'Falar hoje');
+  await q.getByRole('button', { name: 'Limpar filtros' }).click();
+  passou('agenda mostra quem falar hoje e amanhã, com filtro de assistência e vendas');
+
+  await q.getByRole('button', { name: 'Anúncios' }).click();
+  await naColuna('RP-FFFF2', 'Video tela quebrada'); await naColuna('RP-GGGG2', '17 pro max');
+  assert.match(await col('Video tela quebrada').innerText(), /1 qualificados · 1 fechados · R\$\s350,00/);
+  if (saida) await q.screenshot({ path: path.join(saida, 'quadro-anuncios.png') });
+  passou('visão por anúncio soma qualificados, fechados e o valor vendido');
+
+  await page.bringToFront();
+  await abrir('semid1', 'RP-DDDD2');
+  await bt('Falar hoje').click(); await bt('Tirar da agenda').click(); await bt('Falar em').waitFor();
+  await bt('Follow-up').click(); await ver('Salvo no painel.');
+  assert.strictEqual(banco.find(l => l.lead_code === 'RP-DDDD2').answers.crm.fase, 'followup');
+  assert.strictEqual(banco.find(l => l.lead_code === 'RP-DDDD2').answers.modelo, 'iPhone 13');
+  await q.bringToFront(); await q.getByRole('button', { name: 'Etapas' }).click(); await naColuna('RP-DDDD2', 'Follow-up');
+  await cartao('RP-FFFF2').click();
+  await Promise.all([page.waitForURL(/send\?phone=5587955554444/), ficha.getByRole('button', { name: 'Abrir conversa' }).click()]);
+  passou('barra do WhatsApp e quadro mostram a mesma coisa, e o quadro abre a conversa na aba do WhatsApp');
+  await page.bringToFront(); await ver('RP-AAAA2');
+
   falhar = 500;
   await bt('Qualificado').first().click(); await ver('Não salvou: falha simulada');
   falhar = 401;
@@ -274,4 +369,4 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
   await ctx.close();
   fs.rmSync(perfil, { recursive: true, force: true });
   console.log('Tudo certo.');
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => { console.error(e.message); process.exit(1); });

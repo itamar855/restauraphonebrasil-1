@@ -39,8 +39,42 @@
     return todos.filter((c, i) => todos.lastIndexOf(c) === i);
   }
 
+  // Coluna do cliente no quadro. Follow-up e Negociando são fases internas (answers.crm.fase)
+  // de quem ainda não fechou; as outras colunas são a própria etapa do painel.
+  const FINAIS = ['comprou', 'consertou', 'desqualificado'];
+  const FASES = ['followup', 'negociando'];
+  function colunaDe(status, fase) {
+    if (FINAIS.includes(status)) return status;
+    if (FASES.includes(fase)) return fase;
+    return status === 'qualificado' ? 'qualificado' : 'novo';
+  }
+
+  // Assistência ou vendas: a venda fechada manda; depois a escolha feita à mão; depois o funil do site.
+  function areaDe(l) {
+    if (l.status === 'comprou') return 'vendas';
+    if (l.status === 'consertou') return 'assistencia';
+    if (l.crm && l.crm.area) return l.crm.area;
+    return { buy: 'vendas', repair: 'assistencia', vip: 'vip' }[l.funnel_mode] || '';
+  }
+
+  // Os anúncios mandam "nome|id" em cada UTM: aqui fica só o nome.
+  const nomeUtm = v => String(v || '').split('|')[0].replace(/\+/g, ' ').trim();
+
+  // Data local no formato 2026-12-31, hoje mais alguns dias.
+  function dia(mais = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + mais);
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  }
+  function mostrarDia(iso) {
+    if (iso === dia()) return 'hoje';
+    if (iso === dia(1)) return 'amanhã';
+    const [a, m, d] = iso.split('-');
+    return `${d}/${m}${a === dia().slice(0, 4) ? '' : '/' + a}`;
+  }
+
   // Linhas da lista de conversas (o mesmo seletor está em pagina.js).
   const LINHAS = '#pane-side [role="row"], #pane-side [role="listitem"]';
 
-  g.RPUtil = { LINHAS, normalizarTelefone, variantesTelefone, mostrarTelefone, lerValor, acharCodigos };
+  g.RPUtil = { LINHAS, FINAIS, colunaDe, areaDe, nomeUtm, dia, mostrarDia, normalizarTelefone, variantesTelefone, mostrarTelefone, lerValor, acharCodigos };
 })(globalThis);

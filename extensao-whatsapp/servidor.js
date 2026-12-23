@@ -5,8 +5,8 @@ importScripts('util.js');
 const SB_URL = 'https://ntujbzsuesfgdlxfnbtk.supabase.co';
 // Chave pública do site (anon). Ler e alterar leads exige o login de admin.
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50dWpienN1ZXNmZ2RseGZuYnRrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwODAwMDgsImV4cCI6MjEwMjY1NjAwOH0.VSpN_q1e47izMA6D6p6YS9hoJSm8dvz8ulnCvXu3204';
-const CAMPOS = 'lead_code,created_at,status,funnel_mode,origem,utm_campaign,customer_name,customer_interest,telefone,valor,meta_eventos,crm:answers->crm';
-const { normalizarTelefone, variantesTelefone } = RPUtil;
+const CAMPOS = 'lead_code,created_at,status,funnel_mode,origem,utm_campaign,utm_term,utm_content,customer_name,customer_interest,target_unit,telefone,valor,meta_eventos,crm:answers->crm';
+const { FINAIS, colunaDe, normalizarTelefone, variantesTelefone } = RPUtil;
 
 class Falha extends Error {
   constructor(msg, extra) { super(msg); Object.assign(this, extra); }
@@ -71,9 +71,9 @@ function resumir(l) {
   const crm = l.crm || (l.answers && l.answers.crm) || {};
   const notas = crm.notas || [];
   return {
-    codigo: l.lead_code, etapa: l.status, telefone: l.telefone || '', valor: l.valor || 0, criado: l.created_at,
+    codigo: l.lead_code, etapa: colunaDe(l.status, crm.fase), telefone: l.telefone || '', valor: l.valor || 0, criado: l.created_at,
     nome: l.customer_name || '', interesse: l.customer_interest || '', origem: l.origem || '',
-    etiquetas: crm.etiquetas || [], nota: notas.length ? notas[notas.length - 1].texto : '', notas: notas.length
+    etiquetas: crm.etiquetas || [], retorno: crm.retorno || '', nota: notas.length ? notas[notas.length - 1].texto : '', notas: notas.length
   };
 }
 const anotar = novo => naFila(async () => {
@@ -88,11 +88,21 @@ function naFila(fn) {
   return r;
 }
 
+const PERMITIDO = { fase: /^(followup|negociando)$/, retorno: /^\d{4}-\d\d-\d\d$/, area: /^(vendas|assistencia)$/ };
+const foi = (l, evento) => !!(l.meta_eventos && l.meta_eventos[evento] && l.meta_eventos[evento].ok);
+
+async function abrirAba(url, padrao) {
+  const [aba] = await chrome.tabs.query({ url: padrao });
+  if (!aba) return chrome.tabs.create({ url });
+  await chrome.tabs.update(aba.id, { active: true, ...(url !== aba.url && { url }) });
+  await chrome.windows.update(aba.windowId, { focused: true });
+}
+
 const acoes = {
   sincronizar: () => naFila(async () => {
     const todos = [];
     for (let pag = 0; pag < 20; pag++) {
-      const lote = await comLogin(`/rest/v1/leads?select=${CAMPOS_RESUMO}&or=(status.in.(${ETAPAS.join(',')}),telefone.not.is.null)&order=created_at.desc,lead_code&limit=500&offset=${pag * 500}`);
+      const lote = await comLogin(`/rest/v1/leads?select=${CAMPOS_RESUMO}&or=(status.in.(${ETAPAS.join(',')}),telefone.not.is.null,answers->crm.not.is.null)&order=created_at.desc,lead_code&limit=500&offset=${pag * 500}`);
       todos.push(...lote);
       if (lote.length < 500) break;
     }
@@ -153,7 +163,7 @@ const acoes = {
 
   // Etiquetas e notas ficam dentro do próprio lead (answers.crm). Não passam pela função da Meta.
   // Lê antes de gravar, para não apagar o que outra pessoa acabou de escrever.
-  crm: ({ codigo, op, texto, telefone }) => naFila(async () => {
+  crm: ({ codigo, op, texto = '', telefone, dados }) => naFila(async () => {
     const filtro = `/rest/v1/leads?lead_code=eq.${encodeURIComponent(codigo)}`;
     const [l] = await comLogin(`${filtro}&select=answers,telefone&limit=1`);
     if (!l) throw new Falha('Este lead não está mais no painel.');
@@ -164,25 +174,53 @@ const acoes = {
     else if (op === 'tirarEtiqueta') crm.etiquetas = crm.etiquetas.filter(t => !igual(t));
     else if (op === 'porNota') crm.notas = [...crm.notas, { id: crypto.randomUUID(), texto: texto.slice(0, 1000), em: new Date().toISOString() }];
     else if (op === 'tirarNota') crm.notas = crm.notas.filter(n => n.id !== texto);
-    else throw new Falha('Ação desconhecida.');
+    else if (op === 'mudar') {
+      // Fase, dia de retorno e área: valor vazio apaga.
+      for (const [k, v] of Object.entries(dados)) {
+        if (!PERMITIDO[k] || (v && !PERMITIDO[k].test(v))) throw new Falha('Valor inválido.');
+        if (v) crm[k] = v; else delete crm[k];
+      }
+    } else throw new Falha('Ação desconhecida.');
     const corpo = { answers: { ...answers, crm } };
     const tel = normalizarTelefone(telefone);
     if (tel && !l.telefone) corpo.telefone = tel;
-    const linhas = await comLogin(`${filtro}&select=${CAMPOS_RESUMO}`, { metodo: 'PATCH', extra: { Prefer: 'return=representation' }, corpo });
+    const linhas = await comLogin(`${filtro}&select=${CAMPOS}`, { metodo: 'PATCH', extra: { Prefer: 'return=representation' }, corpo });
     if (!linhas || !linhas[0]) throw new Falha('O painel não confirmou a gravação.');
-    return { crm, resumo: resumir(linhas[0]) };
-  }).then(async r => { await anotar(r.resumo); return { crm: r.crm }; }),
+    return linhas[0];
+  }).then(async lead => { await anotar(resumir(lead)); return { lead, crm: lead.crm }; }),
 
-  async marcar({ codigo, etapa, telefone, valor }) {
-    const corpo = { acao: 'etapa', codigo, etapa };
-    const tel = normalizarTelefone(telefone);
-    if (tel) corpo.telefone = tel;
-    if (valor > 0) corpo.valor = valor;
-    const r = await comLogin('/functions/v1/meta-conversoes', { metodo: 'POST', corpo });
-    if (!r || !r.ok) throw new Falha((r && r.erro) || 'O servidor não confirmou a marcação.');
-    await anotar(resumir(r.lead));
-    const recusado = Object.values(r.meta || {}).find(m => m && !m.ok);
-    return { lead: r.lead, erroMeta: recusado ? recusado.erro || 'motivo não informado' : '' };
+  // Todos os leads, para o quadro. Os mais novos primeiro.
+  async quadro() {
+    const leads = [];
+    for (let pag = 0; pag < 10; pag++) {
+      const lote = await comLogin(`/rest/v1/leads?select=${CAMPOS}&lead_code=not.is.null&order=created_at.desc,lead_code&limit=500&offset=${pag * 500}`);
+      leads.push(...lote);
+      if (lote.length < 500) break;
+    }
+    return { leads };
+  },
+
+  // Leva o cliente para uma coluna. A função do painel grava a etapa e avisa a Meta só uma vez
+  // por evento; aqui entram as fases internas e a trava de venda em dobro. Uma por vez: dois
+  // cliques seguidos no mesmo cliente não disparam dois avisos.
+  mover: pedido => {
+    const r = filaMover.then(() => mover(pedido));
+    filaMover = r.catch(() => {});
+    return r;
+  },
+
+  async abrirQuadro() {
+    const url = chrome.runtime.getURL('quadro.html');
+    await abrirAba(url, url);
+    return {};
+  },
+
+  // Usa o link oficial "conversar com este número", na aba do WhatsApp que já está aberta.
+  async abrirConversa({ telefone }) {
+    const numero = variantesTelefone(telefone)[0];
+    if (!numero) throw new Falha('Lead sem telefone salvo.');
+    await abrirAba('https://web.whatsapp.com/send?phone=' + numero, 'https://web.whatsapp.com/*');
+    return {};
   },
 
   async abrirLogin() {
@@ -199,6 +237,58 @@ chrome.runtime.onMessage.addListener((msg, remetente, responder) => {
   );
   return true;
 });
+
+let filaMover = Promise.resolve();
+async function mover({ codigo, coluna, telefone, valor }) {
+  const filtro = `/rest/v1/leads?lead_code=eq.${encodeURIComponent(codigo)}`;
+  const [l] = await comLogin(`${filtro}&select=${CAMPOS}&limit=1`);
+  if (!l) throw new Falha('Este lead não está mais no painel.');
+  const venda = coluna === 'comprou' || coluna === 'consertou';
+  const fase = PERMITIDO.fase.test(coluna) ? coluna : '';
+  let etapa = coluna;
+  // Quem está negociando já é um lead qualificado. Follow-up não muda a etapa,
+  // a não ser que a venda tenha voltado atrás.
+  if (coluna === 'negociando') etapa = 'qualificado';
+  if (coluna === 'followup') etapa = !FINAIS.includes(l.status) ? l.status : foi(l, 'qualificado') ? 'qualificado' : 'novo';
+
+  const tel = normalizarTelefone(telefone);
+  const novoTel = tel && tel !== normalizarTelefone(l.telefone);
+  const novoValor = venda && valor > 0 && Number(valor) !== Number(l.valor);
+  const outra = { comprou: 'consertou', consertou: 'comprou' }[etapa];
+  const avisa = etapa === 'qualificado' || venda;
+  let resultado = '';
+  let erroMeta = '';
+  let lead = l;
+
+  if (outra && foi(l, outra) && !foi(l, etapa)) {
+    // Trocou Comprou por Consertou (ou o contrário) no mesmo atendimento: a Meta já contou
+    // esta venda. Só corrige o painel; um segundo aviso contaria em dobro.
+    const linhas = await comLogin(`${filtro}&select=${CAMPOS}`, {
+      metodo: 'PATCH', extra: { Prefer: 'return=representation' },
+      corpo: { status: etapa, etapa_em: new Date().toISOString(), ...(novoTel && { telefone: tel }), ...(novoValor && { valor }) }
+    });
+    if (!linhas || !linhas[0]) throw new Falha('O painel não confirmou a gravação.');
+    lead = linhas[0];
+    resultado = 'repetido';
+  } else if (etapa !== l.status || novoTel || novoValor || (avisa && !foi(l, etapa))) {
+    const r = await comLogin('/functions/v1/meta-conversoes', {
+      metodo: 'POST', corpo: { acao: 'etapa', codigo, etapa, ...(tel && { telefone: tel }), ...(venda && valor > 0 && { valor }) }
+    });
+    if (!r || !r.ok) throw new Falha((r && r.erro) || 'O servidor não confirmou a marcação.');
+    const avisos = Object.values(r.meta || {}).filter(Boolean);
+    const recusado = avisos.find(m => !m.ok);
+    erroMeta = recusado ? recusado.erro || 'motivo não informado' : '';
+    resultado = avisos.some(m => m.ok && !m.repetido) ? 'enviado' : avisos.length ? 'repetido' : '';
+    lead = { ...l, ...Object.fromEntries(Object.keys(l).filter(k => k in r.lead).map(k => [k, r.lead[k]])) };
+  }
+
+  // Quem fechou ou foi desqualificado sai da agenda de retorno.
+  const crm = l.crm || {};
+  const dados = { ...((crm.fase || '') !== fase && { fase }), ...(crm.retorno && FINAIS.includes(etapa) && { retorno: '' }) };
+  if (Object.keys(dados).length) ({ lead } = await acoes.crm({ codigo, op: 'mudar', dados }));
+  else await anotar(resumir(lead));
+  return { lead, meta: resultado, erroMeta };
+}
 
 // Avisa as abas do WhatsApp quando alguém entra ou sai.
 chrome.storage.session.onChanged.addListener(async m => {

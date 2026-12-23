@@ -1,10 +1,15 @@
 // Peças de tela usadas pela barra, pelas etiquetas da lista e pela lista de leads.
 (function (g) {
+  // As etapas do cliente, na ordem das colunas do quadro. "meta" diz o que a coluna avisa à Meta.
+  const QUALIFICOU = 'Avisa a Meta: lead qualificado';
+  const VENDEU = 'Avisa a Meta: venda com valor';
   const ETAPAS = {
     novo: { nome: 'Novo', cls: '', cores: ['#eef0f3', '#4a5160'] },
-    qualificado: { nome: 'Qualificado', cls: 'azul', cores: ['#dbeafe', '#1d4ed8'], botao: '✓ Qualificado' },
-    comprou: { nome: 'Comprou', cls: 'verde', cores: ['#d1fae5', '#046c4e'], botao: '💰 Comprou', venda: 'Valor da compra (R$)', ex: 'ex.: 3.200' },
-    consertou: { nome: 'Consertou', cls: 'verde', cores: ['#d1fae5', '#046c4e'], botao: '🔧 Consertou', venda: 'Valor do conserto (R$)', ex: 'ex.: 250' },
+    qualificado: { nome: 'Qualificado', cls: 'azul', cores: ['#dbeafe', '#1d4ed8'], botao: '✓ Qualificado', meta: QUALIFICOU },
+    followup: { nome: 'Follow-up', cls: 'amarelo', cores: ['#fef3c7', '#854d0e'], botao: '↻ Follow-up' },
+    negociando: { nome: 'Negociando', cls: 'roxo', cores: ['#ede9fe', '#6d28d9'], botao: '🤝 Negociando', meta: QUALIFICOU },
+    comprou: { nome: 'Comprou', cls: 'verde', cores: ['#d1fae5', '#046c4e'], botao: '💰 Comprou', venda: 'Valor da compra (R$)', ex: 'ex.: 3.200', meta: VENDEU },
+    consertou: { nome: 'Consertou', cls: 'verde', cores: ['#d1fae5', '#046c4e'], botao: '🔧 Consertou', venda: 'Valor do conserto (R$)', ex: 'ex.: 250', meta: VENDEU },
     desqualificado: { nome: 'Desqualificado', cls: 'vermelho', cores: ['#fee2e2', '#b91c1c'], botao: '✕ Desqualificado' }
   };
   // Sugestões para começar; o dono cria as que quiser.
@@ -79,6 +84,13 @@
     }
   }
 
+  // O que dizer depois de mover um cliente de etapa (a mesma frase na barra e no quadro).
+  function avisoDe(r) {
+    if (r.erroMeta) return { t: 'Salvo no painel, mas a Meta recusou: ' + r.erroMeta, ruim: true };
+    if (r.meta === 'repetido') return { t: 'Salvo no painel. A Meta já tinha recebido este aviso, então não mandei de novo.', bom: true };
+    return { t: r.meta === 'enviado' ? 'Salvo no painel e enviado para a Meta.' : 'Salvo no painel.', bom: true };
+  }
+
   const dinheiro = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const quando = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -91,5 +103,5 @@
     return [...mapa.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   }
 
-  g.RPUi = { ETAPAS, corEtiqueta, el, botao, criarHost, aVista, pedir, dinheiro, quando, todasEtiquetas };
+  g.RPUi = { ETAPAS, corEtiqueta, el, botao, criarHost, aVista, pedir, avisoDe, dinheiro, quando, todasEtiquetas };
 })(globalThis);

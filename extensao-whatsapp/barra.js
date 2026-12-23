@@ -1,9 +1,8 @@
 // Barra de marcação que aparece embaixo do nome do cliente, na conversa aberta.
 (function () {
-  const { normalizarTelefone, mostrarTelefone, lerValor, acharCodigos } = RPUtil;
-  const { ETAPAS, corEtiqueta, el, botao, criarHost, aVista, pedir, quando, todasEtiquetas } = RPUi;
+  const { normalizarTelefone, mostrarTelefone, lerValor, acharCodigos, FINAIS, colunaDe, dia, mostrarDia } = RPUtil;
+  const { ETAPAS, corEtiqueta, el, botao, criarHost, aVista, pedir, avisoDe, quando, todasEtiquetas } = RPUi;
   const MARCAVEIS = Object.entries(ETAPAS).filter(([, v]) => v.botao);
-  const FINAIS = ['comprou', 'consertou', 'desqualificado'];
 
   // ---------- Leitura da conversa aberta ----------
   function acharConversa() {
@@ -144,7 +143,8 @@
     return n.lead;
   }
 
-  const crmDe = l => ({ etiquetas: (l && l.crm && l.crm.etiquetas) || [], notas: (l && l.crm && l.crm.notas) || [] });
+  const crmDe = l => ({ etiquetas: [], notas: [], ...(l && l.crm) });
+  const colunaAtual = l => colunaDe(l.status, crmDe(l).fase);
 
   // Etiquetas e notas: ficam só no painel, nunca viram evento da Meta.
   async function salvarCrm(mudanca, telefone, alvo) {
@@ -171,13 +171,11 @@
     const e = est; // se a pessoa trocar de conversa, o resultado não aparece na errada
     const lead = await garantirLead(e, c, telefone);
     if (!lead) return;
-    const r = await pedir({ acao: 'marcar', codigo: lead.lead_code, etapa, telefone, valor });
+    const r = await pedir({ acao: 'mover', codigo: lead.lead_code, coluna: etapa, telefone, valor });
     if (r.ok) {
       Object.assign(lead, r.lead);
       e.form = '';
-      e.aviso = r.erroMeta
-        ? { t: 'Salvo no painel, mas a Meta recusou: ' + r.erroMeta, ruim: true }
-        : { t: etapa === 'desqualificado' ? 'Salvo no painel.' : 'Salvo no painel e enviado para a Meta.', bom: true };
+      e.aviso = avisoDe(r);
     }
     terminar(e, r);
   }
@@ -214,6 +212,9 @@
     button.azul { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
     button.verde { background: #ecfdf5; border-color: #a7f3d0; color: #046c4e; }
     button.vermelho { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    button.amarelo { background: #fffbeb; border-color: #fde68a; color: #854d0e; } button.amarelo.marcado { background: #854d0e; color: #fff; }
+    button.roxo { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; } button.roxo.marcado { background: #6d28d9; color: #fff; }
+    .pilula.amarelo { background: #fef3c7; color: #854d0e; } .pilula.roxo { background: #ede9fe; color: #6d28d9; }
     button.azul.marcado { background: #1d4ed8; color: #fff; } button.verde.marcado { background: #047857; color: #fff; } button.vermelho.marcado { background: #b91c1c; color: #fff; }
     form, .menu { margin-top: 7px; }
     label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
@@ -227,6 +228,7 @@
     .notas time { color: #55585f; font-size: 12px; white-space: nowrap; }
     .notas button { padding: 0 6px; }
     .aviso { margin-top: 5px; color: #55585f; } .aviso.bom { color: #046c4e; } .aviso.ruim { color: #b91c1c; }
+    button.atrasado { color: #b91c1c; }
     .barra.mini { display: inline-block; margin-left: 14px; padding: 2px; border-radius: 0 0 8px 8px; }
   `);
 
@@ -276,12 +278,13 @@
     .flatMap(l => crmDe(l).notas.map(n => ({ ...n, lead: l }))).sort((a, b) => (a.em < b.em ? 1 : -1));
 
   function desenharCrm() {
-    const { etiquetas } = crmDe(leadAtual());
+    const { etiquetas, retorno } = crmDe(leadAtual());
     const notas = notasDoCliente();
     return el('div', { className: 'linha crm' },
       ...etiquetas.map(t => el('span', { className: 'pilula', cores: corEtiqueta(t) }, t)),
       botao('🏷 Etiquetas', () => abrirPainel('etiquetas'), 'leve', { 'aria-expanded': String(est.painel === 'etiquetas') }),
       botao(`📝 Notas${notas.length ? ` (${notas.length})` : ''}`, () => abrirPainel('notas'), 'leve', { 'aria-expanded': String(est.painel === 'notas') }),
+      botao(retorno ? `📅 Falar ${mostrarDia(retorno)}` : '📅 Falar em…', () => abrirPainel('retorno'), 'leve' + (retorno && retorno < dia() ? ' atrasado' : ''), { 'aria-expanded': String(est.painel === 'retorno') }),
       notas[0] && el('span', { className: 'info', title: notas[0].texto }, notas[0].texto));
   }
 
@@ -308,6 +311,17 @@
           const igual = opcoes.find(t => t.toLowerCase() === digitada.toLowerCase());
           salvarCrm({ op: 'porEtiqueta', texto: igual || digitada }, telefone());
         } } }, nova, el('button', { type: 'submit', className: 'forte', disabled: est.ocupado }, 'Criar etiqueta')));
+      return caixa;
+    }
+
+    if (est.painel === 'retorno') {
+      const { retorno = '' } = crmDe(leadAtual());
+      const salvar = d => salvarCrm({ op: 'mudar', dados: { retorno: d } }, telefone());
+      const data = el('input', { type: 'date', value: retorno, min: dia(), 'aria-label': 'Dia para falar com o cliente', 'data-foco': '' });
+      caixa.append(el('form', { className: 'linha', on: { submit: e => { e.preventDefault(); if (data.value) salvar(data.value); else data.focus(); } } },
+        ...[['Hoje', 0], ['Amanhã', 1], ['Em 3 dias', 3], ['Em 7 dias', 7]].map(([t, n]) => botao(t, () => salvar(dia(n)), '', { disabled: est.ocupado, 'aria-pressed': String(retorno === dia(n)) })),
+        data, el('button', { type: 'submit', className: 'forte', disabled: est.ocupado }, 'Salvar dia'),
+        retorno && botao('Tirar da agenda', () => salvar(''), 'leve', { disabled: est.ocupado })));
       return caixa;
     }
 
@@ -354,7 +368,7 @@
       } else if (est.fase === 'carregando') {
         linha.append(el('span', { className: 'info' }, 'Procurando o lead…'));
       } else {
-        const etapa = lead && ETAPAS[lead.status];
+        const etapa = lead && ETAPAS[colunaAtual(lead)];
         const escolher = !lead && est.atual !== 'novo' && est.leads.length > 0;
         if (escolher || (lead && est.leads.length > 1)) {
           linha.append(el('select', { 'aria-label': 'Lead desta conversa', disabled: est.ocupado, on: { change: e => { est.atual = e.target.value; est.form = ''; est.painel = ''; est.aviso = null; desenhar(); } } },
@@ -370,7 +384,7 @@
           linha.append(el('span', { className: 'info' }, est.atual === 'novo' ? 'Novo atendimento deste cliente.' : escolher ? 'O código desta conversa está em outro telefone. Escolha o lead ou marque para criar um novo.' : 'Conversa sem lead do site. Ao marcar, ele é criado.'));
         }
         for (const [k, v] of MARCAVEIS) {
-          const marcado = !!lead && lead.status === k;
+          const marcado = !!lead && colunaAtual(lead) === k;
           linha.append(botao(v.botao, () => clicar(k), v.cls + (marcado ? ' marcado' : ''), { disabled: est.ocupado, 'aria-pressed': String(marcado) }));
         }
         if (lead && FINAIS.includes(lead.status)) {

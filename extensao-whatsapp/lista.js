@@ -1,7 +1,7 @@
 // Botão "Leads" embaixo da lista de conversas: abre a lista dos clientes do painel,
 // com busca e filtro por etapa e por etiqueta. Clicar num cliente abre a conversa dele.
 (function () {
-  const { variantesTelefone, mostrarTelefone } = RPUtil;
+  const { variantesTelefone, mostrarTelefone, mostrarDia } = RPUtil;
   const { ETAPAS, corEtiqueta, el, botao, criarHost, aVista, pedir, dinheiro, quando, todasEtiquetas } = RPUi;
   const LIMITE = 200;
   let marcados = [];
@@ -9,9 +9,13 @@
   const filtro = { etapa: '', etiqueta: '', busca: '' };
 
   const pilula = criarHost('rp-abrir', `
+    :host { width: max-content; }
+    button + button { margin-left: 6px; }
     button { font: 600 13px/1.35 system-ui, "Segoe UI", sans-serif; padding: 9px 16px; border-radius: 99px; background: #1d1d1f; border-color: #1d1d1f; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
   `);
-  pilula.raiz.append(botao('👥 Leads', () => abrir(true), '', { title: 'Ver e filtrar os leads' }));
+  pilula.raiz.append(
+    botao('👥 Leads', () => abrir(true), '', { title: 'Ver e filtrar os leads' }),
+    botao('▦ Quadro', () => pedir({ acao: 'abrirQuadro' }), '', { title: 'Abrir o quadro em colunas' }));
 
   const gaveta = criarHost('rp-lista', `
     :host { z-index: 102; }
@@ -93,6 +97,7 @@
       el('span', { className: 'linha' }, el('b', {}, m.nome || tel || m.codigo), el('span', { className: 'pilula', cores: etapa.cores }, etapa.nome)),
       el('span', { className: 'linha fraco' }, [tel, m.valor > 0 && dinheiro(m.valor), m.interesse, quando(m.criado)].filter(Boolean).join(' · ')),
       (m.etiquetas || []).length ? el('span', { className: 'linha' }, ...m.etiquetas.map(t => el('span', { className: 'pilula', cores: corEtiqueta(t) }, t))) : '',
+      m.retorno && el('span', { className: 'nota fraco' }, '📅 Falar ' + mostrarDia(m.retorno)),
       m.nota && el('span', { className: 'nota fraco' }, '📝 ' + m.nota)));
   }
 
@@ -108,7 +113,7 @@
     const visivel = !!r && r.width > 0 && aVista(pane, r.left + r.width / 2, r.bottom - 30);
     pilula.host.style.display = visivel && !aberta ? 'block' : 'none';
     if (r) {
-      Object.assign(pilula.host.style, { left: r.left + r.width / 2 - 45 + 'px', top: r.bottom - 52 + 'px' });
+      Object.assign(pilula.host.style, { left: r.left + r.width / 2 - pilula.host.offsetWidth / 2 + 'px', top: r.bottom - 52 + 'px' });
       const lado = (document.querySelector('#side') || pane).getBoundingClientRect();
       Object.assign(gaveta.host.style, { left: lado.left + 'px', top: lado.top + 'px', width: lado.width + 'px', height: lado.height + 'px' });
     }

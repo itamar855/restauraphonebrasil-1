@@ -20,6 +20,8 @@ $('form').addEventListener('submit', async e => {
 
 $('sair').addEventListener('click', async () => { await pedir({ acao: 'sair' }); mostrar(''); });
 
+$('quadro').addEventListener('click', () => pedir({ acao: 'abrirQuadro' }));
+
 pedir({ acao: 'sessao' }).then(r => mostrar(r.email));
 
 // O navegador só troca de versão quando a extensão é recarregada. Se os arquivos da pasta

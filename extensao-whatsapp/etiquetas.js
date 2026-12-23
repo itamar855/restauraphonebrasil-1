@@ -49,7 +49,7 @@
       Object.assign(n.style, ESTILO);
       return n;
     }));
-    caixa.title = [ETAPAS[m.etapa] && ETAPAS[m.etapa].nome, m.valor > 0 && dinheiro(m.valor), m.codigo, ...tags, m.nota && '📝 ' + m.nota].filter(Boolean).join(' · ');
+    caixa.title = [ETAPAS[m.etapa] && ETAPAS[m.etapa].nome, m.valor > 0 && dinheiro(m.valor), m.codigo, ...tags, m.retorno && '📅 falar ' + RPUtil.mostrarDia(m.retorno), m.nota && '📝 ' + m.nota].filter(Boolean).join(' · ');
   }
 
   function pintar() {
@@ -67,7 +67,7 @@
         Object.assign(et.style, { display: 'flex', gap: '4px', flex: 'none', alignSelf: 'center', marginLeft: '6px', maxWidth: '65%', font: '600 11px/16px system-ui, "Segoe UI", sans-serif', whiteSpace: 'nowrap' });
       }
       if (nome.lastElementChild !== et) nome.append(et);
-      const assinatura = JSON.stringify([m.codigo, m.etapa, m.valor, m.etiquetas, m.nota]);
+      const assinatura = JSON.stringify([m.codigo, m.etapa, m.valor, m.etiquetas, m.retorno, m.nota]);
       if (et.dataset.rp !== assinatura) { montar(et, m); et.dataset.rp = assinatura; }
     });
   }
