@@ -34,12 +34,13 @@ O site grava o lead quando a pessoa termina o quiz, antes de tocar em "Enviar no
 não têm conversa. Ao abrir, o quadro procura neste WhatsApp quem mandou a mensagem do site, guarda o telefone no lead
 e deixa os outros em cartão tracejado. O filtro **Com conversa / Sem conversa** separa os dois.
 
-Três jeitos de ver:
+Quatro jeitos de ver:
 - **Etapas:** Novo, Qualificado, Follow-up, Negociando, Comprou, Consertou e Desqualificado. Arraste o cliente ou clique nele.
 - **Agenda:** atrasados, hoje, amanhã, depois e sem dia (`answers.crm.retorno`).
+- **Equipe:** uma coluna por atendente e por técnico, com em aberto, fechados e valor vendido.
 - **Anúncios:** uma coluna por anúncio, com qualificados, fechados e valor vendido. Vem dos UTMs do site.
 
-Filtros por assistência, vendas, campanha, anúncio e etiqueta.
+Filtros por assistência, vendas, pessoa da equipe, campanha, anúncio e etiqueta.
 
 ### O que vai para a Meta
 | Coluna | Evento |
@@ -58,6 +59,12 @@ Consertou no mesmo atendimento só corrige o painel, sem mandar outra venda. Fol
 3. Se não achar, cria um lead novo com origem "WhatsApp (marcado à mão)" quando você marca.
 
 Se o WhatsApp não mostrar o número do contato, a barra pede o telefone.
+
+## Equipe
+Cada cliente pode ter uma **atendente** e um **técnico**. Escolha no botão **Atendente** da barra, na **Ficha**, ou
+arrastando o cartão na visão **Equipe** do quadro (quem tem os dois aparece nas duas colunas). Clicar de novo no nome tira.
+A equipe fixa fica em `EQUIPE`, no `ui.js`; um nome digitado na hora vira opção para todos enquanto algum lead usar.
+Fica em `answers.crm.atendente` e `answers.crm.tecnico`, e não vai para a Meta.
 
 ## Telefone de quem chama
 O lead do site chega sem telefone. Quando o cliente manda a mensagem com o código, a extensão guarda o número dele no

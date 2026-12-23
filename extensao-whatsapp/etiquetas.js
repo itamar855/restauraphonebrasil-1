@@ -3,7 +3,7 @@
 // recarregar a página ou fechar o navegador, mesmo antes de entrar com o login de novo.
 (function () {
   const { variantesTelefone } = RPUtil;
-  const { ETAPAS, corEtiqueta, el, dinheiro } = RPUi;
+  const { icone, corPessoa, ETAPAS, corEtiqueta, el, dinheiro } = RPUi;
   let porCodigo = new Map();
   let porTelefone = new Map();
   const codigoDaConversa = new Map(); // id da conversa -> código RP (gravado pela barra)
@@ -13,7 +13,7 @@
     porCodigo = new Map();
     porTelefone = new Map();
     // Atendimento novo e ainda sem nada não esconde a marcação anterior do cliente.
-    for (const l of (lista || []).filter(x => x.etapa !== 'novo' || (x.etiquetas || []).length)) {
+    for (const l of (lista || []).filter(x => x.etapa !== 'novo' || (x.etiquetas || []).length || x.atendente || x.tecnico)) {
       porCodigo.set(l.codigo, l);
       for (const t of variantesTelefone(l.telefone)) if (!porTelefone.has(t)) porTelefone.set(t, l);
     }
@@ -35,21 +35,29 @@
     return r;
   }
 
-  const ESTILO = { padding: '1px 7px', borderRadius: '99px', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '110px' };
+  const ESTILO = { padding: '1px 6px', borderRadius: '5px', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '110px' };
 
-  // Etapa e a primeira etiqueta própria; as demais viram "+2" (passe o mouse para ver tudo).
+  // Etapa, atendente e técnico (primeiro nome) e a primeira etiqueta própria; o que não cabe vira "+2"
+  // (passe o mouse para ver tudo).
   function montar(caixa, m) {
     const tags = m.etiquetas || [];
     const itens = [];
     if (m.etapa !== 'novo' && ETAPAS[m.etapa]) itens.push([ETAPAS[m.etapa].nome, ETAPAS[m.etapa].cores]);
-    if (tags[0]) itens.push([tags[0], corEtiqueta(tags[0])]);
-    if (tags.length > 1) itens.push([`+${tags.length - 1}`, ETAPAS.novo.cores]);
-    caixa.replaceChildren(...itens.map(([texto, cores]) => {
+    for (const [n, ic] of [[m.atendente, 'pessoa'], [m.tecnico, 'chave']]) if (n) itens.push([n.split(' ')[0], ['#fff', corPessoa(n)], ic]);
+    const visiveis = m.atendente || m.tecnico ? 0 : 1;
+    if (visiveis && tags[0]) itens.push([tags[0], corEtiqueta(tags[0])]);
+    if (tags.length > visiveis) itens.push([`+${tags.length - visiveis}`, ETAPAS.novo.cores]);
+    caixa.replaceChildren(...itens.map(([texto, cores, pessoa]) => {
       const n = el('span', { cores }, texto);
       Object.assign(n.style, ESTILO);
+      if (texto === (ETAPAS[m.etapa] || {}).nome) n.style.flex = 'none';
+      if (pessoa) {
+        Object.assign(n.style, { display: 'inline-flex', alignItems: 'center', gap: '3px', boxShadow: 'inset 0 0 0 1px currentColor' });
+        n.prepend(icone(pessoa, 11));
+      }
       return n;
     }));
-    caixa.title = [ETAPAS[m.etapa] && ETAPAS[m.etapa].nome, m.valor > 0 && dinheiro(m.valor), m.codigo, ...tags, m.retorno && '📅 falar ' + RPUtil.mostrarDia(m.retorno), m.nota && '📝 ' + m.nota].filter(Boolean).join(' · ');
+    caixa.title = [ETAPAS[m.etapa] && ETAPAS[m.etapa].nome, m.valor > 0 && dinheiro(m.valor), m.codigo, m.atendente && 'atendente ' + m.atendente, m.tecnico && 'técnico ' + m.tecnico, ...tags, m.retorno && 'falar ' + RPUtil.mostrarDia(m.retorno), m.nota && 'nota: ' + m.nota].filter(Boolean).join(' · ');
   }
 
   function pintar() {
@@ -67,7 +75,7 @@
         Object.assign(et.style, { display: 'flex', gap: '4px', flex: 'none', alignSelf: 'center', marginLeft: '6px', maxWidth: '65%', font: '600 11px/16px system-ui, "Segoe UI", sans-serif', whiteSpace: 'nowrap' });
       }
       if (nome.lastElementChild !== et) nome.append(et);
-      const assinatura = JSON.stringify([m.codigo, m.etapa, m.valor, m.etiquetas, m.retorno, m.nota]);
+      const assinatura = JSON.stringify([m.codigo, m.etapa, m.valor, m.etiquetas, m.atendente, m.tecnico, m.retorno, m.nota]);
       if (et.dataset.rp !== assinatura) { montar(et, m); et.dataset.rp = assinatura; }
     });
   }

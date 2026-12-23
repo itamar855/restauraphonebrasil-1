@@ -73,7 +73,7 @@ function resumir(l) {
   return {
     codigo: l.lead_code, etapa: colunaDe(l.status, crm.fase), telefone: l.telefone || '', valor: l.valor || 0, criado: l.created_at,
     nome: l.customer_name || '', interesse: l.customer_interest || '', origem: l.origem || '',
-    etiquetas: crm.etiquetas || [], retorno: crm.retorno || '', nota: notas.length ? notas[notas.length - 1].texto : '', notas: notas.length
+    etiquetas: crm.etiquetas || [], atendente: crm.atendente || '', tecnico: crm.tecnico || '', retorno: crm.retorno || '', nota: notas.length ? notas[notas.length - 1].texto : '', notas: notas.length
   };
 }
 const anotar = novo => naFila(async () => {
@@ -88,7 +88,7 @@ function naFila(fn) {
   return r;
 }
 
-const PERMITIDO = { fase: /^(followup|negociando)$/, retorno: /^\d{4}-\d\d-\d\d$/, area: /^(vendas|assistencia)$/ };
+const PERMITIDO = { fase: /^(followup|negociando)$/, retorno: /^\d{4}-\d\d-\d\d$/, area: /^(vendas|assistencia)$/, atendente: /^\S.{0,29}$/, tecnico: /^\S.{0,29}$/ };
 const foi = (l, evento) => !!(l.meta_eventos && l.meta_eventos[evento] && l.meta_eventos[evento].ok);
 
 const acoes = {
@@ -168,7 +168,7 @@ const acoes = {
     else if (op === 'porNota') crm.notas = [...crm.notas, { id: crypto.randomUUID(), texto: texto.slice(0, 1000), em: new Date().toISOString() }];
     else if (op === 'tirarNota') crm.notas = crm.notas.filter(n => n.id !== texto);
     else if (op === 'mudar') {
-      // Fase, dia de retorno e área: valor vazio apaga.
+      // Fase, dia de retorno, área, atendente e técnico: valor vazio apaga.
       for (const [k, v] of Object.entries(dados)) {
         if (!PERMITIDO[k] || (v && !PERMITIDO[k].test(v))) throw new Falha('Valor inválido.');
         if (v) crm[k] = v; else delete crm[k];

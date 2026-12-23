@@ -2,32 +2,43 @@
 // com busca e filtro por etapa e por etiqueta. Clicar num cliente abre a conversa dele.
 (function () {
   const { mostrarTelefone, mostrarDia } = RPUtil;
-  const { ETAPAS, corEtiqueta, el, botao, criarHost, aVista, pedir, dinheiro, quando, todasEtiquetas } = RPUi;
+  const { icone, avatar, responsaveis, nomesDe, ETAPAS, corEtiqueta, el, botao, criarHost, aVista, pedir, dinheiro, quando, todasEtiquetas } = RPUi;
   const LIMITE = 200;
   let marcados = [];
   let aberta = false;
-  const filtro = { etapa: '', etiqueta: '', busca: '' };
+  const filtro = { etapa: '', etiqueta: '', pessoa: '', busca: '' };
 
   const pilula = criarHost('rp-abrir', `
     :host { width: max-content; }
     button + button { margin-left: 6px; }
-    button { font: 600 13px/1.35 system-ui, "Segoe UI", sans-serif; padding: 9px 16px; border-radius: 99px; background: #1d1d1f; border-color: #1d1d1f; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+    button { font: 600 13px/1.35 system-ui, "Segoe UI", sans-serif; padding: 9px 16px; border-radius: 99px; background: var(--tinta); border-color: var(--tinta); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.22); }
+    button:hover { background: #30343d; }
   `);
   pilula.raiz.append(
-    botao('👥 Leads', () => abrir(true), '', { title: 'Ver e filtrar os leads' }),
-    botao('▦ Quadro', () => RPQuadro.abrir(), '', { title: 'Abrir o quadro em colunas' }));
+    botao([icone('pessoas'), 'Leads'], () => abrir(true), '', { title: 'Ver e filtrar os leads' }),
+    botao([icone('colunas'), 'Quadro'], () => RPQuadro.abrir(), '', { title: 'Abrir o quadro em colunas' }));
 
   const gaveta = criarHost('rp-lista', `
     :host { z-index: 102; }
-    .caixa { height: 100%; overflow: hidden; display: flex; flex-direction: column; font: 13px/1.4 system-ui, "Segoe UI", sans-serif; color: #1d1d1f; background: #fff; border-right: 1px solid #d5d8de; }
+    .caixa { height: 100%; overflow: hidden; display: flex; flex-direction: column; font: 13px/1.4 system-ui, "Segoe UI", sans-serif; color: var(--tinta); background: #fff; border-right: 1px solid var(--linha); }
     .topo { padding: 12px 16px; border-bottom: 1px solid #e3e5ea; display: grid; gap: 9px; }
     h2 { margin: 0; flex: 1; font-size: 17px; }
     input { width: 100%; }
-    button.tag.ativo { outline: 2px solid #1d1d1f; outline-offset: 1px; }
-    .tags { max-height: 62px; overflow: auto; padding: 3px; }
+    .topo-chips { display: grid; gap: 8px; }
+    .topo-chips .linha { gap: 5px; }
+    .topo-chips button { min-height: 28px; padding: 3px 9px; border-color: var(--linha); border-radius: 7px; font-size: 12px; background: #fff; color: var(--tinta); }
+    .topo-chips button::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ponto); }
+    .topo-chips button.pessoa { padding: 3px 9px 3px 4px; border-radius: 99px; }
+    .topo-chips button.pessoa::before { display: none; }
+    .topo-chips button.ativo { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+    .topo-chips button.ativo::before { box-shadow: 0 0 0 1.5px #fff; }
+    .tags { max-height: 66px; overflow: auto; padding: 1px; }
     .resumo { color: #55585f; }
     .itens { flex: 1; overflow: auto; margin: 0; padding: 0; list-style: none; }
-    .item { display: block; width: 100%; padding: 10px 16px; text-align: left; white-space: normal; font-weight: 400; border: 0; border-bottom: 1px solid #eef0f3; border-radius: 0; }
+    .item { display: block; width: 100%; justify-content: normal; padding: 11px 16px; text-align: left; white-space: normal; font-weight: 400; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; }
+    .item > * + * { margin-top: 4px; }
+    .item > .linha { display: flex; }
+    .item .avatar { width: 18px; height: 18px; font-size: 8.5px; }
     .item .linha { gap: 4px 6px; }
     .item b { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
     .item .pilula { font-size: 11px; }
@@ -50,8 +61,9 @@
     const numeros = b.replace(/\D/g, '');
     return marcados.filter(m =>
       (ignorar === 'etapa' || !filtro.etapa || m.etapa === filtro.etapa)
+      && (!filtro.pessoa || [m.atendente, m.tecnico].includes(filtro.pessoa))
       && (!filtro.etiqueta || (m.etiquetas || []).includes(filtro.etiqueta))
-      && (!b || semAcento([m.nome, m.codigo, m.interesse, m.nota, m.origem].join(' ')).includes(b) || (numeros.length > 3 && m.telefone.includes(numeros))));
+      && (!b || semAcento([m.nome, m.codigo, m.interesse, m.nota, m.origem, m.atendente, m.tecnico].join(' ')).includes(b) || (numeros.length > 3 && m.telefone.includes(numeros))));
   }
 
   let resumo;
@@ -66,7 +78,7 @@
     itens = el('ul', { className: 'itens' });
     gaveta.raiz.replaceChildren(el('div', { className: 'caixa' },
       el('div', { className: 'topo' },
-        el('div', { className: 'linha' }, el('h2', {}, 'Leads'), botao('✕ Fechar', () => abrir(false), 'leve')),
+        el('div', { className: 'linha' }, el('h2', {}, 'Leads'), botao([icone('fechar'), 'Fechar'], () => abrir(false), 'leve')),
         busca, chips, resumo),
       itens));
     atualizar();
@@ -74,7 +86,9 @@
 
   function chip(texto, cores, campo, valor) {
     const ativo = filtro[campo] === valor;
-    return botao(texto, () => { filtro[campo] = ativo ? '' : valor; atualizar(); }, 'tag' + (ativo ? ' ativo' : ''), { cores, 'aria-pressed': String(ativo) });
+    const b = botao(texto, () => { filtro[campo] = ativo ? '' : valor; atualizar(); }, (campo === 'pessoa' ? 'pessoa' : '') + (ativo ? ' ativo' : ''), { 'aria-pressed': String(ativo) });
+    b.style.setProperty('--ponto', cores[1]);
+    return b;
   }
 
   function atualizar() {
@@ -82,8 +96,11 @@
     const lista = filtrar();
     const usadas = todasEtiquetas(marcados).filter(t => marcados.some(m => (m.etiquetas || []).includes(t)));
     if (filtro.etiqueta && !usadas.includes(filtro.etiqueta)) { filtro.etiqueta = ''; return atualizar(); }
+    const pessoas = [...new Set(['atendente', 'tecnico'].flatMap(p => nomesDe(p, marcados)))].filter(n => marcados.some(m => [m.atendente, m.tecnico].includes(n)));
+    if (filtro.pessoa && !pessoas.includes(filtro.pessoa)) { filtro.pessoa = ''; return atualizar(); }
     chips.replaceChildren(
       el('div', { className: 'linha' }, ...Object.entries(ETAPAS).map(([k, v]) => chip(`${v.nome} ${semEtapa.filter(m => m.etapa === k).length}`, v.cores, 'etapa', k))),
+      pessoas.length ? el('div', { className: 'linha tags', role: 'group', 'aria-label': 'Equipe' }, ...pessoas.map(p => chip([avatar(p), p], ['', ''], 'pessoa', p))) : '',
       usadas.length ? el('div', { className: 'linha tags' }, ...usadas.map(t => chip(t, corEtiqueta(t), 'etiqueta', t))) : '');
     const total = lista.filter(m => m.etapa === 'comprou' || m.etapa === 'consertou').reduce((s, m) => s + Number(m.valor || 0), 0);
     resumo.textContent = `${lista.length} ${lista.length === 1 ? 'lead' : 'leads'}${total ? ' · ' + dinheiro(total) + ' vendidos' : ''}${lista.length > LIMITE ? ` · mostrando os ${LIMITE} mais novos` : ''}`;
@@ -95,10 +112,10 @@
     const tel = mostrarTelefone(m.telefone);
     return el('li', {}, el('button', { type: 'button', className: 'item', title: 'Abrir a conversa', on: { click: () => irPara(m) } },
       el('span', { className: 'linha' }, el('b', {}, m.nome || tel || m.codigo), el('span', { className: 'pilula', cores: etapa.cores }, etapa.nome)),
-      el('span', { className: 'linha fraco' }, [tel, m.valor > 0 && dinheiro(m.valor), m.interesse, quando(m.criado)].filter(Boolean).join(' · ')),
+      el('span', { className: 'linha fraco' }, [m.nome && tel, m.valor > 0 && dinheiro(m.valor), m.interesse !== 'Conversa no WhatsApp' && m.interesse, quando(m.criado)].filter(Boolean).join(' · ')),
       (m.etiquetas || []).length ? el('span', { className: 'linha' }, ...m.etiquetas.map(t => el('span', { className: 'pilula', cores: corEtiqueta(t) }, t))) : '',
-      m.retorno && el('span', { className: 'nota fraco' }, '📅 Falar ' + mostrarDia(m.retorno)),
-      m.nota && el('span', { className: 'nota fraco' }, '📝 ' + m.nota)));
+      m.nota && el('span', { className: 'nota fraco' }, m.nota),
+      (m.atendente || m.tecnico || m.retorno) && el('span', { className: 'linha' }, ...responsaveis(m), m.retorno && el('span', { className: 'linha fraco' }, icone('agenda', 13), 'Falar ' + mostrarDia(m.retorno)))));
   }
 
   async function irPara(m) {

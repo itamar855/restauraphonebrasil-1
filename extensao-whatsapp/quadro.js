@@ -1,81 +1,97 @@
-// Quadro de leads em colunas: por etapa, por dia de retorno e por anúncio.
+// Quadro de leads em colunas: por etapa, por dia de retorno, por pessoa da equipe e por anúncio.
 // Fica dentro da aba do WhatsApp, com a conversa de verdade ao lado: ler, escrever, ouvir e
 // gravar áudio é tudo do próprio WhatsApp. A extensão não envia nenhuma mensagem.
 (function () {
   const { FINAIS, colunaDe, areaDe, nomeUtm, campanhaDe: campanha, anuncioDe: anuncio, origemDe, dia, mostrarDia, mostrarTelefone, normalizarTelefone, lerValor } = RPUtil;
-  const { ETAPAS, corEtiqueta, el, botao, criarHost, pedir, avisoDe, dinheiro, quando, todasEtiquetas } = RPUi;
+  const { icone, responsaveis, EQUIPE, nomesDe, escolherEquipe, corPessoa, ETAPAS, corEtiqueta, el, botao, criarHost, pedir, avisoDe, dinheiro, quando, todasEtiquetas } = RPUi;
   const POR_COLUNA = 60;
   const VENDAS = ['comprou', 'consertou'];
   const AREAS = {
-    assistencia: { nome: 'Assistência', cores: ['#cffafe', '#155e75'] },
-    vendas: { nome: 'Vendas', cores: ['#ffedd5', '#9a3412'] },
-    '': { nome: 'Sem tipo', cores: ['#eef0f3', '#4a5160'] },
-    vip: { nome: 'Grupo VIP', cores: ['#fce7f3', '#be185d'] }
+    assistencia: { nome: 'Assistência', icone: 'chave' },
+    vendas: { nome: 'Vendas', icone: 'sacola' },
+    '': { nome: 'Sem tipo', icone: 'conversa' },
+    vip: { nome: 'Grupo VIP', icone: 'pessoas' }
   };
-  const VISOES = { etapas: 'Etapas', agenda: 'Agenda', anuncios: 'Anúncios' };
+  const SEM_ATENDENTE = 'Sem atendente';
+  const VISOES = { etapas: 'Etapas', agenda: 'Agenda', equipe: 'Equipe', anuncios: 'Anúncios' };
 
   const { host, raiz } = criarHost('rp-quadro', `
     :host { z-index: 103; left: 0; top: 0; height: 100vh; width: 100vw; }
-    .tela { height: 100%; display: flex; flex-direction: column; overflow: hidden; font: 13px/1.4 system-ui, "Segoe UI", sans-serif; color: #1d1d1f; background: #f1f2f5; border-right: 1px solid #c9cdd5; }
+    .tela { height: 100%; display: flex; flex-direction: column; overflow: hidden; font: 13px/1.4 system-ui, "Segoe UI", sans-serif; color: var(--tinta); background: #fff; border-right: 1px solid var(--borda); }
     .tela button { white-space: normal; }
-    button.ativo { background: #1d1d1f; border-color: #1d1d1f; color: #fff; }
-    h1 { margin: 0 8px 0 0; font-size: 18px; }
-    .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-    .espaco { flex: 1; }
-    .pilula { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: #eef0f3; color: #4a5160; }
-    .fraco { color: #55585f; }
+    button.ativo { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+    h1 { margin: 0 8px 0 0; font-size: 20px; letter-spacing: -.01em; }
+    .espaco { flex: 1 1 0; }
+    .pilula { font-size: 11px; }
+    .fraco { color: var(--suave); }
 
-    #topo { padding: 12px 16px; display: grid; gap: 9px; background: #fff; border-bottom: 1px solid #d5d8de; }
+    #topo { padding: 14px 18px 12px; display: grid; gap: 10px; border-bottom: 1px solid var(--linha); }
     #topo:empty { display: none; }
-    #topo input[type=search] { width: 250px; }
-    #topo select { max-width: 230px; }
-    .grupo { display: inline-flex; }
-    .grupo button { border-radius: 0; margin-left: -1px; }
-    .grupo button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
-    .grupo button:last-child { border-radius: 0 8px 8px 0; }
+    .busca { position: relative; flex: 1 1 180px; max-width: 300px; }
+    .busca svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--suave); pointer-events: none; }
+    .busca input { width: 100%; padding-left: 32px; }
+    #topo select { max-width: 178px; }
+    .grupo { display: inline-flex; gap: 2px; padding: 3px; background: var(--trilho); border-radius: 10px; }
+    .grupo button { min-height: 28px; padding: 3px 11px; border: 0; border-radius: 7px; background: transparent; color: #454b57; }
+    .grupo button:hover { background: rgba(255,255,255,.6); }
+    .grupo button.ativo { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(20,24,32,.2); }
 
-    #quadro { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 12px 16px; overflow-x: auto; }
-    .coluna { flex: 1 0 236px; max-width: 340px; display: flex; flex-direction: column; min-height: 0; background: #e6e8ed; border-radius: 12px; }
-    .coluna.alvo { outline: 3px dashed #1d4ed8; outline-offset: -3px; }
-    .coluna > header { padding: 10px 12px 8px; border-top: 4px solid currentColor; border-radius: 12px 12px 0 0; }
-    .coluna h2 { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: #1d1d1f; overflow-wrap: anywhere; }
-    .coluna small { display: block; font-size: 11.5px; color: #55585f; overflow-wrap: anywhere; }
-    .cartoes { flex: 1; overflow-y: auto; margin: 0; padding: 2px 8px 10px; list-style: none; }
+    #quadro { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 14px 18px; overflow-x: auto; }
+    .coluna { flex: 1 0 222px; max-width: 340px; display: flex; flex-direction: column; min-height: 0; background: var(--fundo); border-radius: 12px; }
+    .coluna.alvo { outline: 2px dashed var(--cor); outline-offset: -2px; }
+    .coluna > header { padding: 12px 12px 8px; }
+    .coluna h2 { margin: 0 0 2px; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--tinta); overflow-wrap: anywhere; }
+    .coluna h2::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--cor); }
+    .conta { margin-left: auto; padding: 0 8px; border-radius: 99px; background: #fff; font-size: 12px; line-height: 20px; color: #454b57; font-variant-numeric: tabular-nums; }
+    .coluna small { display: block; font-size: 12px; color: var(--suave); overflow-wrap: anywhere; }
+    .coluna small + small { color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .cartoes { flex: 1; overflow-y: auto; margin: 0; padding: 0 8px 10px; list-style: none; }
     .cartoes li { margin-top: 8px; }
-    .cartao { position: relative; background: #fff; border: 1px solid #d5d8de; border-radius: 10px; }
-    .cartao.mudo { background: #f7f8fa; border-style: dashed; }
-    .cartao.aberto { border-color: #047857; box-shadow: 0 0 0 1px #047857; }
-    .cartao .corpo { display: grid; gap: 4px; width: 100%; padding: 9px 11px; text-align: left; font-weight: 400; border: 0; border-radius: 10px; cursor: pointer; }
-    .cartao .corpo > .linha:first-child { padding-right: 46px; }
-    .cartao .ficha { position: absolute; top: 7px; right: 7px; padding: 2px 8px; font-size: 11.5px; color: #4a5160; }
+    .cartao { position: relative; background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px var(--linha), 0 1px 2px rgba(20,24,32,.06); cursor: grab; }
+    .cartao:hover { box-shadow: 0 0 0 1px var(--borda), 0 3px 10px rgba(20,24,32,.1); }
+    .cartao.mudo { background: transparent; box-shadow: inset 0 0 0 1px var(--borda); }
+    .cartao.aberto { box-shadow: 0 0 0 2px #047857; }
+    .cartao .corpo { display: grid; justify-content: stretch; align-items: start; gap: 5px; width: 100%; padding: 10px 12px; text-align: left; font-weight: 400; border: 0; border-radius: 10px; background: transparent; }
+    .cartao b { font-size: 14px; line-height: 1.3; }
+    .cartao .nome { padding-right: 46px; }
+    .cartao .ficha { position: absolute; top: 6px; right: 6px; min-height: 26px; padding: 2px 8px; font-size: 12px; border-color: transparent; background: transparent; color: var(--azul); }
+    .cartao .ficha:hover { background: #e8eefc; }
     .cartao.indo { opacity: .45; }
-    .cartao b { font-size: 14px; }
-    .cartao span { overflow-wrap: anywhere; }
-    .cartao .curto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .atrasado { color: #b91c1c; font-weight: 600; }
-    .vazio { padding: 14px 6px; color: #55585f; text-align: center; }
+    .cartao span { min-width: 0; overflow-wrap: anywhere; }
+    .com-icone { display: flex; align-items: flex-start; gap: 6px; }
+    .com-icone svg { margin-top: 2px; color: #7a808c; }
+    .cartao .valor { font-weight: 700; color: #046c4e; font-variant-numeric: tabular-nums; }
+    .cartao .curto { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cartao .rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; font-size: 12px; color: var(--suave); font-variant-numeric: tabular-nums; }
+    .cartao .rodape time { white-space: nowrap; }
+    .cartao .gente { font-size: 12px; }
+    .atrasado, .atrasado svg { color: #b91c1c !important; font-weight: 600; }
+    .vazio { padding: 14px 6px; color: var(--suave); text-align: center; }
     .recado { margin: 60px auto; max-width: 380px; text-align: center; font-size: 15px; }
     .recado .linha { justify-content: center; }
 
-    #ficha { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px); padding: 0; border: 0; border-radius: 14px; color: inherit; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
-    #ficha::backdrop { background: rgba(20,22,28,.45); }
-    .dentro { display: grid; gap: 14px; padding: 18px 20px 20px; }
-    .dentro h2 { margin: 0; flex: 1; font-size: 18px; overflow-wrap: anywhere; }
-    .dentro h3 { margin: 0 0 6px; font-size: 13px; }
+    #ficha { width: min(600px, calc(100vw - 32px)); max-height: calc(100vh - 40px); padding: 0; border: 0; border-radius: 16px; color: inherit; box-shadow: 0 16px 48px rgba(20,24,32,.3); }
+    #ficha::backdrop { background: rgba(20,24,32,.45); }
+    .dentro { display: grid; gap: 14px; padding: 20px 24px 24px; }
+    .dentro h2 { margin: 0; flex: 1; font-size: 20px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+    .dentro h3 { margin: 0 0 8px; font-size: 13px; }
+    .dentro section { padding-top: 14px; border-top: 1px solid var(--linha); }
+    .campos { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+    .dentro .campos label { display: grid; gap: 5px; }
     .dentro form.venda { padding: 12px; background: #ecfdf5; border-radius: 10px; }
     .dentro label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
     .dentro input[type=tel], .dentro .venda input { width: 140px; }
     .dentro textarea { flex: 1 1 260px; min-height: 52px; resize: vertical; }
-    .origem { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; }
-    .origem dt { color: #55585f; }
+    .origem { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
+    .origem dt { color: var(--suave); }
     .origem dd { margin: 0; overflow-wrap: anywhere; }
     .notas { margin: 8px 0 0; padding: 0; list-style: none; }
-    .notas li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid #e3e5ea; }
+    .notas li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--linha); }
     .notas span { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .notas time { color: #55585f; font-size: 12px; white-space: nowrap; }
+    .notas time { color: var(--suave); font-size: 12px; white-space: nowrap; }
     .notas button { padding: 0 6px; }
 
-    #aviso { position: absolute; z-index: 1; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: 90vw; padding: 10px 16px; border-radius: 10px; background: #1d1d1f; color: #fff; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+    #aviso { position: absolute; z-index: 1; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: 90vw; padding: 10px 16px; border-radius: 10px; background: var(--tinta); color: #fff; font-weight: 600; box-shadow: 0 4px 16px rgba(20,24,32,.3); }
     #aviso.ruim { background: #b91c1c; } #aviso.bom { background: #046c4e; }
   `);
   const $ = id => raiz.getElementById(id);
@@ -92,7 +108,7 @@
   let visao = 'etapas';
   let soQuiz = new Set();   // terminou o quiz e não tocou no botão do WhatsApp
   let conferido = false;    // já procurou neste WhatsApp quem mandou a mensagem do site
-  const filtro = { contato: '', busca: '', area: null, campanha: '', anuncio: '', etiqueta: '' };
+  const filtro = { contato: '', busca: '', area: null, campanha: '', anuncio: '', etiqueta: '', pessoa: '' };
   const limites = {}; // coluna -> quantos cartões mostrar
   let aberto = '';    // lead da ficha
   let venda = '';     // comprou ou consertou, esperando o valor
@@ -214,8 +230,9 @@
         && (!filtro.contato || ignorar === 'contato' || !!l.telefone === (filtro.contato === 'sim'))
         && (!filtro.campanha || campanha(l) === filtro.campanha)
         && (!filtro.anuncio || anuncio(l) === filtro.anuncio)
+        && (!filtro.pessoa || [c.atendente || SEM_ATENDENTE, c.tecnico].includes(filtro.pessoa))
         && (!filtro.etiqueta || c.etiquetas.includes(filtro.etiqueta))
-        && (!b || semAcento([l.customer_name, l.lead_code, l.customer_interest, origemDe(l), campanha(l), anuncio(l), ...c.notas.map(n => n.texto)].join(' ')).includes(b)
+        && (!b || semAcento([l.customer_name, l.lead_code, l.customer_interest, origemDe(l), campanha(l), anuncio(l), c.atendente, c.tecnico, ...c.notas.map(n => n.texto)].join(' ')).includes(b)
           || (numeros.length > 3 && String(l.telefone || '').includes(numeros)));
     });
   }
@@ -226,29 +243,31 @@
 
   function desenharTopo() {
     const base = filtrados('area');
+    const nomes = Object.keys(EQUIPE).flatMap(p => nomesDe(p, leads.map(crmDe)));
     const daArea = filtrados('contato');
     const tipo = (valor, texto, n) => botao(`${texto} ${n}`, () => { filtro.area = valor; desenhar(); }, filtro.area === valor ? 'ativo' : '', { 'aria-pressed': String(filtro.area === valor) });
     const busca = $('busca') || el('input', { id: 'busca', type: 'search', placeholder: 'Buscar nome, telefone, código ou nota', 'aria-label': 'Buscar lead', on: { input: e => { filtro.busca = e.target.value; desenhar(); } } });
     const focado = raiz.activeElement === busca;
-    const temFiltro = filtro.contato || filtro.busca || filtro.area !== null || filtro.campanha || filtro.anuncio || filtro.etiqueta;
+    const temFiltro = filtro.contato || filtro.busca || filtro.area !== null || filtro.campanha || filtro.anuncio || filtro.etiqueta || filtro.pessoa;
     $('topo').replaceChildren(
       el('div', { className: 'linha' },
         el('h1', {}, 'Leads'),
         el('div', { className: 'grupo', role: 'group', 'aria-label': 'Organizar por' }, ...Object.entries(VISOES).map(([k, t]) => botao(t, () => { visao = k; desenhar(); }, visao === k ? 'ativo' : '', { 'aria-pressed': String(visao === k) }))),
-        busca, el('span', { className: 'espaco' }),
-        botao('↻ Atualizar', carregar, 'leve'),
+        el('span', { className: 'busca' }, icone('lupa'), busca), el('span', { className: 'espaco' }),
+        botao(icone('atualizar', 17), carregar, 'leve', { title: 'Atualizar', 'aria-label': 'Atualizar' }),
         RPConversa.area() && botao(comConversa ? 'Esconder conversa' : 'Mostrar conversa', () => { comConversa = !comConversa; ajustar(); desenharTopo(); }),
-        botao('✕ Voltar ao WhatsApp', fechar)),
+        botao([icone('fechar'), 'Voltar ao WhatsApp'], fechar)),
       el('div', { className: 'linha' },
         el('div', { className: 'grupo', role: 'group', 'aria-label': 'Tipo de cliente' },
           tipo(null, 'Todos', base.filter(l => areaDe(l) !== 'vip' || coluna(l) !== 'novo').length),
           ...Object.entries(AREAS).map(([k, a]) => tipo(k, a.nome, base.filter(l => areaDe(l) === k).length))),
-        el('div', { className: 'grupo', role: 'group', 'aria-label': 'Conversa' }, ...[['', 'Com e sem conversa'], ['sim', 'Com conversa'], ['nao', 'Sem conversa']].map(([v, t]) =>
-          botao(v ? `${t} ${daArea.filter(l => !!l.telefone === (v === 'sim')).length}` : t, () => { filtro.contato = v; desenhar(); }, filtro.contato === v ? 'ativo' : '', { 'aria-pressed': String(filtro.contato === v) }))),
+        el('div', { className: 'grupo', role: 'group', 'aria-label': 'Conversa' }, ...[['sim', 'Com conversa'], ['nao', 'Sem conversa']].map(([v, t]) =>
+          botao(`${t} ${daArea.filter(l => !!l.telefone === (v === 'sim')).length}`, () => { filtro.contato = filtro.contato === v ? '' : v; desenhar(); }, filtro.contato === v ? 'ativo' : '', { 'aria-pressed': String(filtro.contato === v) }))),
+        escolha('pessoa', 'Toda a equipe', [...nomes, SEM_ATENDENTE]),
         escolha('campanha', 'Todas as campanhas', leads.map(campanha)),
         escolha('anuncio', 'Todos os anúncios', leads.filter(l => !filtro.campanha || campanha(l) === filtro.campanha).map(anuncio)),
         escolha('etiqueta', 'Todas as etiquetas', leads.flatMap(l => crmDe(l).etiquetas)),
-        temFiltro && botao('Limpar filtros', () => { Object.assign(filtro, { contato: '', busca: '', area: null, campanha: '', anuncio: '', etiqueta: '' }); busca.value = ''; desenhar(); }, 'leve')));
+        temFiltro && botao('Limpar filtros', () => { Object.assign(filtro, { contato: '', busca: '', area: null, campanha: '', anuncio: '', etiqueta: '', pessoa: '' }); busca.value = ''; desenhar(); }, 'leve')));
     if (focado) busca.focus();
   }
 
@@ -283,6 +302,21 @@
         soltar: data !== undefined && (l => { if ((crmDe(l).retorno || '') !== data) mudar(l, { retorno: data }); })
       }));
     }
+    if (visao === 'equipe') {
+      // Quem tem atendente e técnico aparece nas duas colunas: cada um vê tudo o que é seu.
+      const montar = (papel, n) => {
+        const livre = n === SEM_ATENDENTE;
+        const dela = lista.filter(l => (crmDe(l)[papel] || (papel === 'atendente' && SEM_ATENDENTE)) === n);
+        const fechados = dela.filter(l => VENDAS.includes(l.status)).length;
+        return {
+          id: papel + ':' + n, nome: n, cor: livre ? '#4a5160' : corPessoa(n), leads: dela,
+          linhas: livre ? ['Arraste para quem vai atender'] : [`${papel === 'tecnico' ? 'Técnico · ' : ''}${dela.filter(l => !FINAIS.includes(l.status)).length} em aberto · ${fechados} ${fechados === 1 ? 'fechado' : 'fechados'}`, dinheiro(vendido(dela))],
+          soltar: l => { if (!dela.includes(l)) mudar(l, { [papel]: livre ? '' : n }); }
+        };
+      };
+      const todos = leads.map(crmDe);
+      return [SEM_ATENDENTE, ...nomesDe('atendente', todos)].map(n => montar('atendente', n)).concat(nomesDe('tecnico', todos).map(n => montar('tecnico', n)));
+    }
     // Uma coluna por anúncio (criativo), dos que trouxeram mais leads para os que trouxeram menos.
     const grupos = new Map();
     for (const l of lista) {
@@ -302,12 +336,12 @@
   function desenharColuna(c) {
     const limite = limites[c.id] || POR_COLUNA;
     const secao = el('section', { className: 'coluna', 'aria-label': c.nome, 'data-coluna': c.id },
-      el('header', {}, el('h2', {}, el('span', {}, c.nome), el('span', {}, String(c.leads.length))), ...c.linhas.filter(Boolean).map(t => el('small', {}, t))),
+      el('header', {}, el('h2', {}, el('span', {}, c.nome), el('span', { className: 'conta' }, String(c.leads.length))), ...c.linhas.filter(Boolean).map(t => el('small', {}, t))),
       el('ul', { className: 'cartoes' },
         ...c.leads.slice(0, limite).map(l => el('li', {}, desenharCartao(l))),
         !c.leads.length && el('li', { className: 'vazio' }, 'Ninguém aqui'),
         c.leads.length > limite && el('li', {}, botao(`Mostrar mais (${c.leads.length - limite})`, () => { limites[c.id] = limite + POR_COLUNA; desenhar(); }, 'leve'))));
-    secao.firstChild.style.color = c.cor;
+    secao.style.setProperty('--cor', c.cor);
     if (c.soltar) {
       secao.addEventListener('dragover', e => { if (arrastando) { e.preventDefault(); secao.classList.add('alvo'); } });
       secao.addEventListener('dragleave', e => { if (!secao.contains(e.relatedTarget)) secao.classList.remove('alvo'); });
@@ -323,8 +357,8 @@
   }
 
   function semConversa(l) {
-    if (soQuiz.has(l.lead_code)) return '⚪ Fez o quiz e não abriu o WhatsApp';
-    return conferido ? '⚪ Não mandou mensagem neste WhatsApp' : '⚪ Ainda sem telefone';
+    if (soQuiz.has(l.lead_code)) return 'Fez o quiz e não abriu o WhatsApp';
+    return conferido ? 'Não mandou mensagem neste WhatsApp' : 'Ainda sem telefone';
   }
 
   function desenharCartao(l) {
@@ -333,19 +367,23 @@
     const etapa = ETAPAS[coluna(l)];
     const ad = anuncio(l);
     const ultima = c.notas[c.notas.length - 1];
+    // "Conversa no WhatsApp" é o texto padrão de quem foi marcado à mão: não diz nada no cartão.
+    const interesse = l.customer_interest === 'Conversa no WhatsApp' ? '' : l.customer_interest;
     const n = el('div', { className: 'cartao' + (l.telefone ? '' : ' mudo') + (naConversa === l.lead_code ? ' aberto' : ''), draggable: visao !== 'anuncios', 'data-codigo': l.lead_code, on: {
       dragstart: e => { arrastando = l.lead_code; e.dataTransfer.setData('text/plain', l.lead_code); e.dataTransfer.effectAllowed = 'move'; n.classList.add('indo'); },
       dragend: () => { arrastando = ''; n.classList.remove('indo'); }
     } }, el('button', { type: 'button', className: 'corpo', title: 'Abrir a conversa', on: { click: () => conversar(l) } },
-      el('span', { className: 'linha' }, el('b', {}, nome(l)), el('span', { className: 'pilula', cores: area.cores }, area.nome), visao !== 'etapas' && el('span', { className: 'pilula', cores: etapa.cores }, etapa.nome)),
-      l.customer_interest && el('span', {}, l.customer_interest),
-      visao !== 'anuncios' && el('span', { className: 'fraco' }, ad ? '📣 ' + ad : origemDe(l)),
-      l.valor > 0 && el('span', {}, el('b', {}, dinheiro(l.valor))),
-      c.retorno && el('span', { className: c.retorno < dia() ? 'atrasado' : '' }, '📅 Falar ' + mostrarDia(c.retorno)),
+      el('b', { className: 'nome' }, nome(l)),
+      el('span', { className: 'com-icone', title: 'Tipo: ' + area.nome }, icone(area.icone, 14), interesse || area.nome),
+      visao !== 'etapas' && el('span', { className: 'linha' }, el('span', { className: 'pilula', cores: etapa.cores }, etapa.nome)),
+      visao !== 'anuncios' && el('span', { className: 'com-icone fraco', title: ad ? 'Anúncio' : 'Origem' }, icone(ad ? 'anuncio' : 'origem', 14), ad || origemDe(l)),
+      l.customer_name && l.telefone && el('span', { className: 'fraco' }, mostrarTelefone(l.telefone)),
+      !l.telefone && el('span', { className: 'com-icone fraco' }, icone('semConversa', 14), semConversa(l)),
+      l.valor > 0 && el('span', { className: 'valor' }, dinheiro(l.valor)),
+      c.retorno && el('span', { className: 'com-icone' + (c.retorno < dia() ? ' atrasado' : '') }, icone('agenda', 14), 'Falar ' + mostrarDia(c.retorno)),
       c.etiquetas.length > 0 && el('span', { className: 'linha' }, ...c.etiquetas.map(t => el('span', { className: 'pilula', cores: corEtiqueta(t) }, t))),
-      !l.telefone && el('span', { className: 'fraco' }, semConversa(l)),
-      ultima && el('span', { className: 'curto fraco' }, '📝 ' + ultima.texto),
-      el('span', { className: 'fraco' }, [l.customer_name && mostrarTelefone(l.telefone), 'chegou ' + quando(l.created_at)].filter(Boolean).join(' · '))),
+      ultima && el('span', { className: 'curto fraco', title: ultima.texto }, ultima.texto),
+      el('span', { className: 'rodape' }, el('span', { className: 'linha' }, ...responsaveis(c)), el('time', { title: 'Quando o lead chegou' }, quando(l.created_at)))),
       botao('Ficha', () => { venda = ''; abrirFicha(l); }, 'ficha', { title: 'Origem, etapa, agenda, etiquetas e notas' }));
     return n;
   }
@@ -411,12 +449,14 @@
     const avisoAtual = $('aviso');
     tela.append(avisoAtual);
     $('ficha').replaceChildren(el('div', { className: 'dentro' },
-      el('div', { className: 'linha' }, el('h2', {}, nome(l)), botao('✕ Fechar', () => $('ficha').close(), 'leve')),
+      el('div', { className: 'linha' }, el('h2', {}, nome(l)), botao([icone('fechar'), 'Fechar'], () => $('ficha').close(), 'leve')),
       el('div', { className: 'linha' },
-        botao('💬 Abrir conversa', () => { $('ficha').close(); conversar(l); }, 'forte'),
+        botao([icone('conversa'), 'Abrir conversa'], () => { $('ficha').close(); conversar(l); }, 'forte'),
         el('span', { className: 'fraco' }, [mostrarTelefone(l.telefone) || semConversa(l), l.customer_interest, l.valor > 0 && dinheiro(l.valor)].filter(Boolean).join(' · '))),
-      el('div', { className: 'linha' }, el('label', {}, 'Etapa', etapa), el('label', {}, 'Tipo', tipo)),
+      el('div', { className: 'campos' }, el('label', {}, 'Etapa', etapa), el('label', {}, 'Tipo', tipo)),
       venda && desenharVenda(l),
+      el('section', {}, el('h3', {}, 'Quem cuida deste cliente'),
+        escolherEquipe({ atual: c, lista: leads.map(crmDe), salvar: dados => mudar(l, dados) })),
       el('section', {}, el('h3', {}, 'De onde veio'), el('dl', { className: 'origem' }, ...origem.flatMap(([t, v]) => [el('dt', {}, t), el('dd', {}, v)]))),
       el('section', {}, el('h3', {}, 'Falar com o cliente em'), el('div', { className: 'linha' },
         ...[['Hoje', 0], ['Amanhã', 1], ['Em 3 dias', 3], ['Em 7 dias', 7]].map(([t, n]) => botao(t, () => mudar(l, { retorno: dia(n) }), c.retorno === dia(n) ? 'ativo' : '', { 'aria-pressed': String(c.retorno === dia(n)) })),
@@ -440,7 +480,7 @@
         el('ul', { className: 'notas' }, ...[...c.notas].reverse().map(n => el('li', {}, el('time', {}, quando(n.em)), el('span', {}, n.texto),
           apagar === n.id
             ? botao('Apagar nota?', () => { apagar = ''; acao('tirarNota', n.id); })
-            : botao('✕', () => { apagar = n.id; desenharFicha(); }, 'leve', { title: 'Apagar nota', 'aria-label': 'Apagar nota' })))))));
+            : botao(icone('fechar', 14), () => { apagar = n.id; desenharFicha(); }, 'leve', { title: 'Apagar nota', 'aria-label': 'Apagar nota' })))))));
     $('ficha').append(avisoAtual);
   }
 
