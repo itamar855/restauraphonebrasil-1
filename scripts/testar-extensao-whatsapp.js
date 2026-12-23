@@ -188,6 +188,11 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
   await barra.waitFor({ state: 'hidden' });
   await page.evaluate(() => document.getElementById('menu').remove());
   await barra.waitFor();
+  await page.evaluate(() => { const d = document.createElement('div'); d.id = 'outra'; const s = d.attachShadow({ mode: 'open' }); const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;opacity:0;z-index:9999;pointer-events:auto'; s.append(f); document.body.append(d); });
+  await page.waitForTimeout(1000);
+  assert(await barra.isVisible());
+  await page.evaluate(() => document.getElementById('outra').remove());
+  passou('elemento invisível de outra extensão não esconde a barra');
   passou('some enquanto um menu do WhatsApp está aberto e volta depois');
 
   falhar = 500;

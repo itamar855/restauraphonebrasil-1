@@ -339,9 +339,12 @@
   function posicionar() {
     if (!conversa) { host.style.display = 'none'; return; }
     const r = conversa.cab.getBoundingClientRect();
+    // Só conta o que é do próprio WhatsApp: outras extensões também põem elementos na página.
+    const whatsapp = conversa.raiz.closest('body > *') || conversa.raiz;
+    const doWhatsapp = e => whatsapp.contains(e) || !!e.closest('[role="menu"], [role="dialog"]');
     const daConversa = (x, y) => {
-      const atras = document.elementsFromPoint(x, y).find(e => e !== host);
-      return !!atras && (conversa.raiz.contains(atras) || !!atras.closest('[role="tooltip"]'));
+      const atras = document.elementsFromPoint(x, y).find(e => e !== host && doWhatsapp(e) && !e.closest('[role="tooltip"]'));
+      return !!atras && conversa.raiz.contains(atras);
     };
     const livre = r.width > 0 && [0.05, 0.25, 0.5, 0.7, 0.85, 0.97].every(f =>
       daConversa(r.left + r.width * f, r.top + r.height / 2) && daConversa(r.left + r.width * f, r.bottom + 22));
