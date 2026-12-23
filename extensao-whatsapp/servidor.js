@@ -182,6 +182,21 @@ const acoes = {
     return linhas[0];
   }).then(async lead => { await anotar(resumir(lead)); return { lead, crm: lead.crm }; }),
 
+  // Telefone de quem mandou a mensagem do site. Só preenche lead que ainda está sem telefone.
+  guardarTelefones: ({ pares }) => naFila(async () => {
+    const tel = new Map(pares.filter(p => /^RP-[A-Z0-9]{5}$/.test(p.codigo)).map(p => [p.codigo, normalizarTelefone(p.telefone)]).filter(([, t]) => t));
+    if (!tel.size) return [];
+    const semTelefone = await comLogin(`/rest/v1/leads?select=lead_code&telefone=is.null&lead_code=in.(${[...tel.keys()].join(',')})`);
+    const salvos = [];
+    for (const { lead_code: codigo } of semTelefone) {
+      const linhas = await comLogin(`/rest/v1/leads?lead_code=eq.${codigo}&telefone=is.null&select=${CAMPOS}`, {
+        metodo: 'PATCH', extra: { Prefer: 'return=representation' }, corpo: { telefone: tel.get(codigo) }
+      });
+      if (linhas && linhas[0]) salvos.push(linhas[0]);
+    }
+    return salvos;
+  }).then(async salvos => { for (const l of salvos) await anotar(resumir(l)); return { salvos: salvos.length }; }),
+
   // Todos os leads, para o quadro. Os mais novos primeiro.
   async quadro() {
     const paginas = async (caminho, max) => {

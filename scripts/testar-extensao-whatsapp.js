@@ -54,6 +54,8 @@ document.querySelector('#side input').addEventListener('input',e=>{const v=e.tar
 const so=x=>x&&x.split('@')[0].replace(/^(55..)9(?=.{8}$)/,'$1');window.links=[];
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="whatsapp://send"]');if(!a)return;e.preventDefault();const n=new URL(a.href).searchParams.get('phone');links.push(n);
 const k=Object.keys(C).find(k=>so(C[k].tel||C[k].id)===so(n));setTimeout(()=>{if(k)return abrir(k);const d=document.createElement('div');d.setAttribute('role','dialog');d.id='semzap';d.style.cssText='position:fixed;right:200px;top:200px;width:200px;height:90px;background:#fff;z-index:300';document.body.append(d)},150)});
+window.recebidas=[];window.require=n=>{if(n!=='WAWebCollections')throw Error(n);return{Msg:{getModelsArray:()=>recebidas.map(x=>({id:{fromMe:!!x.minha,remote:wid(x.de)},body:x.texto}))},Chat:{get:id=>({id,contact:{phoneNumber:wid(x_tel(id))}})}}};
+const x_tel=id=>(Object.values(C).find(c=>c.id===id._serialized)||{}).tel;
 listar(todas);window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');</script>`;
 
 (async () => {
@@ -80,6 +82,7 @@ listar(todas);window.teclas=0;document.addEventListener('keydown',()=>teclas++);
     if (u.pathname === '/rest/v1/leads' && q.method() === 'GET') {
       const um = u.searchParams.get('lead_code');
       if (um && um.startsWith('eq.')) return ok(banco.filter(l => 'eq.' + l.lead_code === um).map(comCrm));
+      if (um && um.startsWith('in.')) return ok(banco.filter(l => um.includes(l.lead_code) && !l.telefone).map(l => ({ lead_code: l.lead_code })));
       const ou = u.searchParams.get('or');
       if (!ou) return ok(banco.map(comCrm).reverse());
       if (ou.includes('status.in')) return ok(banco.filter(l => l.status !== 'novo' || l.telefone).map(comCrm).reverse());
@@ -282,6 +285,24 @@ listar(todas);window.teclas=0;document.addEventListener('keydown',()=>teclas++);
   await page.evaluate(() => document.getElementById('outra').remove());
   passou('elemento invisível de outra extensão não esconde a barra');
   passou('some enquanto um menu do WhatsApp está aberto e volta depois');
+
+  // Cliente que acabou de chamar: o telefone entra no lead sem abrir a conversa nem o quadro.
+  banco.push(lead('RP-KKKK2', {}), lead('RP-LLLL2', { telefone: '5587900000000' }), lead('RP-MMMM2', {}), lead('RP-NNNN2', {}));
+  await page.evaluate(() => { recebidas = [
+    { de: '444@lid', texto: 'Código do atendimento: *RP-KKKK2* (Meta Ads)' },
+    { de: '444@lid', texto: 'RP-LLLL2' },
+    { de: '444@lid', texto: 'RP-MMMM2', minha: true },
+    { de: '444@lid', texto: 'RP-NNNN2' }, { de: '333@lid', texto: 'RP-NNNN2' }
+  ]; });
+  const telDe = c => banco.find(l => l.lead_code === c).telefone;
+  for (let i = 0; i < 80 && !telDe('RP-KKKK2'); i++) await page.waitForTimeout(500);
+  assert.strictEqual(telDe('RP-KKKK2'), '5587994443333');
+  await page.waitForTimeout(500);
+  assert.strictEqual(telDe('RP-LLLL2'), '5587900000000'); // já tinha: não troca
+  assert.strictEqual(telDe('RP-MMMM2'), null); // mensagem da loja não conta
+  assert.strictEqual(telDe('RP-NNNN2'), null); // mesmo código em dois clientes: não adivinha
+  banco.splice(banco.findIndex(l => l.lead_code === 'RP-KKKK2'), 4);
+  passou('telefone de quem chama entra no lead sozinho, com o quadro fechado');
 
   // Quadro em colunas
   banco.push(

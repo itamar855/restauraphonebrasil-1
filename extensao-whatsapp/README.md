@@ -59,6 +59,12 @@ Consertou no mesmo atendimento só corrige o painel, sem mandar outra venda. Fol
 
 Se o WhatsApp não mostrar o número do contato, a barra pede o telefone.
 
+## Telefone de quem chama
+O lead do site chega sem telefone. Quando o cliente manda a mensagem com o código, a extensão guarda o número dele no
+lead sozinha, mesmo com o quadro fechado (confere a cada 30 segundos, com o WhatsApp Web aberto e o login feito).
+Daí em diante os avisos para a Meta daquele lead (Lead qualificado, Compra, Conserto) vão com o telefone, em código
+(SHA-256), o que ajuda a Meta a reconhecer a pessoa. Telefone que já estava no lead nunca é trocado.
+
 ## Limites
 - Só lê a conversa aberta. Não envia mensagens e não guarda o texto delas.
 - Não é uma ferramenta oficial do WhatsApp. Se o WhatsApp Web mudar por dentro, a barra pode parar:
