@@ -30,6 +30,10 @@ Clicar em um cliente abre a conversa ao lado: ler, escrever, ouvir e gravar áud
 A extensão não envia mensagem nenhuma. Lead sem telefone é procurado pelo código RP na busca do WhatsApp
 (só acha no número em que o cliente chamou). **Ficha** mostra origem, etapa, agenda, etiquetas e notas.
 
+O site grava o lead quando a pessoa termina o quiz, antes de tocar em "Enviar no WhatsApp". Por isso muitos leads
+não têm conversa. Ao abrir, o quadro procura neste WhatsApp quem mandou a mensagem do site, guarda o telefone no lead
+e deixa os outros em cartão tracejado. O filtro **Com conversa / Sem conversa** separa os dois.
+
 Três jeitos de ver:
 - **Etapas:** Novo, Qualificado, Follow-up, Negociando, Comprou, Consertou e Desqualificado. Arraste o cliente ou clique nele.
 - **Agenda:** atrasados, hoje, amanhã, depois e sem dia (`answers.crm.retorno`).

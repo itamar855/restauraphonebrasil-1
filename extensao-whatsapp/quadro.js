@@ -43,6 +43,7 @@
     .cartoes { flex: 1; overflow-y: auto; margin: 0; padding: 2px 8px 10px; list-style: none; }
     .cartoes li { margin-top: 8px; }
     .cartao { position: relative; background: #fff; border: 1px solid #d5d8de; border-radius: 10px; }
+    .cartao.mudo { background: #f7f8fa; border-style: dashed; }
     .cartao.aberto { border-color: #047857; box-shadow: 0 0 0 1px #047857; }
     .cartao .corpo { display: grid; gap: 4px; width: 100%; padding: 9px 11px; text-align: left; font-weight: 400; border: 0; border-radius: 10px; cursor: pointer; }
     .cartao .corpo > .linha:first-child { padding-right: 46px; }
@@ -89,7 +90,9 @@
   let naConversa = '';      // lead da última conversa aberta pelo quadro
   let leads = [];
   let visao = 'etapas';
-  const filtro = { busca: '', area: null, campanha: '', anuncio: '', etiqueta: '' };
+  let soQuiz = new Set();   // terminou o quiz e não tocou no botão do WhatsApp
+  let conferido = false;    // já procurou neste WhatsApp quem mandou a mensagem do site
+  const filtro = { contato: '', busca: '', area: null, campanha: '', anuncio: '', etiqueta: '' };
   const limites = {}; // coluna -> quantos cartões mostrar
   let aberto = '';    // lead da ficha
   let venda = '';     // comprou ou consertou, esperando o valor
@@ -133,9 +136,33 @@
     // Enquanto alguém arrasta ou salva, a cópia que chegou pode estar velha.
     if (antes !== mudancas || arrastando || ocupado) return;
     leads = r.leads;
+    soQuiz = new Set(r.soQuiz);
     desenhar();
+    ligarTelefones();
     if ($('ficha').open && !venda && !$('ficha').contains(campoAtivo())) desenharFicha();
   }
+  // Lead do site chega sem telefone. Quem mandou a mensagem com o código tem o telefone aqui no
+  // WhatsApp: guarda no lead, e o cartão passa a abrir a conversa direto.
+  let ligando = false;
+  let varreu = false;
+  async function ligarTelefones() {
+    if (ligando || !leads.some(l => !l.telefone)) return;
+    ligando = true;
+    // A busca só roda uma vez, com o quadro cobrindo a lista; depois basta o que vai chegando.
+    const mapa = await RPConversa.quemChamou(!varreu && ligado);
+    if (mapa) {
+      if (ligado) varreu = true;
+      for (const l of leads.filter(x => !x.telefone && mapa.has(x.lead_code))) {
+        const s = await pedir({ acao: 'crm', codigo: l.lead_code, op: 'mudar', dados: {}, telefone: mapa.get(l.lead_code) });
+        if (!s.ok) break;
+        trocar(s.lead);
+      }
+      conferido = varreu;
+      if (ligado) desenhar();
+    }
+    ligando = false;
+  }
+
   const campoAtivo = () => (raiz.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(raiz.activeElement.tagName) ? raiz.activeElement : null);
 
   const recado = (texto, ...resto) => el('div', { className: 'recado' }, el('p', {}, texto), el('div', { className: 'linha' }, ...resto, botao('Voltar ao WhatsApp', fechar, 'leve')));
@@ -184,6 +211,7 @@
       // Quem só clicou no grupo VIP fica no filtro próprio, para não encher a coluna Novo.
       const naArea = ignorar === 'area' || (filtro.area === null ? area !== 'vip' || coluna(l) !== 'novo' : area === filtro.area);
       return naArea
+        && (!filtro.contato || ignorar === 'contato' || !!l.telefone === (filtro.contato === 'sim'))
         && (!filtro.campanha || campanha(l) === filtro.campanha)
         && (!filtro.anuncio || anuncio(l) === filtro.anuncio)
         && (!filtro.etiqueta || c.etiquetas.includes(filtro.etiqueta))
@@ -198,10 +226,11 @@
 
   function desenharTopo() {
     const base = filtrados('area');
+    const daArea = filtrados('contato');
     const tipo = (valor, texto, n) => botao(`${texto} ${n}`, () => { filtro.area = valor; desenhar(); }, filtro.area === valor ? 'ativo' : '', { 'aria-pressed': String(filtro.area === valor) });
     const busca = $('busca') || el('input', { id: 'busca', type: 'search', placeholder: 'Buscar nome, telefone, código ou nota', 'aria-label': 'Buscar lead', on: { input: e => { filtro.busca = e.target.value; desenhar(); } } });
     const focado = raiz.activeElement === busca;
-    const temFiltro = filtro.busca || filtro.area !== null || filtro.campanha || filtro.anuncio || filtro.etiqueta;
+    const temFiltro = filtro.contato || filtro.busca || filtro.area !== null || filtro.campanha || filtro.anuncio || filtro.etiqueta;
     $('topo').replaceChildren(
       el('div', { className: 'linha' },
         el('h1', {}, 'Leads'),
@@ -214,10 +243,12 @@
         el('div', { className: 'grupo', role: 'group', 'aria-label': 'Tipo de cliente' },
           tipo(null, 'Todos', base.filter(l => areaDe(l) !== 'vip' || coluna(l) !== 'novo').length),
           ...Object.entries(AREAS).map(([k, a]) => tipo(k, a.nome, base.filter(l => areaDe(l) === k).length))),
+        el('div', { className: 'grupo', role: 'group', 'aria-label': 'Conversa' }, ...[['', 'Com e sem conversa'], ['sim', 'Com conversa'], ['nao', 'Sem conversa']].map(([v, t]) =>
+          botao(v ? `${t} ${daArea.filter(l => !!l.telefone === (v === 'sim')).length}` : t, () => { filtro.contato = v; desenhar(); }, filtro.contato === v ? 'ativo' : '', { 'aria-pressed': String(filtro.contato === v) }))),
         escolha('campanha', 'Todas as campanhas', leads.map(campanha)),
         escolha('anuncio', 'Todos os anúncios', leads.filter(l => !filtro.campanha || campanha(l) === filtro.campanha).map(anuncio)),
         escolha('etiqueta', 'Todas as etiquetas', leads.flatMap(l => crmDe(l).etiquetas)),
-        temFiltro && botao('Limpar filtros', () => { Object.assign(filtro, { busca: '', area: null, campanha: '', anuncio: '', etiqueta: '' }); busca.value = ''; desenhar(); }, 'leve')));
+        temFiltro && botao('Limpar filtros', () => { Object.assign(filtro, { contato: '', busca: '', area: null, campanha: '', anuncio: '', etiqueta: '' }); busca.value = ''; desenhar(); }, 'leve')));
     if (focado) busca.focus();
   }
 
@@ -227,7 +258,8 @@
   function montarColunas(lista) {
     if (visao === 'etapas') {
       return Object.entries(ETAPAS).map(([k, e]) => {
-        const dela = lista.filter(l => coluna(l) === k);
+        // Quem já tem conversa vem primeiro; dentro de cada grupo, o mais novo em cima.
+        const dela = lista.filter(l => coluna(l) === k).sort((a, b) => !!b.telefone - !!a.telefone);
         return { id: k, nome: e.nome, cor: e.cores[1], leads: dela, linhas: [e.meta || 'Não avisa a Meta', VENDAS.includes(k) && dinheiro(vendido(dela))], soltar: l => mover(l, k) };
       });
     }
@@ -290,13 +322,18 @@
     return secao;
   }
 
+  function semConversa(l) {
+    if (soQuiz.has(l.lead_code)) return '⚪ Fez o quiz e não abriu o WhatsApp';
+    return conferido ? '⚪ Não mandou mensagem neste WhatsApp' : '⚪ Ainda sem telefone';
+  }
+
   function desenharCartao(l) {
     const c = crmDe(l);
     const area = AREAS[areaDe(l)] || AREAS[''];
     const etapa = ETAPAS[coluna(l)];
     const ad = anuncio(l);
     const ultima = c.notas[c.notas.length - 1];
-    const n = el('div', { className: 'cartao' + (naConversa === l.lead_code ? ' aberto' : ''), draggable: visao !== 'anuncios', 'data-codigo': l.lead_code, on: {
+    const n = el('div', { className: 'cartao' + (l.telefone ? '' : ' mudo') + (naConversa === l.lead_code ? ' aberto' : ''), draggable: visao !== 'anuncios', 'data-codigo': l.lead_code, on: {
       dragstart: e => { arrastando = l.lead_code; e.dataTransfer.setData('text/plain', l.lead_code); e.dataTransfer.effectAllowed = 'move'; n.classList.add('indo'); },
       dragend: () => { arrastando = ''; n.classList.remove('indo'); }
     } }, el('button', { type: 'button', className: 'corpo', title: 'Abrir a conversa', on: { click: () => conversar(l) } },
@@ -306,6 +343,7 @@
       l.valor > 0 && el('span', {}, el('b', {}, dinheiro(l.valor))),
       c.retorno && el('span', { className: c.retorno < dia() ? 'atrasado' : '' }, '📅 Falar ' + mostrarDia(c.retorno)),
       c.etiquetas.length > 0 && el('span', { className: 'linha' }, ...c.etiquetas.map(t => el('span', { className: 'pilula', cores: corEtiqueta(t) }, t))),
+      !l.telefone && el('span', { className: 'fraco' }, semConversa(l)),
       ultima && el('span', { className: 'curto fraco' }, '📝 ' + ultima.texto),
       el('span', { className: 'fraco' }, [l.customer_name && mostrarTelefone(l.telefone), 'chegou ' + quando(l.created_at)].filter(Boolean).join(' · '))),
       botao('Ficha', () => { venda = ''; abrirFicha(l); }, 'ficha', { title: 'Origem, etapa, agenda, etiquetas e notas' }));
@@ -376,7 +414,7 @@
       el('div', { className: 'linha' }, el('h2', {}, nome(l)), botao('✕ Fechar', () => $('ficha').close(), 'leve')),
       el('div', { className: 'linha' },
         botao('💬 Abrir conversa', () => { $('ficha').close(); conversar(l); }, 'forte'),
-        el('span', { className: 'fraco' }, [mostrarTelefone(l.telefone) || 'Sem telefone salvo', l.customer_interest, l.valor > 0 && dinheiro(l.valor)].filter(Boolean).join(' · '))),
+        el('span', { className: 'fraco' }, [mostrarTelefone(l.telefone) || semConversa(l), l.customer_interest, l.valor > 0 && dinheiro(l.valor)].filter(Boolean).join(' · '))),
       el('div', { className: 'linha' }, el('label', {}, 'Etapa', etapa), el('label', {}, 'Tipo', tipo)),
       venda && desenharVenda(l),
       el('section', {}, el('h3', {}, 'De onde veio'), el('dl', { className: 'origem' }, ...origem.flatMap(([t, v]) => [el('dt', {}, t), el('dd', {}, v)]))),

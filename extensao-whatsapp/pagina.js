@@ -1,6 +1,6 @@
 // Roda dentro da página do WhatsApp Web, só para LER de quem é a conversa aberta.
 // O WhatsApp não escreve mais o número no HTML; ele fica nos dados internos do React.
-// Não envia mensagem, não clica em nada e não lê o texto das conversas.
+// Não envia mensagem e não clica em nada. Do texto das conversas, só procura o código RP do site.
 (function () {
   const RE_ID = /^[\w.:-]+@(c\.us|s\.whatsapp\.net|lid|g\.us|newsletter|broadcast)$/;
 
@@ -104,6 +104,22 @@
   document.addEventListener('rp-lista-pergunta', () => {
     const linhas = [...document.querySelectorAll('#pane-side [role="row"], #pane-side [role="listitem"]')];
     document.dispatchEvent(new CustomEvent('rp-lista-resposta', { detail: JSON.stringify(linhas.map(donoDaLinha)) }));
+  });
+
+  // Códigos RP nas mensagens recebidas que o WhatsApp já tem carregadas, com o telefone de quem enviou.
+  document.addEventListener('rp-codigos-pergunta', () => {
+    const achados = [];
+    try {
+      const { Msg, Chat } = window.require('WAWebCollections');
+      for (const m of Msg.getModelsArray()) {
+        const codigos = !m.id.fromMe && typeof m.body === 'string' && m.body.match(/RP-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{5}(?![A-Z0-9])/g);
+        const id = codigos && idDe(m.id.remote);
+        if (!id || /@(g\.us|newsletter|broadcast)$/.test(id)) continue;
+        const telefone = telefoneDe({ id, modelo: Chat.get(m.id.remote) });
+        if (telefone) codigos.forEach(codigo => achados.push({ codigo, telefone }));
+      }
+    } catch (e) {}
+    document.dispatchEvent(new CustomEvent('rp-codigos-resposta', { detail: JSON.stringify(achados) }));
   });
 
   document.addEventListener('rp-leads-pergunta', () => {

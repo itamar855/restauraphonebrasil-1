@@ -1,7 +1,7 @@
 // Abre a conversa de um lead dentro do WhatsApp Web, sem recarregar a página.
 // Só navega: não escreve no campo de mensagem e não envia nada.
 (function () {
-  const { variantesTelefone, normalizarTelefone, LINHAS } = RPUtil;
+  const { variantesTelefone, normalizarTelefone, acharCodigos, LINHAS } = RPUtil;
   const esperar = ms => new Promise(r => setTimeout(r, ms));
   async function ate(teste, prazo) {
     for (const fim = Date.now() + prazo; Date.now() < fim; await esperar(120)) {
@@ -60,34 +60,70 @@
       : { ok: false, erro: 'O WhatsApp demorou para abrir a conversa. Tente de novo.' };
   }
 
-  function lerDonos() {
+  // Pergunta ao pagina.js (a resposta vem na mesma hora).
+  function perguntar(assunto) {
     let r = [];
     const ouvir = e => { try { r = JSON.parse(e.detail); } catch (x) {} };
-    document.addEventListener('rp-lista-resposta', ouvir);
-    document.dispatchEvent(new CustomEvent('rp-lista-pergunta'));
-    document.removeEventListener('rp-lista-resposta', ouvir);
+    document.addEventListener(`rp-${assunto}-resposta`, ouvir);
+    document.dispatchEvent(new CustomEvent(`rp-${assunto}-pergunta`));
+    document.removeEventListener(`rp-${assunto}-resposta`, ouvir);
     return r;
+  }
+
+  const campoBusca = () => document.querySelector('#side input[role="textbox"], #side input[type="text"]');
+  function escrever(busca, v) {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(busca, v);
+    busca.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  const particular = dono => !(dono && /@(g\.us|newsletter|broadcast)$/.test(dono.id));
+  function linhasComDono() {
+    const linhas = [...document.querySelectorAll(LINHAS)];
+    const donos = perguntar('lista');
+    return linhas.map((l, i) => ({ l, dono: donos.length === linhas.length ? donos[i] : null }));
+  }
+
+  // Quem mandou a mensagem do site neste WhatsApp: Map de código -> telefone.
+  // Junta o que já está carregado com uma busca pela frase que o site põe na mensagem.
+  async function quemChamou(buscarTambem) {
+    const mapa = new Map();
+    const anotar = (codigo, telefone) => {
+      const n = normalizarTelefone('+' + telefone);
+      // O mesmo código em dois telefones (mensagem encaminhada) fica sem dono.
+      if (n) mapa.set(codigo, mapa.has(codigo) && mapa.get(codigo) !== n ? '' : n);
+    };
+    perguntar('codigos').forEach(x => anotar(x.codigo, x.telefone));
+    const busca = campoBusca();
+    if (buscarTambem && busca && !busca.value) {
+      try {
+        escrever(busca, 'Código do atendimento');
+        await ate(() => linhasComDono().some(x => acharCodigos(x.l.textContent).length), 12000);
+        await esperar(600);
+        for (let i = 0; i < 40; i++) {
+          linhasComDono().filter(x => x.dono && x.dono.telefone && particular(x.dono))
+            .forEach(x => acharCodigos(x.l.textContent).forEach(c => anotar(c, x.dono.telefone)));
+          const pane = document.querySelector('#pane-side');
+          const antes = pane.scrollTop;
+          pane.scrollTop += pane.clientHeight * 0.8;
+          await esperar(200);
+          if (pane.scrollTop === antes) break;
+        }
+      } finally {
+        escrever(busca, '');
+      }
+    }
+    return new Map([...mapa].filter(([, tel]) => tel));
   }
 
   // Lead sem telefone: procura o código RP na busca do próprio WhatsApp.
   async function porCodigo(codigo, loja) {
-    const busca = document.querySelector('#side input[role="textbox"], #side input[type="text"]');
+    const busca = campoBusca();
     if (!busca) return { ok: false, erro: 'Não achei a busca do WhatsApp. Volte para a lista de conversas e tente de novo.' };
-    const escrever = v => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(busca, v);
-      busca.dispatchEvent(new Event('input', { bubbles: true }));
-    };
     const antes = busca.value;
-    const comCodigo = () => {
-      const linhas = [...document.querySelectorAll(LINHAS)];
-      const donos = lerDonos();
-      return linhas.map((l, i) => ({ l, dono: donos.length === linhas.length ? donos[i] : null }))
-        .filter(x => x.l.textContent.includes(codigo) && !(x.dono && /@(g\.us|newsletter|broadcast)$/.test(x.dono.id)));
-    };
+    const comCodigo = () => linhasComDono().filter(x => x.l.textContent.includes(codigo) && particular(x.dono));
     try {
-      escrever(codigo);
-      if (!await ate(() => comCodigo().length, 7000)) {
-        return { ok: false, erro: `Não achei o código ${codigo} neste WhatsApp. O cliente pode não ter enviado a mensagem${loja ? `, ou ter chamado no número da loja que escolheu (${loja})` : ''}.` };
+      escrever(busca, codigo);
+      if (!await ate(() => comCodigo().length, 12000)) {
+        return { ok: false, erro: `Este cliente não mandou a mensagem do site neste WhatsApp (código ${codigo}).${loja ? ` A loja que ele escolheu foi ${loja}.` : ''}` };
       }
       await esperar(400); // a busca chega em partes
       const achados = comCodigo();
@@ -105,20 +141,24 @@
       const abriu = await ate(() => { const c = RPBarra.lerConversa(); return c && c.codigos.includes(codigo); }, 5000);
       return abriu ? { ok: true, telefone: '', aviso: varios } : { ok: false, erro: 'O WhatsApp não abriu a conversa. Tente de novo.' };
     } finally {
-      escrever(antes);
+      escrever(busca, antes);
     }
   }
 
+  // Uma coisa por vez: as duas usam a mesma busca do WhatsApp.
   let fila = Promise.resolve();
+  const emFila = fn => { const r = fila.then(fn); fila = r.catch(() => {}); return r; };
   globalThis.RPConversa = {
     area, coberta,
+    quemChamou: buscarTambem => emFila(async () => {
+      if (!await ate(() => document.querySelector('#pane-side'), 60000)) return null;
+      return quemChamou(buscarTambem);
+    }).catch(() => null),
     abrir: ({ telefone, codigo, loja }) => {
-      const r = fila.then(() => {
+      return emFila(() => {
         if (!document.querySelector('#pane-side')) return { ok: false, erro: 'O WhatsApp ainda está carregando ou não está conectado neste navegador.' };
         return telefone ? porTelefone(telefone) : porCodigo(codigo, loja);
       }).catch(() => ({ ok: false, erro: 'Não consegui abrir a conversa. Tente de novo.' }));
-      fila = r;
-      return r;
     }
   };
 })();

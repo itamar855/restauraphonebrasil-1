@@ -85,6 +85,7 @@ listar(todas);window.teclas=0;document.addEventListener('keydown',()=>teclas++);
       if (ou.includes('status.in')) return ok(banco.filter(l => l.status !== 'novo' || l.telefone).map(comCrm).reverse());
       return ok(banco.filter(l => ou.includes(l.lead_code) || (l.telefone && ou.includes(l.telefone))).map(comCrm).reverse());
     }
+    if (u.pathname === '/rest/v1/quiz_eventos') return ok([{ tipo: 'concluido', lead_code: 'RP-JJJJ2' }, { tipo: 'concluido', lead_code: 'RP-GGGG2' }, { tipo: 'whatsapp', lead_code: 'RP-GGGG2' }]);
     if (q.method() === 'PATCH') {
       const l = banco.find(x => 'eq.' + x.lead_code === u.searchParams.get('lead_code'));
       Object.assign(l, corpo);
@@ -376,12 +377,26 @@ listar(todas);window.teclas=0;document.addEventListener('keydown',()=>teclas++);
   await print('quadro-conversa');
   passou('clicar no lead abre a conversa ao lado do quadro, que continua aberto depois de recarregar');
 
+  // O telefone do Edu foi achado pela mensagem do site, sem clicar em nada.
+  assert.strictEqual(banco.find(l => l.lead_code === 'RP-GGGG2').telefone, '5587994443333');
+  assert((await cartao('RP-JJJJ2').innerText()).includes('Fez o quiz e não abriu o WhatsApp'));
+  assert.strictEqual(await page.locator('#side input').inputValue(), '');
+  await quadro.getByRole('button', { name: /^Sem conversa/ }).click();
+  assert.strictEqual(await cartao('RP-GGGG2').count(), 0); assert.strictEqual(await cartao('RP-JJJJ2').count(), 1);
+  await quadro.getByRole('button', { name: /^Com conversa/ }).click();
+  assert.strictEqual(await cartao('RP-GGGG2').count(), 1); assert.strictEqual(await cartao('RP-JJJJ2').count(), 0);
+  await quadro.getByRole('button', { name: 'Limpar filtros' }).click();
+  passou('quadro separa quem mandou mensagem de quem só fez o quiz, e guarda o telefone sozinho');
+
+  // Mensagem que a varredura ainda não viu: procura pelo código no clique.
+  banco.find(l => l.lead_code === 'RP-GGGG2').telefone = null;
+  await quadro.getByRole('button', { name: 'Atualizar' }).click(); await cartao('RP-GGGG2').getByText('Não mandou mensagem').waitFor();
   await corpo('RP-GGGG2'); await ver('RP-GGGG2');
   assert.strictEqual(await cabecalho(), 'Edu');
   assert.strictEqual(await page.locator('#side input').inputValue(), '');
   await page.waitForTimeout(500);
   assert.strictEqual(banco.find(l => l.lead_code === 'RP-GGGG2').telefone, '5587994443333');
-  await corpo('RP-JJJJ2'); await quadro.getByText('Não achei o código RP-JJJJ2').waitFor({ timeout: 9000 });
+  await corpo('RP-JJJJ2'); await quadro.getByText('não mandou a mensagem do site').waitFor({ timeout: 15000 });
   assert((await quadro.locator('#aviso').innerText()).includes('Santa Luzia'));
   assert.strictEqual(await cabecalho(), 'Edu');
   passou('lead sem telefone é achado pelo código e o telefone fica salvo; se não achar, explica');

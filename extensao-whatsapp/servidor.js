@@ -184,13 +184,23 @@ const acoes = {
 
   // Todos os leads, para o quadro. Os mais novos primeiro.
   async quadro() {
-    const leads = [];
-    for (let pag = 0; pag < 10; pag++) {
-      const lote = await comLogin(`/rest/v1/leads?select=${CAMPOS}&lead_code=not.is.null&order=created_at.desc,lead_code&limit=500&offset=${pag * 500}`);
-      leads.push(...lote);
-      if (lote.length < 500) break;
-    }
-    return { leads };
+    const paginas = async (caminho, max) => {
+      const tudo = [];
+      for (let pag = 0; pag < max; pag++) {
+        const lote = await comLogin(`${caminho}&limit=500&offset=${pag * 500}`);
+        tudo.push(...lote);
+        if (lote.length < 500) break;
+      }
+      return tudo;
+    };
+    const [leads, quiz] = await Promise.all([
+      paginas(`/rest/v1/leads?select=${CAMPOS}&lead_code=not.is.null&order=created_at.desc,lead_code`, 10),
+      paginas('/rest/v1/quiz_eventos?select=tipo,lead_code&lead_code=not.is.null&order=id.desc', 10).catch(() => [])
+    ]);
+    // O site grava o lead quando a pessoa termina o quiz, antes de ela tocar em "Enviar no WhatsApp".
+    const de = tipo => new Set(quiz.filter(e => e.tipo === tipo).map(e => e.lead_code));
+    const [concluiu, tocou] = [de('concluido'), de('whatsapp')];
+    return { leads, soQuiz: [...concluiu].filter(c => !tocou.has(c)) };
   },
 
   // Leva o cliente para uma coluna. A função do painel grava a etapa e avisa a Meta só uma vez
