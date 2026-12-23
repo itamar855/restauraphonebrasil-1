@@ -2635,7 +2635,11 @@
 
     card.querySelectorAll('.lead-btn').forEach(b => { b.disabled = true; });
     show('Salvando…', true);
-    const body = { acao: 'etapa', codigo: code, etapa: stage, telefone: phoneRaw, valor: value };
+    const body = { acao: 'etapa', codigo: code, etapa: stage, valor: value };
+    // Campo que já estava vazio não é enviado: a extensão do WhatsApp pode ter salvo o telefone
+    // depois que esta lista abriu, e mandar vazio apagaria o número.
+    const phoneShown = (LeadsView.rows.find(l => l.lead_code === code) || {}).telefone;
+    if (phoneRaw || phoneShown) body.telefone = phoneRaw;
     let result = null;
     let fnError = '';
     let fnStatus = 0;
