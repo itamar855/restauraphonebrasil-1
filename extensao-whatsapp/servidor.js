@@ -91,13 +91,6 @@ function naFila(fn) {
 const PERMITIDO = { fase: /^(followup|negociando)$/, retorno: /^\d{4}-\d\d-\d\d$/, area: /^(vendas|assistencia)$/ };
 const foi = (l, evento) => !!(l.meta_eventos && l.meta_eventos[evento] && l.meta_eventos[evento].ok);
 
-async function abrirAba(url, padrao) {
-  const [aba] = await chrome.tabs.query({ url: padrao });
-  if (!aba) return chrome.tabs.create({ url });
-  await chrome.tabs.update(aba.id, { active: true, ...(url !== aba.url && { url }) });
-  await chrome.windows.update(aba.windowId, { focused: true });
-}
-
 const acoes = {
   sincronizar: () => naFila(async () => {
     const todos = [];
@@ -209,17 +202,13 @@ const acoes = {
     return r;
   },
 
+  // O quadro fica dentro da aba do WhatsApp: leva até ela (ou abre uma) e pede para mostrar.
   async abrirQuadro() {
-    const url = chrome.runtime.getURL('quadro.html');
-    await abrirAba(url, url);
-    return {};
-  },
-
-  // Usa o link oficial "conversar com este número", na aba do WhatsApp que já está aberta.
-  async abrirConversa({ telefone }) {
-    const numero = variantesTelefone(telefone)[0];
-    if (!numero) throw new Falha('Lead sem telefone salvo.');
-    await abrirAba('https://web.whatsapp.com/send?phone=' + numero, 'https://web.whatsapp.com/*');
+    await chrome.storage.local.set({ mostrarQuadro: Date.now() });
+    const [aba] = await chrome.tabs.query({ url: 'https://web.whatsapp.com/*' });
+    if (!aba) { await chrome.tabs.create({ url: 'https://web.whatsapp.com/' }); return {}; }
+    await chrome.tabs.update(aba.id, { active: true });
+    await chrome.windows.update(aba.windowId, { focused: true });
     return {};
   },
 

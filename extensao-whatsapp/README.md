@@ -22,10 +22,15 @@ deste computador; ao entrar de novo, elas voltam.
 - **🏷 Etiquetas** e **📝 Notas**, na segunda linha da barra, ficam gravadas no lead, no painel (`answers.crm`).
   São só para organização: **não mandam nada para a Meta**.
 - **👥 Leads**, embaixo da lista de conversas, mostra os clientes com busca e filtro por etapa e etiqueta.
-  Clicar em um cliente abre a conversa dele (o WhatsApp Web recarrega).
+  Clicar em um cliente abre a conversa dele.
 
 ## Quadro em colunas
-Botão **▦ Quadro** embaixo da lista de conversas (ou no ícone da extensão). Três jeitos de ver:
+Botão **▦ Quadro** embaixo da lista de conversas (ou no ícone da extensão). Ele abre dentro da aba do WhatsApp.
+Clicar em um cliente abre a conversa ao lado: ler, escrever, ouvir e gravar áudio é o próprio WhatsApp que faz.
+A extensão não envia mensagem nenhuma. Lead sem telefone é procurado pelo código RP na busca do WhatsApp
+(só acha no número em que o cliente chamou). **Ficha** mostra origem, etapa, agenda, etiquetas e notas.
+
+Três jeitos de ver:
 - **Etapas:** Novo, Qualificado, Follow-up, Negociando, Comprou, Consertou e Desqualificado. Arraste o cliente ou clique nele.
 - **Agenda:** atrasados, hoje, amanhã, depois e sem dia (`answers.crm.retorno`).
 - **Anúncios:** uma coluna por anúncio, com qualificados, fechados e valor vendido. Vem dos UTMs do site.

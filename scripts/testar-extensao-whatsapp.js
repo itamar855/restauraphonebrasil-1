@@ -17,6 +17,8 @@ const CONVERSAS = {
   encaminhado: { id: '558799990003@c.us', titulo: 'Carla', msgs: ['Código: RP-CCCC2'] },
   semid1: { id: '', titulo: 'João', msgs: ['RP-DDDD2'] },
   semid2: { id: '', titulo: 'João', msgs: ['RP-EEEE2'] },
+  duda: { id: '333@lid', tel: '558785554444@c.us', titulo: 'Duda', msgs: ['Quero consertar a tela'] },
+  edu: { id: '444@lid', tel: '5587994443333@c.us', titulo: 'Edu', msgs: ['Código do atendimento: RP-GGGG2'] },
   grupo: { id: '999@g.us', titulo: 'Grupo VIP', msgs: ['RP-AAAA2'] }
 };
 const lead = (lead_code, o) => ({ lead_code, created_at: '2026-12-20T12:00:00Z', status: 'novo', funnel_mode: 'buy', origem: 'Meta Ads', customer_name: '', customer_interest: '', telefone: null, valor: null, meta_eventos: {}, ...o });
@@ -30,10 +32,10 @@ const naMeta = [];
 let falhar = 0;
 
 const PAGINA = `<!doctype html><meta charset="utf-8"><style>
-body{margin:0;display:flex;height:100vh;font-family:system-ui;background:#efeae2}#pane-side{height:600px}#side{width:360px;background:#fff;border-right:1px solid #ddd}
+body{margin:0;height:100vh;font-family:system-ui;background:#efeae2}#app{position:absolute;top:0;left:0;width:100%;height:100%;display:flex}#pane-side{height:600px}#side{width:360px;background:#fff;border-right:1px solid #ddd}
 #main{position:relative;z-index:100;flex:1;display:flex;flex-direction:column}header{height:60px;background:#f0f2f5;display:flex;align-items:center;padding:0 18px;font-weight:600}
 #msgs{flex:1;padding:90px 50px}.message-in{background:#fff;border-radius:8px;padding:9px 12px;margin:8px 0;width:max-content;max-width:75%}footer{padding:12px;background:#f0f2f5}footer div{background:#fff;padding:10px;border-radius:8px}</style>
-<div id="side"><div id="pane-side"></div>RP-ZZZZ2</div><div id="main"><header><span dir="auto"></span></header><div id="msgs"></div><footer><div contenteditable="true">RP-YYYY2</div></footer></div>
+<div id="app"><div id="side"><input type="text" role="textbox"><div id="pane-side"></div>RP-ZZZZ2</div><div id="main"><header><span dir="auto"></span></header><div id="msgs"></div><footer><div contenteditable="true">RP-YYYY2</div></footer></div></div>
 <script nonce="t">window.C=${JSON.stringify(CONVERSAS).replace(/</g, '\\u003c')};
 const wid=x=>x&&{_serialized:x,user:x.split('@')[0],server:x.split('@')[1]};
 window.abrir=k=>{const c=C[k],h=document.querySelector('header'),s=h.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;
@@ -42,12 +44,17 @@ if(window.antes)h.__reactFiber$x.alternate=window.antes;window.antes={memoizedPr
 const m=document.getElementById('msgs');m.replaceChildren(...c.msgs.map(t=>{const d=document.createElement('div');d.className='message-in';
 t.split(/<\\/?b>/).forEach((p,i)=>{const e=document.createElement(i%2?'strong':'span');e.textContent=p;d.append(e)});if(c.id)d.__reactFiber$x={memoizedProps:{msg:{id:{remote:wid(c.id)}}},return:null};return d}))};
 const pane=document.getElementById('pane-side');
-window.listar=(ordem,atrasada)=>{ordem.forEach((k,i)=>{const c=C[k];let l=pane.children[i];if(!l){l=document.createElement('div');l.setAttribute('role','row');
+window.listar=(ordem,atrasada,trecho)=>{while(pane.children.length>ordem.length)pane.lastChild.remove();ordem.forEach((k,i)=>{const c=C[k];let l=pane.children[i];if(!l){l=document.createElement('div');l.setAttribute('role','row');
 const t=document.createElement('div');t.dataset.testid='cell-frame-title';t.style.cssText='display:flex;overflow:hidden;margin:14px';const s=document.createElement('span');s.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap';t.append(s);l.append(t);pane.append(l)}
-const s=l.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;const fib=x=>({child:{memoizedProps:x.id?{chat:{id:wid(x.id),formattedTitle:x.nomeInterno||x.titulo,contact:{phoneNumber:wid(x.tel)}}}:{}}});
+let tr=l.querySelector('p');if(!tr){tr=document.createElement('p');tr.style.margin='0 14px';l.append(tr)}tr.textContent=trecho?c.msgs.join(' ').replace(/<.*?>/g,''):'';const s=l.querySelector('span');s.textContent=c.titulo;s.title=c.titulo;const fib=x=>({child:{memoizedProps:x.id?{chat:{id:wid(x.id),formattedTitle:x.nomeInterno||x.titulo,contact:{phoneNumber:wid(x.tel)}}}:{}}});
 l.__reactFiber$x=Object.assign(fib(atrasada&&!c.nomeInterno?C[atrasada]:c),{alternate:fib(c)})})};
 
-listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');</script>`;
+const todas=['ana','semcodigo','semtel','grupo','encaminhado'];
+document.querySelector('#side input').addEventListener('input',e=>{const v=e.target.value;setTimeout(()=>v?listar(Object.keys(C).filter(k=>C[k].msgs.join(' ').includes(v)),null,true):listar(todas),200)});
+const so=x=>x&&x.split('@')[0].replace(/^(55..)9(?=.{8}$)/,'$1');window.links=[];
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="whatsapp://send"]');if(!a)return;e.preventDefault();const n=new URL(a.href).searchParams.get('phone');links.push(n);
+const k=Object.keys(C).find(k=>so(C[k].tel||C[k].id)===so(n));setTimeout(()=>{if(k)return abrir(k);const d=document.createElement('div');d.setAttribute('role','dialog');d.id='semzap';d.style.cssText='position:fixed;right:200px;top:200px;width:200px;height:90px;background:#fff;z-index:300';document.body.append(d)},150)});
+listar(todas);window.teclas=0;document.addEventListener('keydown',()=>teclas++);abrir('ana');</script>`;
 
 (async () => {
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'rp-ext-'));
@@ -255,11 +262,13 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
   await gaveta.getByRole('button', { name: 'Chamar depois', exact: true }).first().click();
   assert.deepStrictEqual(await nomes(), ['Ana Souza']);
   await gaveta.getByRole('button', { name: 'Chamar depois', exact: true }).first().click();
-  await gaveta.getByLabel('Buscar lead').fill('9888812');
+  await gaveta.getByLabel('Buscar lead').fill('99990003');
   assert.strictEqual((await nomes()).length, 1);
-  await Promise.all([page.waitForURL(/send\?phone=5587988881234/), gaveta.locator('.item').first().click()]);
-  passou('lista filtra por etapa e etiqueta, busca por telefone e abre a conversa');
-  await ver('RP-AAAA2');
+  await page.evaluate(() => { window.semRecarregar = true; });
+  await gaveta.locator('.item').first().click(); await ver('RP-CCCC2');
+  assert(await page.evaluate(() => window.semRecarregar));
+  await gaveta.getByRole('button', { name: 'Fechar' }).click();
+  passou('lista filtra por etapa e etiqueta, busca por telefone e abre a conversa sem recarregar');
 
   await abrir('ana', 'RP-AAAA2');
   await page.evaluate(() => { const m = document.createElement('div'); m.id = 'menu'; m.setAttribute('role', 'menu'); m.style.cssText = 'position:absolute;right:10px;top:50px;width:200px;height:300px;background:#fff;z-index:100'; document.body.append(m); });
@@ -275,14 +284,17 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
 
   // Quadro em colunas
   banco.push(
-    lead('RP-FFFF2', { customer_name: 'Duda', funnel_mode: 'repair', customer_interest: 'Tela do iPhone 11', telefone: '5587955554444', utm_campaign: 'Conserto - Leads site|1', utm_term: 'Petrolina|2', utm_content: 'Video tela quebrada|3' }),
+    lead('RP-FFFF2', { customer_name: 'Duda', funnel_mode: 'repair', customer_interest: 'Tela do iPhone 11', telefone: '5587985554444', utm_campaign: 'Conserto - Leads site|1', utm_term: 'Petrolina|2', utm_content: 'Video tela quebrada|3' }),
     lead('RP-GGGG2', { customer_name: 'Edu', customer_interest: 'iPhone 13', utm_campaign: 'Celulares Lead|4', utm_content: '17 pro max|5' }),
+    lead('RP-JJJJ2', { customer_name: 'Lia', origem: 'Instagram', utm_content: 'link_in_bio', target_unit: 'Santa Luzia' }),
     lead('RP-HHHH2', { funnel_mode: 'vip', origem: 'Direto' }));
-  const [q] = await Promise.all([ctx.waitForEvent('page'), page.locator('#rp-abrir').getByRole('button', { name: 'Quadro' }).click()]);
-  q.on('pageerror', e => erros.push(String(e)));
-  await q.setViewportSize({ width: 1720, height: 900 });
-  const col = n => q.getByRole('region', { name: n, exact: true });
-  const cartao = c => q.locator(`[data-codigo="${c}"]`);
+  await page.setViewportSize({ width: 1720, height: 900 });
+  await page.evaluate(() => document.querySelector('#main').remove());
+  await page.locator('#rp-abrir').getByRole('button', { name: 'Quadro' }).click();
+  const quadro = page.locator('#rp-quadro');
+  const q = page;
+  const col = n => quadro.getByRole('region', { name: n, exact: true });
+  const cartao = c => quadro.locator(`[data-codigo="${c}"]`);
   const naColuna = async (c, n) => col(n).locator(`[data-codigo="${c}"]`).waitFor({ timeout: 5000 });
   const arrastar = (c, n) => cartao(c).dragTo(col(n));
   const metaDe = c => naMeta.filter(x => x.startsWith(c)).map(x => x.split(' ')[1]);
@@ -300,7 +312,7 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
   assert.deepStrictEqual(metaDe('RP-FFFF2'), ['qualificado']);
   passou('Follow-up não avisa a Meta; Negociando avisa lead qualificado uma vez só');
 
-  const ficha = q.locator('#ficha');
+  const ficha = quadro.locator('#ficha');
   await arrastar('RP-FFFF2', 'Consertou');
   await ficha.getByRole('button', { name: 'Cancelar' }).click(); await ficha.getByRole('button', { name: 'Fechar' }).click();
   await naColuna('RP-FFFF2', 'Qualificado');
@@ -319,7 +331,7 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
   assert.strictEqual(banco.find(l => l.lead_code === 'RP-FFFF2').valor, 350);
   passou('venda pede valor, cancelar não muda nada, ir e voltar não manda a venda em dobro');
 
-  await cartao('RP-GGGG2').click();
+  await cartao('RP-GGGG2').getByRole('button', { name: 'Ficha' }).click();
   await ficha.getByText('17 pro max').waitFor();
   await ficha.getByRole('button', { name: 'Amanhã' }).click();
   await q.locator('#ficha button.ativo', { hasText: 'Amanhã' }).waitFor();
@@ -328,37 +340,75 @@ listar(['ana','semcodigo','semtel','grupo','encaminhado']);window.teclas=0;docum
   if (saida) await q.screenshot({ path: path.join(saida, 'quadro-ficha.png') });
   await ficha.getByRole('button', { name: 'Fechar' }).click();
   await arrastar('RP-GGGG2', 'Negociando'); await naColuna('RP-GGGG2', 'Negociando');
-  await cartao('RP-DDDD2').click(); await ficha.getByLabel('Tipo de cliente').selectOption('assistencia');
+  await cartao('RP-DDDD2').getByRole('button', { name: 'Ficha' }).click(); await ficha.getByLabel('Tipo de cliente').selectOption('assistencia');
   await q.getByText('Salvo.').waitFor(); await ficha.getByRole('button', { name: 'Fechar' }).click();
   await q.waitForTimeout(300);
   if (saida) await q.screenshot({ path: path.join(saida, 'quadro-etapas.png') });
-  await q.getByRole('button', { name: 'Agenda' }).click();
+  await quadro.getByRole('button', { name: 'Agenda' }).click();
   await naColuna('RP-GGGG2', 'Falar amanhã');
   await arrastar('RP-DDDD2', 'Falar hoje'); await naColuna('RP-DDDD2', 'Falar hoje');
   if (saida) await q.screenshot({ path: path.join(saida, 'quadro-agenda.png') });
-  await q.getByRole('button', { name: /^Assistência/ }).click();
+  await quadro.getByRole('button', { name: /^Assistência/ }).click();
   assert.strictEqual(await cartao('RP-GGGG2').count(), 0); await naColuna('RP-DDDD2', 'Falar hoje');
-  await q.getByRole('button', { name: 'Limpar filtros' }).click();
+  await quadro.getByRole('button', { name: 'Limpar filtros' }).click();
   passou('agenda mostra quem falar hoje e amanhã, com filtro de assistência e vendas');
 
-  await q.getByRole('button', { name: 'Anúncios' }).click();
-  await naColuna('RP-FFFF2', 'Video tela quebrada'); await naColuna('RP-GGGG2', '17 pro max');
+  await quadro.getByRole('button', { name: 'Anúncios' }).click();
+  await naColuna('RP-FFFF2', 'Video tela quebrada'); await naColuna('RP-JJJJ2', 'Instagram (link da bio)'); await naColuna('RP-GGGG2', '17 pro max');
   assert.match(await col('Video tela quebrada').innerText(), /1 qualificados · 1 fechados · R\$\s350,00/);
   if (saida) await q.screenshot({ path: path.join(saida, 'quadro-anuncios.png') });
   passou('visão por anúncio soma qualificados, fechados e o valor vendido');
 
-  await page.bringToFront();
+  await quadro.getByRole('button', { name: 'Etapas' }).click();
+
+  // Conversa ao lado
+  const corpo = c => cartao(c).locator('.corpo').click();
+  const cabecalho = () => page.evaluate(() => (document.querySelector('#main header') || {}).innerText);
+  const largura = async () => (await quadro.boundingBox()).width;
+  await page.reload(); await naColuna('RP-FFFF2', 'Consertou');
+  await quadro.getByRole('button', { name: 'Esconder conversa' }).click();
+  assert.strictEqual(await largura(), 1720);
+  await corpo('RP-FFFF2');
+  await ver('RP-FFFF2'); assert.strictEqual(await cabecalho(), 'Duda');
+  await page.waitForTimeout(400);
+  const main = await page.locator('#main').boundingBox();
+  assert.strictEqual(Math.round(main.x), Math.round(await largura())); assert(main.width > 450);
+  await print('quadro-conversa');
+  passou('clicar no lead abre a conversa ao lado do quadro, que continua aberto depois de recarregar');
+
+  await corpo('RP-GGGG2'); await ver('RP-GGGG2');
+  assert.strictEqual(await cabecalho(), 'Edu');
+  assert.strictEqual(await page.locator('#side input').inputValue(), '');
+  await page.waitForTimeout(500);
+  assert.strictEqual(banco.find(l => l.lead_code === 'RP-GGGG2').telefone, '5587994443333');
+  await corpo('RP-JJJJ2'); await quadro.getByText('Não achei o código RP-JJJJ2').waitFor({ timeout: 9000 });
+  assert((await quadro.locator('#aviso').innerText()).includes('Santa Luzia'));
+  assert.strictEqual(await cabecalho(), 'Edu');
+  passou('lead sem telefone é achado pelo código e o telefone fica salvo; se não achar, explica');
+
+  await quadro.locator('.corpo', { hasText: 'Bruno' }).click();
+  await quadro.getByText('talvez este número não tenha WhatsApp').waitFor({ timeout: 9000 });
+  await page.evaluate(() => document.querySelector('#semzap').remove());
+  await page.evaluate(() => { const v = document.createElement('div'); v.id = 'foto'; v.setAttribute('role', 'dialog'); v.style.cssText = 'position:fixed;inset:0;background:#000;z-index:200'; document.body.append(v); });
+  await quadro.waitFor({ state: 'hidden' });
+  await page.evaluate(() => document.querySelector('#foto').remove());
+  await quadro.waitFor();
+  passou('número sem WhatsApp é avisado e o quadro dá licença para foto em tela cheia');
+
+  await quadro.getByRole('button', { name: 'Voltar ao WhatsApp' }).click();
+  await quadro.waitFor({ state: 'hidden' });
+  assert.strictEqual((await page.locator('#app').boundingBox()).width, 1720);
   await abrir('semid1', 'RP-DDDD2');
   await bt('Falar hoje').click(); await bt('Tirar da agenda').click(); await bt('Falar em').waitFor();
   await bt('Follow-up').click(); await ver('Salvo no painel.');
-  assert.strictEqual(banco.find(l => l.lead_code === 'RP-DDDD2').answers.crm.fase, 'followup');
-  assert.strictEqual(banco.find(l => l.lead_code === 'RP-DDDD2').answers.modelo, 'iPhone 13');
-  await q.bringToFront(); await q.getByRole('button', { name: 'Etapas' }).click(); await naColuna('RP-DDDD2', 'Follow-up');
-  await cartao('RP-FFFF2').click();
-  await Promise.all([page.waitForURL(/send\?phone=5587955554444/), ficha.getByRole('button', { name: 'Abrir conversa' }).click()]);
-  passou('barra do WhatsApp e quadro mostram a mesma coisa, e o quadro abre a conversa na aba do WhatsApp');
-  await page.bringToFront(); await ver('RP-AAAA2');
+  const dd = banco.find(l => l.lead_code === 'RP-DDDD2').answers;
+  assert.strictEqual(dd.crm.fase, 'followup'); assert.strictEqual(dd.modelo, 'iPhone 13');
+  await login.bringToFront(); await login.getByRole('button', { name: 'Abrir quadro' }).click();
+  await page.bringToFront(); await naColuna('RP-DDDD2', 'Follow-up');
+  await quadro.getByRole('button', { name: 'Voltar ao WhatsApp' }).click();
+  passou('barra e quadro mostram a mesma coisa, e o ícone da extensão abre o quadro na aba do WhatsApp');
 
+  await abrir('ana', 'RP-AAAA2');
   falhar = 500;
   await bt('Qualificado').first().click(); await ver('Não salvou: falha simulada');
   falhar = 401;

@@ -1,8 +1,9 @@
 // Quadro de leads em colunas: por etapa, por dia de retorno e por anúncio.
+// Fica dentro da aba do WhatsApp, com a conversa de verdade ao lado: ler, escrever, ouvir e
+// gravar áudio é tudo do próprio WhatsApp. A extensão não envia nenhuma mensagem.
 (function () {
-  const { FINAIS, colunaDe, areaDe, nomeUtm, dia, mostrarDia, mostrarTelefone, normalizarTelefone, lerValor } = RPUtil;
-  const { ETAPAS, corEtiqueta, el, botao, pedir, avisoDe, dinheiro, quando, todasEtiquetas } = RPUi;
-  const $ = id => document.getElementById(id);
+  const { FINAIS, colunaDe, areaDe, nomeUtm, campanhaDe: campanha, anuncioDe: anuncio, origemDe, dia, mostrarDia, mostrarTelefone, normalizarTelefone, lerValor } = RPUtil;
+  const { ETAPAS, corEtiqueta, el, botao, criarHost, pedir, avisoDe, dinheiro, quando, todasEtiquetas } = RPUi;
   const POR_COLUNA = 60;
   const VENDAS = ['comprou', 'consertou'];
   const AREAS = {
@@ -13,6 +14,79 @@
   };
   const VISOES = { etapas: 'Etapas', agenda: 'Agenda', anuncios: 'Anúncios' };
 
+  const { host, raiz } = criarHost('rp-quadro', `
+    :host { z-index: 103; left: 0; top: 0; height: 100vh; width: 100vw; }
+    .tela { height: 100%; display: flex; flex-direction: column; overflow: hidden; font: 13px/1.4 system-ui, "Segoe UI", sans-serif; color: #1d1d1f; background: #f1f2f5; border-right: 1px solid #c9cdd5; }
+    .tela button { white-space: normal; }
+    button.ativo { background: #1d1d1f; border-color: #1d1d1f; color: #fff; }
+    h1 { margin: 0 8px 0 0; font-size: 18px; }
+    .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+    .espaco { flex: 1; }
+    .pilula { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: #eef0f3; color: #4a5160; }
+    .fraco { color: #55585f; }
+
+    #topo { padding: 12px 16px; display: grid; gap: 9px; background: #fff; border-bottom: 1px solid #d5d8de; }
+    #topo:empty { display: none; }
+    #topo input[type=search] { width: 250px; }
+    #topo select { max-width: 230px; }
+    .grupo { display: inline-flex; }
+    .grupo button { border-radius: 0; margin-left: -1px; }
+    .grupo button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+    .grupo button:last-child { border-radius: 0 8px 8px 0; }
+
+    #quadro { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 12px 16px; overflow-x: auto; }
+    .coluna { flex: 1 0 236px; max-width: 340px; display: flex; flex-direction: column; min-height: 0; background: #e6e8ed; border-radius: 12px; }
+    .coluna.alvo { outline: 3px dashed #1d4ed8; outline-offset: -3px; }
+    .coluna > header { padding: 10px 12px 8px; border-top: 4px solid currentColor; border-radius: 12px 12px 0 0; }
+    .coluna h2 { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: #1d1d1f; overflow-wrap: anywhere; }
+    .coluna small { display: block; font-size: 11.5px; color: #55585f; overflow-wrap: anywhere; }
+    .cartoes { flex: 1; overflow-y: auto; margin: 0; padding: 2px 8px 10px; list-style: none; }
+    .cartoes li { margin-top: 8px; }
+    .cartao { position: relative; background: #fff; border: 1px solid #d5d8de; border-radius: 10px; }
+    .cartao.aberto { border-color: #047857; box-shadow: 0 0 0 1px #047857; }
+    .cartao .corpo { display: grid; gap: 4px; width: 100%; padding: 9px 11px; text-align: left; font-weight: 400; border: 0; border-radius: 10px; cursor: pointer; }
+    .cartao .corpo > .linha:first-child { padding-right: 46px; }
+    .cartao .ficha { position: absolute; top: 7px; right: 7px; padding: 2px 8px; font-size: 11.5px; color: #4a5160; }
+    .cartao.indo { opacity: .45; }
+    .cartao b { font-size: 14px; }
+    .cartao span { overflow-wrap: anywhere; }
+    .cartao .curto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .atrasado { color: #b91c1c; font-weight: 600; }
+    .vazio { padding: 14px 6px; color: #55585f; text-align: center; }
+    .recado { margin: 60px auto; max-width: 380px; text-align: center; font-size: 15px; }
+    .recado .linha { justify-content: center; }
+
+    #ficha { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px); padding: 0; border: 0; border-radius: 14px; color: inherit; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+    #ficha::backdrop { background: rgba(20,22,28,.45); }
+    .dentro { display: grid; gap: 14px; padding: 18px 20px 20px; }
+    .dentro h2 { margin: 0; flex: 1; font-size: 18px; overflow-wrap: anywhere; }
+    .dentro h3 { margin: 0 0 6px; font-size: 13px; }
+    .dentro form.venda { padding: 12px; background: #ecfdf5; border-radius: 10px; }
+    .dentro label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .dentro input[type=tel], .dentro .venda input { width: 140px; }
+    .dentro textarea { flex: 1 1 260px; min-height: 52px; resize: vertical; }
+    .origem { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; }
+    .origem dt { color: #55585f; }
+    .origem dd { margin: 0; overflow-wrap: anywhere; }
+    .notas { margin: 8px 0 0; padding: 0; list-style: none; }
+    .notas li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid #e3e5ea; }
+    .notas span { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .notas time { color: #55585f; font-size: 12px; white-space: nowrap; }
+    .notas button { padding: 0 6px; }
+
+    #aviso { position: absolute; z-index: 1; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: 90vw; padding: 10px 16px; border-radius: 10px; background: #1d1d1f; color: #fff; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+    #aviso.ruim { background: #b91c1c; } #aviso.bom { background: #046c4e; }
+  `);
+  const $ = id => raiz.getElementById(id);
+  const tela = el('div', { className: 'tela' },
+    el('header', { id: 'topo' }), el('main', { id: 'quadro' }), el('dialog', { id: 'ficha' }), el('div', { id: 'aviso', role: 'status', hidden: true }));
+  raiz.append(tela);
+  // O WhatsApp aceita arquivos arrastados: os cartões não podem chegar nele.
+  ['dragstart', 'dragenter', 'dragover', 'dragleave', 'drop', 'dragend'].forEach(t => host.addEventListener(t, e => e.stopPropagation()));
+
+  let ligado = false;       // quadro na tela
+  let comConversa = true;   // conversa ao lado (ou quadro na largura toda)
+  let naConversa = '';      // lead da última conversa aberta pelo quadro
   let leads = [];
   let visao = 'etapas';
   const filtro = { busca: '', area: null, campanha: '', anuncio: '', etiqueta: '' };
@@ -27,8 +101,6 @@
 
   const crmDe = l => ({ etiquetas: [], notas: [], ...l.crm });
   const coluna = l => colunaDe(l.status, crmDe(l).fase);
-  const campanha = l => nomeUtm(l.utm_campaign);
-  const anuncio = l => nomeUtm(l.utm_content);
   const nome = l => l.customer_name || mostrarTelefone(l.telefone) || l.lead_code;
   const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -41,12 +113,13 @@
     n.textContent = a.t;
     n.className = a.ruim ? 'ruim' : a.bom ? 'bom' : '';
     // Dentro da ficha aberta, para não ficar escondido atrás dela.
-    ($('ficha').open ? $('ficha') : document.body).append(n);
+    ($('ficha').open ? $('ficha') : tela).append(n);
     if (a.bom || a.ruim) relogio = setTimeout(() => { n.hidden = true; }, a.ruim ? 9000 : 4500);
   }
 
   // ---------- Dados ----------
   async function carregar() {
+    if (!ligado) return;
     const antes = mudancas;
     const s = await pedir({ acao: 'sessao' });
     if (s.ok && !s.email) return pedirLogin();
@@ -63,9 +136,9 @@
     desenhar();
     if ($('ficha').open && !venda && !$('ficha').contains(campoAtivo())) desenharFicha();
   }
-  const campoAtivo = () => (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) ? document.activeElement : null);
+  const campoAtivo = () => (raiz.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(raiz.activeElement.tagName) ? raiz.activeElement : null);
 
-  const recado = (texto, ...resto) => el('div', { className: 'recado' }, el('p', {}, texto), ...resto);
+  const recado = (texto, ...resto) => el('div', { className: 'recado' }, el('p', {}, texto), el('div', { className: 'linha' }, ...resto, botao('Voltar ao WhatsApp', fechar, 'leve')));
   function pedirLogin() {
     leads = [];
     $('ficha').close();
@@ -114,7 +187,7 @@
         && (!filtro.campanha || campanha(l) === filtro.campanha)
         && (!filtro.anuncio || anuncio(l) === filtro.anuncio)
         && (!filtro.etiqueta || c.etiquetas.includes(filtro.etiqueta))
-        && (!b || semAcento([l.customer_name, l.lead_code, l.customer_interest, l.origem, campanha(l), anuncio(l), ...c.notas.map(n => n.texto)].join(' ')).includes(b)
+        && (!b || semAcento([l.customer_name, l.lead_code, l.customer_interest, origemDe(l), campanha(l), anuncio(l), ...c.notas.map(n => n.texto)].join(' ')).includes(b)
           || (numeros.length > 3 && String(l.telefone || '').includes(numeros)));
     });
   }
@@ -127,14 +200,16 @@
     const base = filtrados('area');
     const tipo = (valor, texto, n) => botao(`${texto} ${n}`, () => { filtro.area = valor; desenhar(); }, filtro.area === valor ? 'ativo' : '', { 'aria-pressed': String(filtro.area === valor) });
     const busca = $('busca') || el('input', { id: 'busca', type: 'search', placeholder: 'Buscar nome, telefone, código ou nota', 'aria-label': 'Buscar lead', on: { input: e => { filtro.busca = e.target.value; desenhar(); } } });
-    const focado = document.activeElement === busca;
+    const focado = raiz.activeElement === busca;
     const temFiltro = filtro.busca || filtro.area !== null || filtro.campanha || filtro.anuncio || filtro.etiqueta;
     $('topo').replaceChildren(
       el('div', { className: 'linha' },
         el('h1', {}, 'Leads'),
         el('div', { className: 'grupo', role: 'group', 'aria-label': 'Organizar por' }, ...Object.entries(VISOES).map(([k, t]) => botao(t, () => { visao = k; desenhar(); }, visao === k ? 'ativo' : '', { 'aria-pressed': String(visao === k) }))),
         busca, el('span', { className: 'espaco' }),
-        botao('↻ Atualizar', carregar, 'leve')),
+        botao('↻ Atualizar', carregar, 'leve'),
+        RPConversa.area() && botao(comConversa ? 'Esconder conversa' : 'Mostrar conversa', () => { comConversa = !comConversa; ajustar(); desenharTopo(); }),
+        botao('✕ Voltar ao WhatsApp', fechar)),
       el('div', { className: 'linha' },
         el('div', { className: 'grupo', role: 'group', 'aria-label': 'Tipo de cliente' },
           tipo(null, 'Todos', base.filter(l => areaDe(l) !== 'vip' || coluna(l) !== 'novo').length),
@@ -180,8 +255,8 @@
     const grupos = new Map();
     for (const l of lista) {
       const ad = anuncio(l);
-      const chave = ad ? campanha(l) + '\n' + ad : '\n' + (l.origem || 'Sem origem');
-      if (!grupos.has(chave)) grupos.set(chave, { id: 'ad:' + chave, nome: ad || (l.origem || 'Sem origem'), cor: ad ? '#1d4ed8' : '#4a5160', leads: [], campanha: ad ? campanha(l) || 'Sem campanha' : 'Sem anúncio identificado' });
+      const chave = ad ? campanha(l) + '\n' + ad : '\n' + origemDe(l);
+      if (!grupos.has(chave)) grupos.set(chave, { id: 'ad:' + chave, nome: ad || origemDe(l), cor: ad ? '#1d4ed8' : '#4a5160', leads: [], campanha: ad ? campanha(l) || 'Sem campanha' : 'Sem anúncio identificado' });
       grupos.get(chave).leads.push(l);
     }
     return [...grupos.values()].sort((a, b) => b.leads.length - a.leads.length).map(g => {
@@ -221,31 +296,31 @@
     const etapa = ETAPAS[coluna(l)];
     const ad = anuncio(l);
     const ultima = c.notas[c.notas.length - 1];
-    const n = el('button', { type: 'button', className: 'cartao', draggable: visao !== 'anuncios', 'data-codigo': l.lead_code, on: {
-      click: () => { venda = ''; abrirFicha(l); },
+    const n = el('div', { className: 'cartao' + (naConversa === l.lead_code ? ' aberto' : ''), draggable: visao !== 'anuncios', 'data-codigo': l.lead_code, on: {
       dragstart: e => { arrastando = l.lead_code; e.dataTransfer.setData('text/plain', l.lead_code); e.dataTransfer.effectAllowed = 'move'; n.classList.add('indo'); },
       dragend: () => { arrastando = ''; n.classList.remove('indo'); }
-    } },
+    } }, el('button', { type: 'button', className: 'corpo', title: 'Abrir a conversa', on: { click: () => conversar(l) } },
       el('span', { className: 'linha' }, el('b', {}, nome(l)), el('span', { className: 'pilula', cores: area.cores }, area.nome), visao !== 'etapas' && el('span', { className: 'pilula', cores: etapa.cores }, etapa.nome)),
       l.customer_interest && el('span', {}, l.customer_interest),
-      visao !== 'anuncios' && el('span', { className: 'fraco' }, ad ? '📣 ' + ad : l.origem || 'Sem origem'),
+      visao !== 'anuncios' && el('span', { className: 'fraco' }, ad ? '📣 ' + ad : origemDe(l)),
       l.valor > 0 && el('span', {}, el('b', {}, dinheiro(l.valor))),
       c.retorno && el('span', { className: c.retorno < dia() ? 'atrasado' : '' }, '📅 Falar ' + mostrarDia(c.retorno)),
       c.etiquetas.length > 0 && el('span', { className: 'linha' }, ...c.etiquetas.map(t => el('span', { className: 'pilula', cores: corEtiqueta(t) }, t))),
       ultima && el('span', { className: 'curto fraco' }, '📝 ' + ultima.texto),
-      el('span', { className: 'fraco' }, [l.customer_name && mostrarTelefone(l.telefone), 'chegou ' + quando(l.created_at)].filter(Boolean).join(' · ')));
+      el('span', { className: 'fraco' }, [l.customer_name && mostrarTelefone(l.telefone), 'chegou ' + quando(l.created_at)].filter(Boolean).join(' · '))),
+      botao('Ficha', () => { venda = ''; abrirFicha(l); }, 'ficha', { title: 'Origem, etapa, agenda, etiquetas e notas' }));
     return n;
   }
 
   function desenhar() {
     if (arrastando) return;
     desenharTopo();
-    const rolagem = new Map([...document.querySelectorAll('.coluna')].map(c => [c.dataset.coluna, c.lastChild.scrollTop]));
+    const rolagem = new Map([...raiz.querySelectorAll('.coluna')].map(c => [c.dataset.coluna, c.lastChild.scrollTop]));
     const lado = $('quadro').scrollLeft;
     const colunas = montarColunas(filtrados());
-    $('quadro').replaceChildren(...(colunas.length ? colunas.map(desenharColuna) : [recado('Nenhum lead com esses filtros.')]));
+    $('quadro').replaceChildren(...(colunas.length ? colunas.map(desenharColuna) : [el('div', { className: 'recado' }, 'Nenhum lead com esses filtros.')]));
     $('quadro').scrollLeft = lado;
-    document.querySelectorAll('.coluna').forEach(c => { c.lastChild.scrollTop = rolagem.get(c.dataset.coluna) || 0; });
+    raiz.querySelectorAll('.coluna').forEach(c => { c.lastChild.scrollTop = rolagem.get(c.dataset.coluna) || 0; });
   }
 
   // ---------- Ficha do cliente ----------
@@ -293,16 +368,14 @@
     const nova = el('input', { type: 'text', maxLength: 30, placeholder: 'Nova etiqueta', 'aria-label': 'Nova etiqueta' });
     const opcoes = todasEtiquetas(leads.map(crmDe));
     const nota = el('textarea', { maxLength: 1000, placeholder: 'Ex.: quer iPhone 13 até R$ 2.500, ligar sexta', 'aria-label': 'Nova nota', value: rascunho, on: { input: e => { rascunho = e.target.value; } } });
-    const origem = [['Origem', l.origem || 'Sem origem'], ['Campanha', campanha(l)], ['Conjunto', nomeUtm(l.utm_term)], ['Anúncio (criativo)', anuncio(l)], ['Loja', l.target_unit], ['Código', l.lead_code], ['Chegou', quando(l.created_at)]].filter(([, v]) => v);
+    const origem = [['Origem', origemDe(l)], ['Campanha', campanha(l)], ['Conjunto', nomeUtm(l.utm_term)], ['Anúncio (criativo)', anuncio(l)], ['Loja', l.target_unit], ['Código', l.lead_code], ['Chegou', quando(l.created_at)]].filter(([, v]) => v);
 
     const avisoAtual = $('aviso');
-    document.body.append(avisoAtual);
+    tela.append(avisoAtual);
     $('ficha').replaceChildren(el('div', { className: 'dentro' },
       el('div', { className: 'linha' }, el('h2', {}, nome(l)), botao('✕ Fechar', () => $('ficha').close(), 'leve')),
       el('div', { className: 'linha' },
-        l.telefone
-          ? botao('💬 Abrir conversa', async () => { const r = await pedir({ acao: 'abrirConversa', telefone: l.telefone }); if (!r.ok) avisar({ t: r.erro, ruim: true }); }, 'forte')
-          : botao('Copiar código', async () => { await navigator.clipboard.writeText(l.lead_code); avisar({ t: 'Código copiado. Cole na busca do WhatsApp para achar a conversa.', bom: true }); }, 'forte'),
+        botao('💬 Abrir conversa', () => { $('ficha').close(); conversar(l); }, 'forte'),
         el('span', { className: 'fraco' }, [mostrarTelefone(l.telefone) || 'Sem telefone salvo', l.customer_interest, l.valor > 0 && dinheiro(l.valor)].filter(Boolean).join(' · '))),
       el('div', { className: 'linha' }, el('label', {}, 'Etapa', etapa), el('label', {}, 'Tipo', tipo)),
       venda && desenharVenda(l),
@@ -334,17 +407,87 @@
   }
 
   $('ficha').addEventListener('click', e => { if (e.target === $('ficha')) $('ficha').close(); });
-  $('ficha').addEventListener('close', () => { venda = ''; aberto = ''; document.body.append($('aviso')); });
+  $('ficha').addEventListener('close', () => { venda = ''; aberto = ''; tela.append($('aviso')); });
 
-  // Traz o que foi marcado no WhatsApp, em outro computador ou no painel, e os leads novos.
+  // ---------- Conversa ao lado ----------
+  async function conversar(l) {
+    if (ocupado) return;
+    ocupado = true;
+    comConversa = true;
+    avisar({ t: l.telefone ? 'Abrindo a conversa…' : 'Procurando a conversa pelo código ' + l.lead_code + '…' });
+    const r = await RPConversa.abrir({ telefone: l.telefone, codigo: l.lead_code, loja: l.target_unit });
+    ocupado = false;
+    if (!r.ok) { avisar({ t: r.erro, ruim: true }); return; }
+    naConversa = l.lead_code;
+    avisar(r.aviso ? { t: r.aviso, ruim: true } : null);
+    ajustar();
+    desenhar();
+    // Achou pelo código: guarda o telefone, para abrir direto da próxima vez.
+    if (!l.telefone && r.telefone) {
+      const s = await pedir({ acao: 'crm', codigo: l.lead_code, op: 'mudar', dados: {}, telefone: r.telefone });
+      if (s.ok) { trocar(s.lead); desenhar(); }
+    }
+  }
+
+  // Encolhe o WhatsApp para a direita. A lista de conversas dele fica embaixo do quadro,
+  // funcionando, e só a conversa aparece ao lado.
+  let layout = '';
+  function ajustar() {
+    const app = document.querySelector('#app');
+    const area = RPConversa.area();
+    // Foto, vídeo ou janela do WhatsApp por cima da conversa: o quadro dá licença até fechar.
+    const licenca = ligado && !!area && comConversa && RPConversa.coberta(area);
+    const lado = ligado && !!area && comConversa && !licenca;
+    const novo = lado ? Math.min(innerWidth, Math.max(850, Math.round(innerWidth * 0.56))) + 'px' : '';
+    if (app && layout !== novo) {
+      layout = novo;
+      Object.assign(app.style, { width: novo, left: novo && 'auto', right: novo && '0' });
+      window.dispatchEvent(new Event('resize'));
+    }
+    host.style.display = ligado && !licenca ? 'block' : 'none';
+    host.style.width = lado ? Math.round(area.getBoundingClientRect().left) + 'px' : '100vw';
+  }
+
+  let tinhaConversa = false;
+  function vigiar() {
+    if (!ligado) return;
+    ajustar();
+    // Entrou ou saiu de uma conversa: o botão "Esconder conversa" muda.
+    if (tinhaConversa !== !!RPConversa.area()) { tinhaConversa = !tinhaConversa; if (leads.length) desenharTopo(); }
+  }
+
+  function abrir() {
+    if (ligado) return;
+    ligado = true;
+    sessionStorage.setItem('rp-quadro', '1'); // continua aberto se a página recarregar
+    if (!leads.length) $('quadro').replaceChildren(recado('Carregando os leads…'));
+    ajustar();
+    carregar();
+  }
+
+  function fechar() {
+    ligado = false;
+    sessionStorage.removeItem('rp-quadro');
+    if ($('ficha').open) $('ficha').close();
+    ajustar();
+  }
+  globalThis.RPQuadro = { abrir };
+
+  // Traz o que foi marcado na barra, em outro computador ou no painel, e os leads novos.
   let espera;
   chrome.storage.onChanged.addListener((m, area) => {
-    if (area !== 'local' || !(m.marcados || m.loginMudou)) return;
+    if (area !== 'local') return;
+    if (m.mostrarQuadro) abrir();
+    if (!(m.marcados || m.loginMudou)) return;
     clearTimeout(espera);
     espera = setTimeout(carregar, m.loginMudou ? 0 : 1500);
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(); });
   setInterval(() => { if (!document.hidden) carregar(); }, 60000);
-  $('quadro').replaceChildren(recado('Carregando os leads…'));
-  carregar();
+  setInterval(vigiar, 300);
+  window.addEventListener('resize', e => { if (e.isTrusted) vigiar(); });
+  // Aberto pelo ícone da extensão numa aba nova, ou antes de recarregar.
+  chrome.storage.local.get('mostrarQuadro').then(r => {
+    if (sessionStorage.getItem('rp-quadro') || Date.now() - (r.mostrarQuadro || 0) < 60000) abrir();
+  });
 })();

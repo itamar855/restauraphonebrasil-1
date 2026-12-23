@@ -1,7 +1,7 @@
 // Botão "Leads" embaixo da lista de conversas: abre a lista dos clientes do painel,
 // com busca e filtro por etapa e por etiqueta. Clicar num cliente abre a conversa dele.
 (function () {
-  const { variantesTelefone, mostrarTelefone, mostrarDia } = RPUtil;
+  const { mostrarTelefone, mostrarDia } = RPUtil;
   const { ETAPAS, corEtiqueta, el, botao, criarHost, aVista, pedir, dinheiro, quando, todasEtiquetas } = RPUi;
   const LIMITE = 200;
   let marcados = [];
@@ -15,7 +15,7 @@
   `);
   pilula.raiz.append(
     botao('👥 Leads', () => abrir(true), '', { title: 'Ver e filtrar os leads' }),
-    botao('▦ Quadro', () => pedir({ acao: 'abrirQuadro' }), '', { title: 'Abrir o quadro em colunas' }));
+    botao('▦ Quadro', () => RPQuadro.abrir(), '', { title: 'Abrir o quadro em colunas' }));
 
   const gaveta = criarHost('rp-lista', `
     :host { z-index: 102; }
@@ -93,7 +93,7 @@
   function desenharItem(m) {
     const etapa = ETAPAS[m.etapa] || ETAPAS.novo;
     const tel = mostrarTelefone(m.telefone);
-    return el('li', {}, el('button', { type: 'button', className: 'item', disabled: !m.telefone, title: m.telefone ? 'Abrir a conversa' : 'Lead sem telefone salvo', on: { click: () => irPara(m.telefone) } },
+    return el('li', {}, el('button', { type: 'button', className: 'item', title: 'Abrir a conversa', on: { click: () => irPara(m) } },
       el('span', { className: 'linha' }, el('b', {}, m.nome || tel || m.codigo), el('span', { className: 'pilula', cores: etapa.cores }, etapa.nome)),
       el('span', { className: 'linha fraco' }, [tel, m.valor > 0 && dinheiro(m.valor), m.interesse, quando(m.criado)].filter(Boolean).join(' · ')),
       (m.etiquetas || []).length ? el('span', { className: 'linha' }, ...m.etiquetas.map(t => el('span', { className: 'pilula', cores: corEtiqueta(t) }, t))) : '',
@@ -101,10 +101,10 @@
       m.nota && el('span', { className: 'nota fraco' }, '📝 ' + m.nota)));
   }
 
-  // Usa o link oficial "conversar com este número"; o WhatsApp Web recarrega e abre a conversa.
-  function irPara(telefone) {
-    const numero = variantesTelefone(telefone)[0];
-    if (numero) location.assign('https://web.whatsapp.com/send?phone=' + numero);
+  async function irPara(m) {
+    avisar('Abrindo a conversa…');
+    const r = await RPConversa.abrir({ telefone: m.telefone, codigo: m.codigo });
+    if (r.ok) atualizar(); else avisar(r.erro);
   }
 
   function posicionar() {

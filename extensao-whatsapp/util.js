@@ -60,6 +60,12 @@
   // Os anúncios mandam "nome|id" em cada UTM: aqui fica só o nome.
   const nomeUtm = v => String(v || '').split('|')[0].replace(/\+/g, ' ').trim();
 
+  // Link da bio também vem com utm_content, mas não é anúncio. Anúncio tem origem paga ou campanha.
+  const daBio = l => /^link_in_bio$/i.test(nomeUtm(l.utm_content));
+  const campanhaDe = l => nomeUtm(l.utm_campaign);
+  const anuncioDe = l => (!daBio(l) && (/ads/i.test(l.origem || '') || campanhaDe(l)) ? nomeUtm(l.utm_content) : '');
+  const origemDe = l => (daBio(l) ? 'Instagram (link da bio)' : l.origem || 'Sem origem');
+
   // Data local no formato 2026-12-31, hoje mais alguns dias.
   function dia(mais = 0) {
     const d = new Date();
@@ -76,5 +82,5 @@
   // Linhas da lista de conversas (o mesmo seletor está em pagina.js).
   const LINHAS = '#pane-side [role="row"], #pane-side [role="listitem"]';
 
-  g.RPUtil = { LINHAS, FINAIS, colunaDe, areaDe, nomeUtm, dia, mostrarDia, normalizarTelefone, variantesTelefone, mostrarTelefone, lerValor, acharCodigos };
+  g.RPUtil = { LINHAS, FINAIS, colunaDe, areaDe, nomeUtm, campanhaDe, anuncioDe, origemDe, dia, mostrarDia, normalizarTelefone, variantesTelefone, mostrarTelefone, lerValor, acharCodigos };
 })(globalThis);

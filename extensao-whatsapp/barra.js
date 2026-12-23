@@ -447,6 +447,9 @@
     posicionar();
   }
 
+  // Usado por conversa.js para conferir se abriu a conversa certa.
+  globalThis.RPBarra = { lerConversa };
+
   chrome.storage.local.get('marcados').then(r => { marcados = r.marcados || []; });
   chrome.storage.onChanged.addListener((m, area) => {
     if (area === 'local' && m.marcados) marcados = m.marcados.newValue || [];
