@@ -709,7 +709,8 @@
           Object.keys(localStorage).forEach(k => { if (/^sb-.+-auth-token/.test(k)) localStorage.removeItem(k); });
         } catch (e) { /* navegador sem localStorage */ }
         supabaseClient = window.supabase.createClient(AppConfig.supabase.url, AppConfig.supabase.anonKey, {
-          auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true }
+          auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true },
+          global: { fetch: fetchQueSobreviveASaida }
         });
         console.log("Supabase Cloud inicializado com sucesso.");
       } catch (err) {
@@ -917,6 +918,32 @@
     return { fbp: fbp.slice(0, 200), fbc: fbc.slice(0, 300) };
   }
 
+  // O WhatsApp abre na mesma janela, então a página pode sair antes de a gravação terminar.
+  // "keepalive" faz o navegador concluir a gravação do lead e do funil mesmo assim.
+  function fetchQueSobreviveASaida(url, options) {
+    const gravacao = options && options.method === 'POST' && /\/rest\/v1\/(leads|quiz_eventos)\b/.test(String(url));
+    return window.fetch(url, gravacao ? Object.assign({}, options, { keepalive: true }) : options);
+  }
+
+  // Lead cujo aviso à Meta pelo servidor ainda não saiu. Se o cliente foi para o WhatsApp
+  // antes disso, o aviso é enviado quando ele voltar ao site (o servidor aceita por 1 hora
+  // e só conta uma vez por código).
+  const LEAD_PENDENTE_KEY = 'restaura_lead_pendente';
+  function setPendingServerLead(code) {
+    try { localStorage.setItem(LEAD_PENDENTE_KEY, JSON.stringify({ code, em: Date.now() })); } catch (e) {}
+  }
+  function clearPendingServerLead() {
+    try { localStorage.removeItem(LEAD_PENDENTE_KEY); } catch (e) {}
+  }
+  function resendPendingServerLead() {
+    try {
+      const p = JSON.parse(localStorage.getItem(LEAD_PENDENTE_KEY) || 'null');
+      if (!p) return;
+      clearPendingServerLead();
+      if (p.code && Date.now() - p.em < 55 * 60 * 1000) sendServerLead(p.code);
+    } catch (e) {}
+  }
+
   // Manda o mesmo "Lead" também pelo servidor (Edge Function meta-conversoes).
   // Usa o código RP como ID, igual ao Pixel, então a Meta não conta em dobro.
   // Se a função ainda não estiver publicada, só falha em silêncio.
@@ -976,6 +1003,7 @@
       fbc: metaIds.fbc,
       user_agent: (navigator.userAgent || '').slice(0, 400)
     };
+    setPendingServerLead(info.code);
     try {
       const isColumnError = (e) => e && /column|schema cache|PGRST204/i.test(`${e.code} ${e.message}`);
       let { error } = await supabaseClient.from('leads').insert([Object.assign({}, base, extra, metaExtra)]);
@@ -987,6 +1015,7 @@
         ({ error } = await supabaseClient.from('leads').insert([base]));
       }
       if (error) throw error;
+      clearPendingServerLead();
       if (withMeta) sendServerLead(info.code);
       console.log(`Lead ${info.code} gravado no Supabase.`);
     } catch (err) {
@@ -1066,8 +1095,9 @@
   }
 
   // Botões de WhatsApp fora do quiz (lojas, catálogo, barra fixa):
-  // gera código, salva o lead com a origem, dispara a conversão e abre a conversa.
-  function openTrackedWhatsapp({ unitKey, text, funil, canal, interest }) {
+  // gera código, salva o lead com a origem, dispara a conversão e devolve o link da conversa.
+  // O link abre na mesma janela: navegadores como o do Instagram podem bloquear janela nova.
+  function trackedWhatsappUrl({ unitKey, text, funil, canal, interest }) {
     const unit = AppConfig.units[unitKey] || AppConfig.units.vilaEulalia || AppConfig.units.santaLuzia;
     const code = newLeadCode();
     const message = (text || 'Olá! Vim pelo site e gostaria de atendimento.') + formatTrackingFooter(code);
@@ -1080,7 +1110,7 @@
       answers: { canal }
     });
     trackWhatsappConversion(funil, code, canal);
-    window.open(`https://wa.me/${unit.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    return `https://wa.me/${unit.whatsapp}?text=${encodeURIComponent(message)}`;
   }
 
   // Cada etapa do quiz vira um evento: mostra em que pergunta os clientes desistem.
@@ -1766,7 +1796,7 @@
 
     footerEl.innerHTML = `
       <button class="btn btn-outline" id="quizPrevBtn" style="min-height: 48px; padding: 0 20px;">← Revisar</button>
-      <a class="btn btn-whatsapp" id="quizFinishWhatsappBtn" href="https://wa.me/${unitData.whatsapp}?text=${encodeURIComponent(messageText)}" target="_blank" rel="noopener" style="flex: 1; min-height: 48px; font-size: 1rem;">
+      <a class="btn btn-whatsapp" id="quizFinishWhatsappBtn" href="https://wa.me/${unitData.whatsapp}?text=${encodeURIComponent(messageText)}" style="flex: 1; min-height: 48px; font-size: 1rem;">
         Enviar no WhatsApp
       </a>
     `;
@@ -1988,7 +2018,7 @@
         waBtn.addEventListener('click', () => {
           const sel = selectedVariant(row);
           const title = sel ? sel.variant.name : 'um aparelho';
-          openTrackedWhatsapp({
+          window.location.href = trackedWhatsappUrl({
             unitKey: 'vilaEulalia',
             text: `Olá! Tenho interesse no *${title}* que vi no site. Pode me passar preço e disponibilidade?`,
             funil: 'compra',
@@ -4457,11 +4487,14 @@ CREATE POLICY "leads: admin apaga" ON public.leads FOR DELETE TO authenticated U
       });
     });
 
+    resendPendingServerLead();
+
     // Botões de WhatsApp direto (lojas, barra fixa): passam pelo rastreamento
     document.querySelectorAll('.js-wa').forEach(el => {
-      el.addEventListener('click', (e) => {
-        e.preventDefault();
-        openTrackedWhatsapp({
+      el.addEventListener('click', () => {
+        // Só troca o endereço e deixa o toque seguir como um link normal
+        el.removeAttribute('target');
+        el.href = trackedWhatsappUrl({
           unitKey: el.dataset.unit || 'vilaEulalia',
           text: el.dataset.text,
           funil: el.dataset.funil || 'geral',
